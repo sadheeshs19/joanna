@@ -1,65 +1,35 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
+// Joanna's look: warm parchment by day, deep night blue for prayer.
 
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+  parchment: '#F3ECE2',
+  paper: '#FBF7F1',
+  sand: '#E8DCCB',
+  border: '#E4D6C2',
+  borderStrong: '#D9C7AE',
+  ink: '#3B2A1A',
+  inkSoft: '#5A4632',
+  brown: '#6E5233', // secondary text; passes 4.5:1 on parchment
+  night: '#2E3550',
+  nightDeep: '#232942',
+  nightRaised: '#3A4263',
+  nightBorder: '#3F4870',
+  moon: '#F4F1EA',
+  moonSoft: '#B9C0DE',
+  moonMuted: '#DCE0F0',
+  selectedBg: '#E4E7F3',
+  answeredBg: '#DFEBD9',
+  answeredInk: '#2F5130',
+  danger: '#8C2F2F',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+export const Fonts = {
+  serif: 'Lora_400Regular',
+  serifMedium: 'Lora_500Medium',
+  serifItalic: 'Lora_400Regular_Italic',
+  sans: 'Inter_400Regular',
+  sansMedium: 'Inter_500Medium',
+  sansBold: 'Inter_600SemiBold',
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, huge: 32 } as const;
+export const Radius = { sm: 12, md: 16, lg: 20, xl: 22, pill: 999 } as const;

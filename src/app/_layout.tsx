@@ -1,18 +1,75 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import 'react-native-url-polyfill/auto';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { Lora_400Regular, Lora_400Regular_Italic, Lora_500Medium } from '@expo-google-fonts/lora';
+import { useFonts } from 'expo-font';
+import * as Notifications from 'expo-notifications';
+import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+
+import { Colors } from '@/constants/theme';
+import { configureAudio } from '@/lib/audio';
+import { PurchaseProvider } from '@/lib/purchases';
+import '@/lib/reminders';
+import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+function useNotificationRouting() {
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const open = response.notification.request.content.data?.open;
+      if (typeof open === 'string') router.push(open as never);
+    });
+    return () => sub.remove();
+  }, []);
+}
+
+function Root() {
+  const { ready } = useStore();
+  const [fontsLoaded] = useFonts({
+    Lora_400Regular,
+    Lora_400Regular_Italic,
+    Lora_500Medium,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  });
+  useNotificationRouting();
+
+  useEffect(() => {
+    configureAudio();
+  }, []);
+
+  useEffect(() => {
+    if (ready && fontsLoaded) SplashScreen.hideAsync();
+  }, [ready, fontsLoaded]);
+
+  if (!ready || !fontsLoaded) return null;
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.parchment } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="player" options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: Colors.nightDeep } }} />
+        <Stack.Screen name="request/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="share-verse" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <StoreProvider>
+      <PurchaseProvider>
+        <Root />
+      </PurchaseProvider>
+    </StoreProvider>
   );
 }

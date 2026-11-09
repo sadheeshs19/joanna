@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: joanna-api
+    runtime: node
+    plan: starter
+    rootDir: backend
+    buildCommand: pip install edge-tts && npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-4-6
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_STORE_URL
+        value: https://joannaprayer.com
+      - key: TTS_VOICE
+        value: en-US-AvaNeural

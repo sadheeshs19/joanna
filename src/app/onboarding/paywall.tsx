@@ -1,0 +1,196 @@
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { PurchasesPackage } from 'react-native-purchases';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, Txt } from '@/components/ui';
+import { Colors, Fonts } from '@/constants/theme';
+import { generatePrayer } from '@/lib/api';
+import { usePurchases } from '@/lib/purchases';
+import { scheduleDailyReminders } from '@/lib/reminders';
+import { useStore } from '@/lib/store';
+
+const SAMPLE_SECONDS = 30;
+
+function planLabel(pkg: PurchasesPackage) {
+  const t = pkg.packageType;
+  if (t === 'ANNUAL') return 'Yearly';
+  if (t === 'MONTHLY') return 'Monthly';
+  if (t === 'WEEKLY') return 'Weekly';
+  return pkg.product.title;
+}
+
+export default function Paywall() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { profile, requests, updateProfile } = useStore();
+  const { configured, packages, purchase, restore } = usePurchases();
+  const [script, setScript] = useState<string | null>(null);
+  const [loadingSample, setLoadingSample] = useState(true);
+  const [selected, setSelected] = useState<PurchasesPackage | null>(null);
+  const [buying, setBuying] = useState(false);
+  const player = useAudioPlayer(null);
+  const status = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    let cancelled = false;
+    generatePrayer('night', profile, requests)
+      .then((p) => {
+        if (cancelled) return;
+        setScript(p.script);
+        if (p.audioUrl) player.replace({ uri: p.audioUrl });
+      })
+      .catch(() => !cancelled && setScript(null))
+      .finally(() => !cancelled && setLoadingSample(false));
+    return () => {
+      cancelled = true;
+    };
+    // Generate once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The sample stops after 30 seconds.
+  useEffect(() => {
+    if (status.playing && status.currentTime >= SAMPLE_SECONDS) player.pause();
+  }, [status.currentTime, status.playing, player]);
+
+  useEffect(() => {
+    if (!selected && packages.length) setSelected(packages.find((p) => p.packageType === 'ANNUAL') ?? packages[0]);
+  }, [packages, selected]);
+
+  const finish = async () => {
+    player.pause();
+    if (from === 'app') {
+      router.back();
+      return;
+    }
+    updateProfile({ onboarded: true });
+    scheduleDailyReminders(profile.name, profile.morningReminderHour).catch(() => {});
+    router.replace('/');
+  };
+
+  const buy = async () => {
+    if (!configured || !selected) {
+      Alert.alert('Purchases not set up yet', 'Add your RevenueCat key to enable subscriptions.');
+      return;
+    }
+    setBuying(true);
+    const ok = await purchase(selected);
+    setBuying(false);
+    if (ok) finish();
+  };
+
+  const onRestore = async () => {
+    const ok = await restore();
+    if (ok) finish();
+    else Alert.alert('Nothing to restore', 'We could not find an active subscription for this Apple ID.');
+  };
+
+  const firstLine = script?.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+  const progress = Math.min(1, status.currentTime / SAMPLE_SECONDS);
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={{ gap: 20, paddingHorizontal: 24, paddingBottom: 32 }}>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={finish} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+            <Txt variant="small" color={Colors.moonSoft}>Not now</Txt>
+          </Pressable>
+        </View>
+
+        <View style={styles.sample}>
+          <Txt variant="caption" color={Colors.moonSoft}>Your first prayer is ready</Txt>
+          {loadingSample ? (
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <ActivityIndicator color={Colors.moon} />
+              <Txt color={Colors.moonMuted}>Writing a prayer for {profile.name || 'you'}…</Txt>
+            </View>
+          ) : (
+            <Text style={styles.sampleText}>{firstLine ? `“${firstLine}…”` : 'Your prayer will be ready once you are connected.'}</Text>
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={status.playing ? 'Pause sample' : 'Play sample'}
+              disabled={!status.isLoaded}
+              onPress={() => {
+                if (status.playing) player.pause();
+                else {
+                  if (status.currentTime >= SAMPLE_SECONDS) player.seekTo(0);
+                  player.play();
+                }
+              }}
+              style={[styles.play, !status.isLoaded && { opacity: 0.5 }]}>
+              <Text style={{ color: Colors.night, fontSize: 16 }}>{status.playing ? '❚❚' : '▶'}</Text>
+            </Pressable>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+            </View>
+            <Txt variant="caption" color={Colors.moonSoft}>0:30</Txt>
+          </View>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={styles.heading}>Hear the full prayer every night</Text>
+          {['A new personal prayer each night', 'Pray now, for any moment you type', 'Morning blessings and verse cards', 'Your journal woven into every prayer'].map((b) => (
+            <Txt key={b} color={Colors.moonMuted}>•  {b}</Txt>
+          ))}
+        </View>
+
+        <View style={{ gap: 10 }}>
+          {packages.map((pkg) => {
+            const on = selected?.identifier === pkg.identifier;
+            const annual = pkg.packageType === 'ANNUAL';
+            return (
+              <Pressable
+                key={pkg.identifier}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => setSelected(pkg)}
+                style={[styles.plan, on ? styles.planOn : styles.planOff]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moon}>{planLabel(pkg)}</Txt>
+                  <Txt variant="caption" color={Colors.moonSoft}>
+                    {pkg.product.introPrice ? `7 days free, then ${pkg.product.priceString}` : pkg.product.priceString}
+                  </Txt>
+                </View>
+                {annual ? (
+                  <View style={styles.best}>
+                    <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>Best value</Txt>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+          {!packages.length ? (
+            <Txt variant="small" color={Colors.moonSoft}>
+              {configured ? 'Loading plans…' : 'Plans appear here once RevenueCat is connected.'}
+            </Txt>
+          ) : null}
+        </View>
+
+        <Button title="Start free trial" kind="light" onPress={buy} loading={buying} />
+        <Pressable accessibilityRole="button" onPress={onRestore} style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
+          <Txt variant="small" color={Colors.moonSoft}>Cancel anytime · Restore purchase</Txt>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: Colors.night },
+  sample: { backgroundColor: Colors.nightRaised, borderRadius: 20, padding: 20, gap: 14 },
+  sampleText: { fontFamily: Fonts.serifItalic, fontSize: 18, lineHeight: 27, color: Colors.moon },
+  play: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
+  track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#5A6288' },
+  fill: { height: 4, borderRadius: 2, backgroundColor: Colors.moon },
+  heading: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon },
+  plan: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16 },
+  planOn: { borderWidth: 2, borderColor: Colors.moon, backgroundColor: Colors.nightRaised },
+  planOff: { borderWidth: 1, borderColor: '#5A6288' },
+  best: { backgroundColor: Colors.moon, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+});

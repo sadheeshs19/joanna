@@ -1,0 +1,45 @@
+export type Tradition = 'catholic' | 'protestant' | 'christian';
+
+export type FamilyMember = {
+  id: string;
+  name: string;
+  relation: string;
+};
+
+export type Profile = {
+  name: string;
+  family: FamilyMember[];
+  intentions: string[];
+  tradition: Tradition;
+  onboarded: boolean;
+  morningReminderHour: number; // 0-23, local time
+};
+
+export type Visibility = 'private' | 'family' | 'public';
+
+export type PrayerRequest = {
+  id: string;
+  title: string;
+  details?: string;
+  forWhom: string[]; // 'me' or family member ids
+  date?: string; // ISO date, optional
+  visibility: Visibility;
+  includeTonight: boolean;
+  status: 'open' | 'answered';
+  answeredNote?: string;
+  answeredAt?: string;
+  createdAt: string;
+  inviteToken?: string;
+  prayedCount: number;
+  prayedNames: string[];
+};
+
+export type PrayerKind = 'night' | 'morning' | 'now';
+
+export type GeneratedPrayer = {
+  kind: PrayerKind;
+  script: string;
+  audioUrl: string | null;
+  // Set when the typed situation looked like a crisis: show help first.
+  safety?: { crisis: true; message: string; resources: { label: string; phone?: string; url?: string }[] };
+};

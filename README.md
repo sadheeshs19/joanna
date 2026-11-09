@@ -1,56 +1,64 @@
-# Welcome to your Expo app 👋
+# Joanna — Bedtime Prayer & Bible
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal prayer app: every night Joanna speaks a prayer with your name, your family's names and your open prayer requests.
 
-## Get started
+- `src/` — the Expo (SDK 58) iOS app
+- `backend/` — Joanna's own API (Fastify on Render + Supabase), separate from Already
 
-1. Install dependencies
+## What's built
 
-   ```bash
-   npm install
-   ```
+| Area | Screens / pieces |
+| --- | --- |
+| Onboarding | Welcome → your name + family → intentions + tradition → sample prayer + paywall |
+| Home | Tonight's prayer, morning blessing, today's verse, Pray now (type your situation or tap a moment) |
+| Player | Generated prayer audio, soundscapes, sleep timer, lock-screen controls, crisis help screen |
+| Journal | Open / answered requests, invite to pray, mark answered with a note, "people prayed" counts |
+| New request | Who it's for, date, visibility (just me / family / public), unspoken request, include tonight |
+| Bible | Starter KJV passages, tap a verse → share card |
+| Verse cards | Parchment or night style, square or story size, shared as an image |
+| Family | People in your prayers, who prayed along, invite family to the app |
+| Settings | Name, morning reminder time, subscription, erase data |
+| Backend | Prayer writing (Claude) + speech (edge-tts) + storage, invite links, the web page family opens, "I prayed" counts |
 
-2. Start the app
+## Setup, in order
 
-   ```bash
-   npx expo start
-   ```
+### 1. Supabase (new project, just for Joanna)
+1. Create a project at supabase.com.
+2. SQL editor → run `backend/supabase/schema.sql`. It creates the tables and the public `prayers` storage bucket.
+3. Copy the project URL and the **service role** key (Settings → API).
 
-In the output, you'll find options to open the app in a
+### 2. Backend on Render
+1. Push this folder to a new GitHub repo (for example `sadheeshs19/joanna`).
+2. Render → New → Blueprint → pick the repo. It reads `backend/render.yaml`.
+3. Fill in `ANTHROPIC_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+4. Put soundscape MP3s in `backend/public/sounds/` (rain, ocean, bells, 432hz). Already's files work.
+5. Point **joannaprayer.com** at the Render service (Render → Settings → Custom domain, then add the CNAME / A records it shows in Hostinger DNS). Invite links use `joannaprayer.com/p/...`.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### 3. RevenueCat
+1. New project "Joanna", add the iOS app (`com.joannaprayer.app`).
+2. In App Store Connect create subscriptions: yearly $49.99 and monthly $9.99, both with a 7-day free trial.
+3. RevenueCat: entitlement **premium**, attach both products, make an offering with the two packages (Annual, Monthly).
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
+### 4. The app
 ```bash
-npm run reset-project
+cp .env.example .env   # fill in API URL, invite base and RevenueCat key
+npm install
+npx eas-cli@latest build --profile development --platform ios   # first time; RevenueCat needs a dev build
+npx expo start --dev-client
 ```
+In development, premium features are unlocked so you can test without buying.
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Release: `npx eas-cli@latest build --platform ios --profile production --auto-submit`
 
-### Other setup steps
+## Before launch checklist
+- [ ] Replace the Expo placeholder icon and splash in `assets/` with Joanna's icon
+- [ ] Privacy policy at joannaprayer.com/privacy (the app links to it)
+- [ ] Listen to 10+ generated prayers per tradition and adjust the prompt in `backend/src/prayer.ts`
+- [ ] Try a warmer voice (`TTS_VOICE`) or a premium TTS
+- [ ] Test the crisis screen: type something like "I don't want to live" in Pray now
+- [ ] App Store listing: "Joanna: Bedtime Prayer & Bible" / "Your Family, Covered in Prayer"
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Later (v1.1)
+- Family circles (join code, shared feed, Family plan) — `circle_id` is already in the schema
+- Full KJV Bible
+- Android build (tab icons need Android drawables)
