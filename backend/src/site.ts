@@ -109,7 +109,10 @@ export function renderPrivacy() {
 <p>Joanna is a prayer app. We collect as little as we can, never sell your information and show no ads.</p>
 
 <h2>What stays on your phone</h2>
-<p>Your name, your family’s names, your intentions and your prayer journal are stored on your phone. You can erase them anytime in Settings → Erase my data on this phone. Joanna has no accounts or passwords.</p>
+<p>Your name, your family’s names, your intentions and your prayer journal are stored on your phone. You can erase them anytime in Settings → Erase my data on this phone. You can use Joanna without an account.</p>
+
+<h2>If you sign in</h2>
+<p>Signing in with Apple or Google is optional. If you sign in, we receive your email address (or Apple’s private relay address) and a user ID from Apple or Google, and we save your name, family names, intentions and prayer journal to your account with our storage provider (Supabase) so they come back on a new phone. Your subscription is linked to your account through RevenueCat. We never see your Apple or Google password. You can delete your account and everything saved with it anytime in Settings → Delete account.</p>
 
 <h2>What is sent to create your prayers</h2>
 <p>To write a prayer, the app sends our server your first name, your family members’ names and relations, your chosen intentions and tradition, your open prayer requests that you include in tonight’s prayer, and, for “Pray now”, what you type. The server uses Anthropic’s Claude to write the prayer text and a text-to-speech service to read it aloud. The audio file is stored with our storage provider (Supabase) so it can play on your phone. These prayer details are used only to create your prayer, not for advertising or profiling.</p>
@@ -118,7 +121,7 @@ export function renderPrivacy() {
 <p>When you choose to share a request, the request title, optional details and your first name are saved so the link page can show them. If you mark it as an unspoken request, only your first name is shared. People who open your link can tap “I prayed” and may add their first name. You can close a link or mark it answered from the app.</p>
 
 <h2>A random device identifier</h2>
-<p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse. It is not linked to your name, email or Apple ID.</p>
+<p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
 
 <h2>Purchases</h2>
 <p>Subscriptions are handled by Apple and RevenueCat. We do not see your payment details.</p>
@@ -133,7 +136,7 @@ export function renderPrivacy() {
 <p>Joanna is not directed at children under 13.</p>
 
 <h2>Deleting your data</h2>
-<p>Erase everything on your phone from Settings. To delete prayer links or audio stored on our server, ${contactLine()} with the approximate date, and we will remove it.</p>
+<p>Erase everything on your phone from Settings, and delete your account from Settings → Delete account. To delete prayer links or audio stored on our server, ${contactLine()} with the approximate date, and we will remove it.</p>
 
 <h2>Changes</h2>
 <p>If this policy changes, we will update this page and the date above.</p>
