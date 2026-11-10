@@ -28,6 +28,7 @@ await app.register(fastifyStatic, {
   root: join(dirname(fileURLToPath(import.meta.url)), '..', 'public'),
   prefix: '/',
   maxAge: '7d',
+  setHeaders: (res) => res.header('access-control-allow-origin', '*'),
 });
 
 function deviceOf(req: FastifyRequest) {
