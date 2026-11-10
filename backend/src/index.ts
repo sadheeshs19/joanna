@@ -12,7 +12,8 @@ import { writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { speak } from './tts.js';
 
-const SUPABASE_URL = process.env.SUPABASE_URL ?? '';
+// Accept the project URL with or without a trailing /rest/v1/ or slash.
+const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
 const APP_STORE_URL = process.env.APP_STORE_URL ?? 'https://joannaprayer.com';
 const BUCKET = 'prayers';
