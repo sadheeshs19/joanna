@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { PurchaseProvider } from '@/lib/purchases';
 import '@/lib/reminders';
@@ -41,6 +42,8 @@ function Root() {
 
   useEffect(() => {
     configureAudio();
+    // Wake the prayer server early so the first prayer starts faster.
+    fetch(`${API_URL}/health`).catch(() => {});
   }, []);
 
   useEffect(() => {

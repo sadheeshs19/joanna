@@ -26,7 +26,6 @@ export const SOUNDSCAPES: Soundscape[] = [
   { id: 'silence', label: 'Silence', url: null },
   { id: 'rain', label: 'Rain', url: `${API_URL}/sounds/rain.mp3` },
   { id: 'ocean', label: 'Ocean', url: `${API_URL}/sounds/ocean.mp3` },
-  { id: 'bells', label: 'Church bells', url: `${API_URL}/sounds/bells.mp3` },
   { id: 'hz432', label: '432 Hz', url: `${API_URL}/sounds/432hz.mp3` },
 ];
 

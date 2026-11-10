@@ -2,18 +2,27 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
-import { generatePrayer } from '@/lib/api';
+import { generatePrayer, SITE_URL } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
 
 const SAMPLE_SECONDS = 30;
+
+const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+
+function perPeriod(pkg: PurchasesPackage) {
+  if (pkg.packageType === 'ANNUAL') return `${pkg.product.priceString}/year`;
+  if (pkg.packageType === 'MONTHLY') return `${pkg.product.priceString}/month`;
+  if (pkg.packageType === 'WEEKLY') return `${pkg.product.priceString}/week`;
+  return pkg.product.priceString;
+}
 
 function planLabel(pkg: PurchasesPackage) {
   const t = pkg.packageType;
@@ -154,7 +163,7 @@ export default function Paywall() {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moon}>{planLabel(pkg)}</Txt>
                   <Txt variant="caption" color={Colors.moonSoft}>
-                    {pkg.product.introPrice ? `7 days free, then ${pkg.product.priceString}` : pkg.product.priceString}
+                    {pkg.product.introPrice ? `7 days free, then ${perPeriod(pkg)}` : perPeriod(pkg)}
                   </Txt>
                 </View>
                 {annual ? (
@@ -172,10 +181,23 @@ export default function Paywall() {
           ) : null}
         </View>
 
-        <Button title="Start free trial" kind="light" onPress={buy} loading={buying} />
+        <Button title={selected?.product.introPrice ? 'Start free trial' : 'Continue'} kind="light" onPress={buy} loading={buying} />
         <Pressable accessibilityRole="button" onPress={onRestore} style={{ alignItems: 'center', minHeight: 44, justifyContent: 'center' }}>
-          <Txt variant="small" color={Colors.moonSoft}>Cancel anytime · Restore purchase</Txt>
+          <Txt variant="small" color={Colors.moonSoft}>Restore purchase</Txt>
         </Pressable>
+        <Txt variant="caption" color={Colors.moonSoft} style={{ textAlign: 'center' }}>
+          {selected
+            ? `${selected.product.introPrice ? 'After the 7-day free trial, ' : ''}${perPeriod(selected)} is charged to your Apple ID. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your Apple ID settings.`
+            : 'Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your Apple ID settings.'}
+        </Txt>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(APPLE_EULA)} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt variant="caption" color={Colors.moon} style={{ textDecorationLine: 'underline' }}>Terms of Use</Txt>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Txt variant="caption" color={Colors.moon} style={{ textDecorationLine: 'underline' }}>Privacy Policy</Txt>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
