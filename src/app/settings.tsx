@@ -4,6 +4,7 @@ import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -13,6 +14,28 @@ const HOURS = [5, 6, 7, 8, 9];
 export default function Settings() {
   const { profile, updateProfile, reset } = useStore();
   const { isPremium, restore } = usePurchases();
+  const auth = useAuth();
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Delete your account?',
+      'Your account and the prayers saved with it will be deleted. This cannot be undone. A subscription is billed by Apple, so cancel it in your Apple ID settings if you no longer want it.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete account',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await auth.deleteAccount();
+              Alert.alert('Account deleted', 'Your account has been deleted.');
+            } catch (e) {
+              Alert.alert('Could not delete', e instanceof Error ? e.message : 'Please try again.');
+            }
+          },
+        },
+      ],
+    );
 
   const setHour = async (h: number) => {
     updateProfile({ morningReminderHour: h });
@@ -30,6 +53,24 @@ export default function Settings() {
       </View>
 
       <Field label="Your name" value={profile.name} onChangeText={(name) => updateProfile({ name })} autoCapitalize="words" />
+
+      {auth.configured ? (
+        <Card>
+          <Txt variant="label">Account</Txt>
+          {auth.session ? (
+            <>
+              <Txt variant="small" color={Colors.inkSoft}>Signed in{auth.email ? ` as ${auth.email}` : ''}. Your family, journal and subscription are saved to your account.</Txt>
+              <Button title="Sign out" kind="secondary" small onPress={() => auth.signOut()} />
+              <Button title="Delete account" kind="secondary" small onPress={confirmDelete} />
+            </>
+          ) : (
+            <>
+              <Txt variant="small" color={Colors.inkSoft}>Sign in to keep your family, journal and subscription when you change phones.</Txt>
+              <Button title="Sign in" small onPress={() => router.push({ pathname: '/onboarding/account', params: { from: 'settings' } })} />
+            </>
+          )}
+        </Card>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <Txt variant="label">Morning blessing reminder</Txt>
@@ -67,12 +108,14 @@ export default function Settings() {
         title="Erase my data on this phone"
         kind="secondary"
         onPress={() =>
-          Alert.alert('Erase everything?', 'Your name, family and journal will be removed from this phone. This cannot be undone.', [
+          Alert.alert('Erase everything?', auth.session ? 'You will be signed out and your name, family and journal will be removed from this phone. They stay saved in your account.' : 'Your name, family and journal will be removed from this phone. This cannot be undone.', [
             { text: 'Cancel', style: 'cancel' },
             {
               text: 'Erase',
               style: 'destructive',
               onPress: async () => {
+                // Sign out first so the empty phone is not saved over the account.
+                if (auth.session) await auth.signOut();
                 await reset();
                 router.replace('/onboarding');
               },

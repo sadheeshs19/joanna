@@ -38,7 +38,7 @@ export default function Intentions() {
         ))}
         <Txt variant="caption" color={Colors.brown}>This shapes the wording of your prayers, such as whether Mary and the saints are mentioned.</Txt>
       </View>
-      <Button title="Create my prayer" onPress={() => router.push('/onboarding/paywall')} disabled={profile.intentions.length === 0} />
+      <Button title="Create my prayer" onPress={() => router.push('/onboarding/account')} disabled={profile.intentions.length === 0} />
     </Screen>
   );
 }

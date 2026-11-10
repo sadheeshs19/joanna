@@ -88,6 +88,21 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; context: PrayerContext 
   },
 );
 
+// ---- Accounts ---------------------------------------------------------------
+
+// Delete the signed-in person's account and everything saved with it (Apple requires this in-app).
+app.delete('/api/account', { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } }, async (req, reply) => {
+  const auth = req.headers.authorization ?? '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return reply.code(401).send({ error: 'Not signed in' });
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) return reply.code(401).send({ error: 'Not signed in' });
+  await db.from('user_data').delete().eq('user_id', data.user.id);
+  const { error: delErr } = await db.auth.admin.deleteUser(data.user.id);
+  if (delErr) throw delErr;
+  return { ok: true };
+});
+
 // ---- Prayer invites (API for the app) -------------------------------------
 
 app.post<{ Body: { title: string | null; details: string | null; fromName: string; visibility: 'family' | 'public' } }>(

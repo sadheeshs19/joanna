@@ -29,6 +29,7 @@ type Store = {
   addRequest: (r: Omit<PrayerRequest, 'id' | 'createdAt' | 'status' | 'prayedCount' | 'prayedNames'>) => PrayerRequest;
   updateRequest: (id: string, patch: Partial<PrayerRequest>) => void;
   markAnswered: (id: string, note?: string) => void;
+  replaceAll: (profile: Profile, requests: PrayerRequest[]) => void;
   reset: () => Promise<void>;
 };
 
@@ -96,6 +97,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const replaceAll = useCallback((p: Profile, r: PrayerRequest[]) => {
+    setProfile({ ...emptyProfile, ...p });
+    setRequests(r);
+  }, []);
+
   const reset = useCallback(async () => {
     await AsyncStorage.removeMany([PROFILE_KEY, REQUESTS_KEY]);
     setProfile(emptyProfile);
@@ -103,8 +109,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, reset }),
-    [ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, reset],
+    () => ({ ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, replaceAll, reset }),
+    [ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, replaceAll, reset],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

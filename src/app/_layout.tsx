@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { Colors } from '@/constants/theme';
 import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
+import { AuthProvider } from '@/lib/auth';
 import { PurchaseProvider } from '@/lib/purchases';
 import '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -71,7 +72,9 @@ export default function RootLayout() {
   return (
     <StoreProvider>
       <PurchaseProvider>
-        <Root />
+        <AuthProvider>
+          <Root />
+        </AuthProvider>
       </PurchaseProvider>
     </StoreProvider>
   );

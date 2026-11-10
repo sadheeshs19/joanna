@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
@@ -23,6 +23,12 @@ export default function Welcome() {
       </View>
       <View style={{ gap: 14 }}>
         <Button title="Begin" kind="light" onPress={() => router.push('/onboarding/name')} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/onboarding/account', params: { returning: '1' } })}
+          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt variant="small" color={Colors.moon}>I already have an account</Txt>
+        </Pressable>
         <Text style={styles.meaning}>“God is gracious” · the meaning of Joanna</Text>
       </View>
     </SafeAreaView>
