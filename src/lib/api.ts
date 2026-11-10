@@ -5,7 +5,10 @@ import type { GeneratedPrayer, PrayerKind, PrayerRequest, Profile } from './type
 
 // Set EXPO_PUBLIC_API_URL in .env (for example https://joanna-api.onrender.com).
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
-export const INVITE_BASE = (process.env.EXPO_PUBLIC_INVITE_BASE ?? 'https://joannaprayer.com').replace(/\/$/, '');
+// The Joanna website: home page, privacy policy, support and prayer invite links.
+// Free Render address for now; switch to your own domain later by changing the env value.
+export const INVITE_BASE = (process.env.EXPO_PUBLIC_INVITE_BASE ?? API_URL).replace(/\/$/, '');
+export const SITE_URL = INVITE_BASE;
 
 const DEVICE_KEY = 'joanna.device.v1';
 let deviceId: string | null = null;

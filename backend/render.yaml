@@ -19,6 +19,6 @@ services:
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
       - key: APP_STORE_URL
-        value: https://joannaprayer.com
+        value: https://joanna-api.onrender.com
       - key: TTS_VOICE
         value: en-US-AvaNeural

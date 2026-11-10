@@ -34,7 +34,7 @@ export function VerseCard({ verse, cardStyle, shape = 'square', heading, width =
       </View>
       <View style={[styles.footer, { borderTopColor: night ? Colors.nightBorder : Colors.borderStrong }]}>
         <Text style={{ fontFamily: Fonts.serifMedium, fontSize: width * 0.052, color: fg }}>Joanna</Text>
-        <Text style={{ fontFamily: Fonts.sans, fontSize: width * 0.034, color: soft }}>joannaprayer.com</Text>
+        <Text style={{ fontFamily: Fonts.sans, fontSize: width * 0.034, color: soft }}>{'Bedtime prayer & Bible'}</Text>
       </View>
     </View>
   );

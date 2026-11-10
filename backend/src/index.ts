@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
+import { renderHome, renderPrivacy, renderSupport } from './site.js';
 import { speak } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
-const APP_STORE_URL = process.env.APP_STORE_URL ?? 'https://joannaprayer.com';
+const APP_STORE_URL = process.env.APP_STORE_URL ?? '/';
 const BUCKET = 'prayers';
 
 const db = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_SERVICE_ROLE_KEY || 'missing', { auth: { persistSession: false } });
@@ -40,6 +41,13 @@ function newToken() {
 }
 
 app.get('/health', async () => ({ ok: true }));
+
+// ---- Website ----------------------------------------------------------------
+const page = (html: () => string) => async (_req: FastifyRequest, reply: import('fastify').FastifyReply) =>
+  reply.type('text/html; charset=utf-8').header('cache-control', 'public, max-age=300').send(html());
+app.get('/', page(renderHome));
+app.get('/privacy', page(renderPrivacy));
+app.get('/support', page(renderSupport));
 
 // ---- Prayers -------------------------------------------------------------
 

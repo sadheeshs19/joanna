@@ -4,6 +4,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { SITE_URL } from '@/lib/api';
 import { useStore } from '@/lib/store';
 
 export default function Family() {
@@ -14,7 +15,7 @@ export default function Family() {
 
   const inviteToApp = () =>
     Share.share({
-      message: `I've been using Joanna for bedtime prayer. It prays for our family by name every night 🙏 https://joannaprayer.com`,
+      message: `I've been using Joanna for bedtime prayer. It prays for our family by name every night 🙏 ${SITE_URL}`,
     });
 
   return (

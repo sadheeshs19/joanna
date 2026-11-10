@@ -1,0 +1,172 @@
+// Joanna's small public website: home, privacy policy and support.
+// Served by the backend, so it works on the free Render address or a custom domain.
+
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? '';
+const UPDATED = '10 November 2026';
+
+function layout(title: string, description: string, body: string) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --parchment:#F3ECE2; --paper:#FBF7F1; --border:#E4D6C2; --ink:#3B2A1A; --brown:#6E5233; --night:#2E3550; --moon:#F4F1EA; --soft:#B9C0DE; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--parchment); color:var(--ink); font-family:Inter, system-ui, sans-serif; line-height:1.6; }
+  a { color:var(--night); }
+  header { max-width:880px; margin:0 auto; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .brand { font-family:Lora, Georgia, serif; font-size:24px; font-weight:500; text-decoration:none; color:var(--ink); }
+  nav { display:flex; gap:18px; font-size:14px; }
+  nav a { color:var(--brown); text-decoration:none; }
+  nav a:hover { color:var(--ink); }
+  main { max-width:880px; margin:0 auto; padding:8px 24px 64px; }
+  h1, h2, h3 { font-family:Lora, Georgia, serif; font-weight:500; line-height:1.25; }
+  .hero { background:var(--night); color:var(--moon); border-radius:28px; padding:56px 32px; text-align:center; display:flex; flex-direction:column; gap:18px; align-items:center; }
+  .hero h1 { font-size:clamp(30px, 5vw, 44px); margin:0; max-width:640px; }
+  .hero p { color:var(--soft); margin:0; max-width:520px; font-size:17px; }
+  .quote { font-family:Lora, Georgia, serif; font-style:italic; font-size:19px; color:var(--moon); max-width:560px; }
+  .cta { display:inline-block; background:var(--moon); color:var(--night); padding:14px 26px; border-radius:999px; font-weight:600; text-decoration:none; }
+  .soon { font-size:13px; color:var(--soft); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin-top:32px; }
+  .card { background:var(--paper); border:1px solid var(--border); border-radius:20px; padding:22px; }
+  .card h3 { margin:0 0 6px; font-size:20px; }
+  .card p { margin:0; color:var(--brown); font-size:15px; }
+  .meaning { text-align:center; margin:48px auto 0; max-width:600px; color:var(--brown); }
+  .meaning h2 { color:var(--ink); }
+  .doc { background:var(--paper); border:1px solid var(--border); border-radius:20px; padding:28px clamp(20px, 4vw, 40px); }
+  .doc h1 { margin-top:0; }
+  .doc h2 { font-size:21px; margin-top:28px; }
+  .muted { color:var(--brown); font-size:14px; }
+  .help { background:var(--night); color:var(--moon); border-radius:16px; padding:18px 20px; }
+  .help a { color:var(--moon); }
+  footer { max-width:880px; margin:0 auto; padding:24px; font-size:13px; color:var(--brown); display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
+  footer a { color:var(--brown); }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Joanna</a>
+  <nav aria-label="Main"><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/support">Support</a></nav>
+</header>
+<main>
+${body}
+</main>
+<footer>
+  <span>© 2026 Joanna · Bedtime prayer &amp; Bible</span>
+  <span><a href="/privacy">Privacy policy</a> · <a href="/support">Support</a></span>
+</footer>
+</body>
+</html>`;
+}
+
+function contactLine() {
+  return SUPPORT_EMAIL
+    ? `email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`
+    : 'use the Help and support option in the app’s Settings';
+}
+
+export function renderHome() {
+  return layout(
+    'Joanna: Bedtime Prayer & Bible',
+    'A personal bedtime prayer every night, spoken with your name and your family’s names.',
+    `<section class="hero">
+  <h1>Fall asleep covered in prayer, for you and the people you love.</h1>
+  <p>Every night, Joanna speaks a prayer made for you, with your name, your family’s names and what’s on your heart.</p>
+  <p class="quote">“Lord, watch over Sadheesh tonight, and give Amma peace before Friday.”</p>
+  <span class="soon">Coming soon to the App Store</span>
+</section>
+
+<section class="grid" aria-label="Features">
+  <div class="card"><h3>A prayer for tonight</h3><p>A new spoken prayer each night, with calm soundscapes and a sleep timer.</p></div>
+  <div class="card"><h3>Pray now</h3><p>Type what is happening, an interview, a worry, good news, and hear a prayer for that moment.</p></div>
+  <div class="card"><h3>Prayer journal</h3><p>Keep your requests, name them in your prayers each night, and remember how they were answered.</p></div>
+  <div class="card"><h3>Family prays along</h3><p>Send a prayer link. Family tap “I prayed”, no app needed.</p></div>
+  <div class="card"><h3>Verses to share</h3><p>Beautiful King James verse cards for WhatsApp and Instagram.</p></div>
+  <div class="card"><h3>Your tradition</h3><p>Catholic, Protestant or simply Christian, prayers are worded to fit.</p></div>
+</section>
+
+<section class="meaning">
+  <h2>Why “Joanna”?</h2>
+  <p>Joanna means “God is gracious”. She followed Jesus, supported His ministry, and was among the first to share the news of the resurrection (Luke 8:3, Luke 24:10). Joanna helps you bring your family before God every night, trusting in His grace.</p>
+</section>`,
+  );
+}
+
+export function renderPrivacy() {
+  return layout(
+    'Privacy policy · Joanna',
+    'How the Joanna app handles your information.',
+    `<article class="doc">
+<h1>Privacy policy</h1>
+<p class="muted">Last updated ${UPDATED}</p>
+<p>Joanna is a prayer app. We collect as little as we can, never sell your information and show no ads.</p>
+
+<h2>What stays on your phone</h2>
+<p>Your name, your family’s names, your intentions and your prayer journal are stored on your phone. You can erase them anytime in Settings → Erase my data on this phone. Joanna has no accounts or passwords.</p>
+
+<h2>What is sent to create your prayers</h2>
+<p>To write a prayer, the app sends our server your first name, your family members’ names and relations, your chosen intentions and tradition, your open prayer requests that you include in tonight’s prayer, and, for “Pray now”, what you type. The server uses Anthropic’s Claude to write the prayer text and a text-to-speech service to read it aloud. The audio file is stored with our storage provider (Supabase) so it can play on your phone. These prayer details are used only to create your prayer, not for advertising or profiling.</p>
+
+<h2>Prayer invite links</h2>
+<p>When you choose to share a request, the request title, optional details and your first name are saved so the link page can show them. If you mark it as an unspoken request, only your first name is shared. People who open your link can tap “I prayed” and may add their first name. You can close a link or mark it answered from the app.</p>
+
+<h2>A random device identifier</h2>
+<p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse. It is not linked to your name, email or Apple ID.</p>
+
+<h2>Purchases</h2>
+<p>Subscriptions are handled by Apple and RevenueCat. We do not see your payment details.</p>
+
+<h2>Notifications</h2>
+<p>Morning and evening reminders are scheduled on your phone. You can turn them off in your phone’s settings.</p>
+
+<h2>Safety</h2>
+<p>If something you type in “Pray now” suggests you may be in danger, the app shows crisis helpline information along with a prayer. Joanna is not counselling or medical care.</p>
+
+<h2>Children</h2>
+<p>Joanna is not directed at children under 13.</p>
+
+<h2>Deleting your data</h2>
+<p>Erase everything on your phone from Settings. To delete prayer links or audio stored on our server, ${contactLine()} with the approximate date, and we will remove it.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we will update this page and the date above.</p>
+</article>`,
+  );
+}
+
+export function renderSupport() {
+  return layout(
+    'Support · Joanna',
+    'Help with the Joanna prayer app.',
+    `<article class="doc">
+<h1>Help and support</h1>
+<p>We’re glad you’re here. For anything not answered below, ${contactLine()}.</p>
+
+<div class="help">
+  <strong>If you are in danger or thinking about ending your life,</strong> please reach out now: call your local emergency number, call or text <a href="tel:988">988</a> in the US, call Tele-MANAS <a href="tel:14416">14416</a> in India, or find a helpline at <a href="https://findahelpline.com">findahelpline.com</a>.
+</div>
+
+<h2>My prayer takes a while to start</h2>
+<p>Each prayer is written and voiced just for you, which can take up to a minute, especially the first one of the day.</p>
+
+<h2>How do I add or remove family?</h2>
+<p>Open the Family tab to add someone. Long-press a name to remove it.</p>
+
+<h2>How do prayer links work?</h2>
+<p>In your journal, tap “Invite to pray” on a request. Anyone who opens the link can tap “I prayed”, and you’ll see who prayed. Choose “Unspoken request” to ask for prayer without sharing details.</p>
+
+<h2>How do I cancel my subscription?</h2>
+<p>On iPhone: Settings → your name → Subscriptions → Joanna → Cancel. Deleting the app does not cancel it.</p>
+
+<h2>I changed phones</h2>
+<p>Tap Restore purchase in Joanna’s Settings to restore your subscription. Your journal is stored on your old phone and does not move automatically.</p>
+</article>`,
+  );
+}

@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { SITE_URL } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -58,7 +59,8 @@ export default function Settings() {
         <Txt variant="small" color={Colors.inkSoft}>
           Joanna is a prayer companion, not counselling or medical care. If you are in danger or thinking of ending your life, call your local emergency number or a crisis line right away.
         </Txt>
-        <Button title="Privacy policy" kind="secondary" small onPress={() => Linking.openURL('https://joannaprayer.com/privacy')} />
+        <Button title="Privacy policy" kind="secondary" small onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} />
+        <Button title="Help and support" kind="secondary" small onPress={() => Linking.openURL(`${SITE_URL}/support`)} />
       </Card>
 
       <Button
