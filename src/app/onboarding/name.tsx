@@ -20,6 +20,8 @@ export default function NameAndFamily() {
   };
 
   const next = () => {
+    // Don't lose someone typed in the box but not added yet.
+    if (member.trim()) add();
     updateProfile({ name: name.trim() });
     router.push('/onboarding/intentions');
   };

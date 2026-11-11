@@ -50,6 +50,13 @@ async function identifyPurchases(userId: string | null) {
   }
 }
 
+/** Everyone from both lists, without duplicates (same name and relation counts as the same person). */
+function mergeFamily(local: Profile['family'], remote: Profile['family']) {
+  const key = (f: Profile['family'][number]) => `${f.name.trim().toLowerCase()}|${f.relation.trim().toLowerCase()}`;
+  const seen = new Set(remote.map(key));
+  return [...remote, ...local.filter((f) => !seen.has(key(f)))];
+}
+
 function mergeRequests(local: PrayerRequest[], remote: PrayerRequest[]) {
   const byId = new Map<string, PrayerRequest>();
   for (const r of local) byId.set(r.id, r);
@@ -116,7 +123,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (remoteProfile?.onboarded) {
           applyingRemote.current = true;
           replaceAll(
-            { ...local.profile, ...remoteProfile, onboarded: true },
+            {
+              ...local.profile,
+              ...remoteProfile,
+              name: remoteProfile.name || local.profile.name,
+              family: mergeFamily(local.profile.family, remoteProfile.family ?? []),
+              intentions: [...new Set([...(remoteProfile.intentions ?? []), ...local.profile.intentions])],
+              onboarded: true,
+            },
             mergeRequests(local.requests, (data?.requests as PrayerRequest[] | undefined) ?? []),
           );
           setRestoredProfile(true);
