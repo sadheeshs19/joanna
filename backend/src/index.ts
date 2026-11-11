@@ -12,7 +12,7 @@ import { writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport } from './site.js';
-import { speak } from './tts.js';
+import { premiumVoiceConfigured, speak } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
@@ -53,39 +53,102 @@ app.get('/support', page(renderSupport));
 
 // ---- Prayers -------------------------------------------------------------
 
-app.post<{ Body: { kind: PrayerKind; situation?: string; context: PrayerContext } }>(
+// How long a night or morning prayer is reused when the same person opens it again.
+const CACHE_HOURS = 16;
+// Most new prayers one install can create in 24 hours (reopening a saved one doesn't count).
+const DEVICE_DAILY_CAP = Number(process.env.DEVICE_DAILY_CAP ?? 10);
+// Most premium-voice prayers across everyone in 24 hours; after that the free voice is used.
+const PREMIUM_VOICE_DAILY_CAP = Number(process.env.PREMIUM_VOICE_DAILY_CAP ?? 200);
+
+type PrayerResult = { kind: PrayerKind; script: string; audioUrl: string | null; cached?: boolean; safety?: ReturnType<typeof crisisResponse> };
+const inFlight = new Map<string, Promise<PrayerResult>>();
+
+app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: PrayerContext } }>(
   '/api/prayers',
-  { config: { rateLimit: { max: 20, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
+  { config: { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
   async (req, reply) => {
     const device = deviceOf(req);
     if (!device) return reply.code(400).send({ error: 'Missing device id' });
-    const { kind, situation, context } = req.body ?? ({} as never);
+    const { kind, situation, context, day } = req.body ?? ({} as never);
     if (!['night', 'morning', 'now'].includes(kind) || !context) return reply.code(400).send({ error: 'Bad request' });
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
     const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
-    const preCrisis = kind === 'now' && looksLikeCrisis(situation);
+    const hash = createHash('sha256')
+      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null]))
+      .digest('hex')
+      .slice(0, 32);
 
-    const { script, crisis } = await writePrayer(kind, context, situation);
-
-    let audioUrl: string | null = null;
-    try {
-      const mp3 = await speak(script);
-      const path = `${device}/${kind}-${Date.now()}.mp3`;
-      const { error } = await db.storage.from(BUCKET).upload(path, mp3, { contentType: 'audio/mpeg', upsert: false });
-      if (error) throw error;
-      audioUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      await db.from('prayer_audio').insert({ device_id: device, kind, audio_path: path });
-    } catch (err) {
-      req.log.error({ err }, 'Audio failed; returning text only');
+    // Tonight's prayer (or this morning's) was already made: play it again instantly.
+    if (kind !== 'now') {
+      const since = new Date(Date.now() - CACHE_HOURS * 3600_000).toISOString();
+      const { data: hit } = await db
+        .from('prayer_audio')
+        .select('script, audio_path, crisis')
+        .eq('device_id', device)
+        .eq('kind', kind)
+        .eq('context_hash', hash)
+        .gte('created_at', since)
+        .not('audio_path', 'is', null)
+        .not('script', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (hit?.script && hit.audio_path) {
+        return {
+          kind,
+          script: hit.script as string,
+          audioUrl: db.storage.from(BUCKET).getPublicUrl(hit.audio_path as string).data.publicUrl,
+          cached: true,
+          ...(hit.crisis ? { safety: crisisResponse(country) } : {}),
+        };
+      }
     }
 
-    return {
-      kind,
-      script,
-      audioUrl,
-      ...(preCrisis || crisis ? { safety: crisisResponse(country) } : {}),
-    };
+    // The same prayer is already being made (for example, prepared in the background): wait for that one.
+    const key = `${device}:${hash}`;
+    const running = inFlight.get(key);
+    if (running) return running;
+
+    const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { count: mine } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).gte('created_at', dayAgo);
+    if ((mine ?? 0) >= DEVICE_DAILY_CAP) return reply.code(429).send({ error: 'You have reached today\'s limit of new prayers. Please come back tomorrow.' });
+
+    const job = (async (): Promise<PrayerResult> => {
+      const preCrisis = kind === 'now' && looksLikeCrisis(situation);
+      const { script, crisis } = await writePrayer(kind, context, situation);
+
+      let audioUrl: string | null = null;
+      try {
+        let premium = premiumVoiceConfigured;
+        if (premium) {
+          const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
+          premium = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
+        }
+        const spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'));
+        const path = `${device}/${kind}-${Date.now()}.mp3`;
+        const { error } = await db.storage.from(BUCKET).upload(path, spoken.audio, { contentType: 'audio/mpeg', upsert: false });
+        if (error) throw error;
+        audioUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        await db.from('prayer_audio').insert({
+          device_id: device,
+          kind,
+          audio_path: path,
+          // "Pray now" is private: its words are never saved.
+          script: kind === 'now' ? null : script,
+          context_hash: hash,
+          crisis: Boolean(preCrisis || crisis),
+          voice: spoken.voice,
+        });
+      } catch (err) {
+        req.log.error({ err }, 'Audio failed; returning text only');
+      }
+
+      return { kind, script, audioUrl, ...(preCrisis || crisis ? { safety: crisisResponse(country) } : {}) };
+    })();
+    inFlight.set(key, job);
+    job.finally(() => inFlight.delete(key)).catch(() => {});
+    return job;
   },
 );
 

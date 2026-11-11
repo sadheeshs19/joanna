@@ -4,15 +4,39 @@ import { readFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Same approach as Already: the edge-tts CLI (pip install edge-tts), no API key needed.
-// Calm, slow narration suits prayer. Swap TTS_VOICE for a premium voice later.
-const VOICE = process.env.TTS_VOICE ?? 'en-US-AvaNeural';
-const RATE = process.env.TTS_RATE ?? '-12%';
+// Two voices:
+// - ElevenLabs (premium, paid per character) when ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are set.
+// - edge-tts (free) otherwise, and as the fallback if ElevenLabs fails or the daily budget is used up.
+const XI_KEY = process.env.ELEVENLABS_API_KEY ?? '';
+const XI_VOICE = process.env.ELEVENLABS_VOICE_ID ?? '';
+const XI_MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2';
+const XI_SPEED = Number(process.env.ELEVENLABS_SPEED ?? 0.9);
 
-export async function speak(text: string): Promise<Buffer> {
+const EDGE_VOICE = process.env.TTS_VOICE ?? 'en-US-AvaNeural';
+const EDGE_RATE = process.env.TTS_RATE ?? '-12%';
+
+export const premiumVoiceConfigured = XI_KEY.length > 0 && XI_VOICE.length > 0;
+
+export type Spoken = { audio: Buffer; voice: 'elevenlabs' | 'edge' };
+
+async function elevenLabs(text: string): Promise<Buffer> {
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(XI_VOICE)}?output_format=mp3_44100_128`, {
+    method: 'POST',
+    headers: { 'xi-api-key': XI_KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
+    body: JSON.stringify({
+      text,
+      model_id: XI_MODEL,
+      voice_settings: { stability: 0.65, similarity_boost: 0.75, style: 0, speed: XI_SPEED },
+    }),
+  });
+  if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+async function edge(text: string): Promise<Buffer> {
   const file = join(tmpdir(), `joanna-${randomUUID()}.mp3`);
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn('edge-tts', ['--voice', VOICE, `--rate=${RATE}`, '--text', text, '--write-media', file]);
+    const proc = spawn('edge-tts', ['--voice', EDGE_VOICE, `--rate=${EDGE_RATE}`, '--text', text, '--write-media', file]);
     let stderr = '';
     proc.stderr.on('data', (d) => (stderr += d.toString()));
     proc.on('error', reject);
@@ -23,4 +47,16 @@ export async function speak(text: string): Promise<Buffer> {
   } finally {
     unlink(file).catch(() => {});
   }
+}
+
+/** Read the prayer aloud. `premium` asks for the paid voice; it quietly falls back to the free one. */
+export async function speak(text: string, premium = true, onFallback?: (err: unknown) => void): Promise<Spoken> {
+  if (premium && premiumVoiceConfigured) {
+    try {
+      return { audio: await elevenLabs(text), voice: 'elevenlabs' };
+    } catch (err) {
+      onFallback?.(err);
+    }
+  }
+  return { audio: await edge(text), voice: 'edge' };
 }

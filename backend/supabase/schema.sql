@@ -69,3 +69,11 @@ create table if not exists push_tokens (
 );
 alter table push_tokens enable row level security;
 alter table prayer_invites add column if not exists last_notified_at timestamptz;
+
+-- ---- Saved prayers (instant replay, cost limits) ---------------------------
+alter table prayer_audio add column if not exists script text;
+alter table prayer_audio add column if not exists context_hash text;
+alter table prayer_audio add column if not exists crisis boolean not null default false;
+alter table prayer_audio add column if not exists voice text;
+create index if not exists prayer_audio_device_kind on prayer_audio (device_id, kind, created_at desc);
+create index if not exists prayer_audio_voice on prayer_audio (voice, created_at desc);
