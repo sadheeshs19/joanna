@@ -6,14 +6,41 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_INVITE_BASE": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_yISMxzyTxDTwAQaPZOZZeFqsYfW",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://keikmhtuctyawjdokvsm.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_co9EDO_dCFbohuoLNdrNgA_NrCpZxD_",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_INVITE_BASE": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_yISMxzyTxDTwAQaPZOZZeFqsYfW",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://keikmhtuctyawjdokvsm.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_co9EDO_dCFbohuoLNdrNgA_NrCpZxD_",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com"
+      }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_INVITE_BASE": "https://joanna-api.onrender.com",
+        "EXPO_PUBLIC_REVENUECAT_IOS_KEY": "appl_yISMxzyTxDTwAQaPZOZZeFqsYfW",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://keikmhtuctyawjdokvsm.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_co9EDO_dCFbohuoLNdrNgA_NrCpZxD_",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com"
+      }
     }
   },
   "submit": {
