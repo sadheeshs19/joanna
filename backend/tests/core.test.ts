@@ -91,15 +91,15 @@ test('unspoken invite hides details', () => {
 import { isExpoToken, prayedMessage } from '../src/notify.js';
 
 test('first two prayers are named, then a summary', () => {
-  assert.equal(prayedMessage({ count: 1, name: 'Grace', title: "Mom's surgery" }, null), "🙏 Grace prayed for Mom's surgery");
-  assert.equal(prayedMessage({ count: 2, name: 'Joseph', title: "Mom's surgery" }, new Date()), "🙏 Joseph also prayed for Mom's surgery");
-  assert.equal(prayedMessage({ count: 1, name: '', title: null }, null), '🙏 Someone prayed for your request');
+  assert.deepEqual(prayedMessage({ count: 1, name: 'Grace', title: 'Final exam' }, null), { title: 'Grace prayed for you 🙏', body: 'For: Final exam' });
+  assert.deepEqual(prayedMessage({ count: 2, name: 'Joseph', title: 'Final exam' }, new Date()), { title: 'Joseph also prayed for you 🙏', body: 'For: Final exam' });
+  assert.deepEqual(prayedMessage({ count: 1, name: '', title: null }, null), { title: 'Someone prayed for you 🙏', body: 'For: your unspoken request' });
   const now = new Date('2026-11-12T10:00:00Z');
   const recent = new Date('2026-11-12T09:30:00Z');
   const old = new Date('2026-11-12T08:30:00Z');
   assert.equal(prayedMessage({ count: 3, name: 'A', title: 'Exams' }, recent, now), null);
-  assert.equal(prayedMessage({ count: 3, name: 'A', title: 'Exams' }, old, now), '🙏 3 people have prayed for Exams');
-  assert.equal(prayedMessage({ count: 5, name: 'A', title: 'Exams' }, recent, now), '🙏 5 people have prayed for Exams');
+  assert.equal(prayedMessage({ count: 3, name: 'A', title: 'Exams' }, old, now)?.title, '3 people have prayed for you 🙏');
+  assert.equal(prayedMessage({ count: 5, name: 'A', title: 'Exams' }, recent, now)?.title, '5 people have prayed for you 🙏');
 });
 
 test('push token check', () => {

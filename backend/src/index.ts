@@ -123,12 +123,12 @@ app.post<{ Body: { token?: string } }>(
 /** Tell the person who asked that someone prayed (never blocks the "I prayed" page). */
 async function notifyPrayed(invite: { token: string; device_id: string; title: string | null; last_notified_at: string | null }, name: string) {
   const { count } = await db.from('prayed_marks').select('id', { count: 'exact', head: true }).eq('token', invite.token);
-  const body = prayedMessage({ count: count ?? 1, name, title: invite.title }, invite.last_notified_at ? new Date(invite.last_notified_at) : null);
-  if (!body) return;
+  const msg = prayedMessage({ count: count ?? 1, name, title: invite.title }, invite.last_notified_at ? new Date(invite.last_notified_at) : null);
+  if (!msg) return;
   const { data: rows } = await db.from('push_tokens').select('token').eq('device_id', invite.device_id);
   const tokens = (rows ?? []).map((r) => r.token as string);
   await db.from('prayer_invites').update({ last_notified_at: new Date().toISOString() }).eq('token', invite.token);
-  const dead = await sendPush(tokens, body, { open: '/journal' });
+  const dead = await sendPush(tokens, msg, { open: '/journal' });
   if (dead.length) await db.from('push_tokens').delete().in('token', dead);
 }
 
