@@ -4,6 +4,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Colors, Fonts } from '@/constants/theme';
+import { askToHearWhenPeoplePray } from '@/lib/reminders';
 import type { Verse } from '@/lib/scripture';
 
 export type CardStyle = 'light' | 'night';
@@ -64,7 +65,8 @@ export function useCardShare() {
 }
 
 /** Share a prayer link as text, for WhatsApp and messages. */
-export function shareInviteLink(title: string | null, url: string, fromName: string) {
+export async function shareInviteLink(title: string | null, url: string, fromName: string) {
+  await askToHearWhenPeoplePray().catch(() => {});
   const message = title
     ? `Please pray for ${title} 🙏 Tap to let ${fromName || 'me'} know you prayed: ${url}`
     : `${fromName || 'I'} could use your prayers right now 🙏 Tap to let me know you prayed: ${url}`;

@@ -76,3 +76,8 @@ export function markInviteAnswered(token: string, note?: string) {
 export function closeInvite(token: string) {
   return call<{ ok: true }>(`/api/invites/${token}/close`, {});
 }
+
+/** Remember where to send "someone prayed for you" notifications for this install. */
+export function savePushToken(token: string) {
+  return call<{ ok: boolean }>('/api/push-token', { token });
+}

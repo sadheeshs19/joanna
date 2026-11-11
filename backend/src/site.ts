@@ -127,7 +127,7 @@ export function renderPrivacy() {
 <p>Subscriptions are handled by Apple and RevenueCat. We do not see your payment details.</p>
 
 <h2>Notifications</h2>
-<p>Morning and evening reminders are scheduled on your phone. You can turn them off in your phone’s settings.</p>
+<p>Morning and evening reminders are scheduled on your phone. If you allow notifications, the app also saves a notification address for your phone on our server, so we can tell you when someone taps “I prayed” on one of your prayer links. You can turn notifications off anytime in your phone’s settings.</p>
 
 <h2>Safety</h2>
 <p>If something you type in “Pray now” suggests you may be in danger, the app shows crisis helpline information along with a prayer. Joanna is not counselling or medical care.</p>

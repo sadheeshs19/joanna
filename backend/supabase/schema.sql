@@ -59,3 +59,13 @@ drop policy if exists "insert own data" on public.user_data;
 create policy "insert own data" on public.user_data for insert to authenticated with check ((select auth.uid()) = user_id);
 drop policy if exists "update own data" on public.user_data;
 create policy "update own data" on public.user_data for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- ---- "Someone prayed for you" notifications --------------------------------
+create table if not exists push_tokens (
+  device_id  text not null,
+  token      text not null,
+  updated_at timestamptz not null default now(),
+  primary key (device_id)
+);
+alter table push_tokens enable row level security;
+alter table prayer_invites add column if not exists last_notified_at timestamptz;

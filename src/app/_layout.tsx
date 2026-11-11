@@ -14,7 +14,7 @@ import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
 import { PurchaseProvider } from '@/lib/purchases';
-import '@/lib/reminders';
+import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,6 +45,8 @@ function Root() {
     configureAudio();
     // Wake the prayer server early so the first prayer starts faster.
     fetch(`${API_URL}/health`).catch(() => {});
+    // Keep the "someone prayed for you" address up to date (only if notifications are already allowed).
+    registerForPush().catch(() => {});
   }, []);
 
   useEffect(() => {

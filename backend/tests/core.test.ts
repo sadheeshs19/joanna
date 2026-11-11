@@ -87,3 +87,22 @@ test('unspoken invite hides details', () => {
   assert.ok(!html.includes('secret details'));
   assert.ok(html.includes('going through something'));
 });
+
+import { isExpoToken, prayedMessage } from '../src/notify.js';
+
+test('first two prayers are named, then a summary', () => {
+  assert.equal(prayedMessage({ count: 1, name: 'Grace', title: "Mom's surgery" }, null), "🙏 Grace prayed for Mom's surgery");
+  assert.equal(prayedMessage({ count: 2, name: 'Joseph', title: "Mom's surgery" }, new Date()), "🙏 Joseph also prayed for Mom's surgery");
+  assert.equal(prayedMessage({ count: 1, name: '', title: null }, null), '🙏 Someone prayed for your request');
+  const now = new Date('2026-11-12T10:00:00Z');
+  const recent = new Date('2026-11-12T09:30:00Z');
+  const old = new Date('2026-11-12T08:30:00Z');
+  assert.equal(prayedMessage({ count: 3, name: 'A', title: 'Exams' }, recent, now), null);
+  assert.equal(prayedMessage({ count: 3, name: 'A', title: 'Exams' }, old, now), '🙏 3 people have prayed for Exams');
+  assert.equal(prayedMessage({ count: 5, name: 'A', title: 'Exams' }, recent, now), '🙏 5 people have prayed for Exams');
+});
+
+test('push token check', () => {
+  assert.ok(isExpoToken('ExponentPushToken[abc123XYZ]'));
+  assert.ok(!isExpoToken('hello'));
+});

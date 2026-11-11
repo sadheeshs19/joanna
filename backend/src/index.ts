@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
+import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport } from './site.js';
 import { speak } from './tts.js';
 
@@ -102,6 +103,34 @@ app.delete('/api/account', { config: { rateLimit: { max: 10, timeWindow: '1 hour
   if (delErr) throw delErr;
   return { ok: true };
 });
+
+// ---- Push notifications ------------------------------------------------------
+
+app.post<{ Body: { token?: string } }>(
+  '/api/push-token',
+  { config: { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
+  async (req, reply) => {
+    const device = deviceOf(req);
+    if (!device) return reply.code(400).send({ error: 'Missing device id' });
+    const token = req.body?.token;
+    if (!isExpoToken(token)) return reply.code(400).send({ error: 'Bad token' });
+    const { error } = await db.from('push_tokens').upsert({ device_id: device, token, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    return { ok: true };
+  },
+);
+
+/** Tell the person who asked that someone prayed (never blocks the "I prayed" page). */
+async function notifyPrayed(invite: { token: string; device_id: string; title: string | null; last_notified_at: string | null }, name: string) {
+  const { count } = await db.from('prayed_marks').select('id', { count: 'exact', head: true }).eq('token', invite.token);
+  const body = prayedMessage({ count: count ?? 1, name, title: invite.title }, invite.last_notified_at ? new Date(invite.last_notified_at) : null);
+  if (!body) return;
+  const { data: rows } = await db.from('push_tokens').select('token').eq('device_id', invite.device_id);
+  const tokens = (rows ?? []).map((r) => r.token as string);
+  await db.from('prayer_invites').update({ last_notified_at: new Date().toISOString() }).eq('token', invite.token);
+  const dead = await sendPush(tokens, body, { open: '/journal' });
+  if (dead.length) await db.from('push_tokens').delete().in('token', dead);
+}
 
 // ---- Prayer invites (API for the app) -------------------------------------
 
@@ -202,11 +231,9 @@ app.post<{ Params: { token: string }; Body: { name?: string } }>(
     // One mark per person per request (by hashed IP), so a refresh doesn't double count.
     const { count } = await db.from('prayed_marks').select('id', { count: 'exact', head: true }).eq('token', req.params.token).eq('ip_hash', ipHash);
     if (!count) {
-      await db.from('prayed_marks').insert({
-        token: req.params.token,
-        display_name: String(req.body?.name ?? '').replace(/[<>]/g, '').trim().slice(0, 40),
-        ip_hash: ipHash,
-      });
+      const name = String(req.body?.name ?? '').replace(/[<>]/g, '').trim().slice(0, 40);
+      await db.from('prayed_marks').insert({ token: req.params.token, display_name: name, ip_hash: ipHash });
+      notifyPrayed(found.invite, name).catch((err) => req.log.error({ err }, 'Prayer notification failed'));
     }
     return reply.redirect(`/p/${encodeURIComponent(req.params.token)}?prayed=1`, 303);
   },
