@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Field, Screen, Txt } from '@/components/ui';
+import { Button, Card, Chip, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { INTENTIONS, TRADITIONS } from '@/lib/options';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -54,6 +55,34 @@ export default function Settings() {
       </View>
 
       <Field label="Your name" value={profile.name} onChangeText={(name) => updateProfile({ name })} autoCapitalize="words" />
+
+      <View style={{ gap: 10 }}>
+        <Txt variant="label">What&apos;s on your heart</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {INTENTIONS.map((i) => {
+            const on = profile.intentions.includes(i);
+            return (
+              <Chip
+                key={i}
+                label={i}
+                selected={on}
+                style={{ width: '48%' }}
+                onPress={() => {
+                  const next = on ? profile.intentions.filter((x) => x !== i) : [...profile.intentions, i];
+                  if (next.length) updateProfile({ intentions: next });
+                }}
+              />
+            );
+          })}
+        </View>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Txt variant="label">Your tradition</Txt>
+        {TRADITIONS.map((t) => (
+          <Chip key={t.id} label={t.label} selected={profile.tradition === t.id} onPress={() => updateProfile({ tradition: t.id })} style={{ alignItems: 'flex-start' }} />
+        ))}
+      </View>
 
       {auth.configured ? (
         <Card>

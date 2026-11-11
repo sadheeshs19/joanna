@@ -26,6 +26,7 @@ type Store = {
   updateProfile: (patch: Partial<Profile>) => void;
   addFamily: (name: string, relation: string) => void;
   removeFamily: (id: string) => void;
+  updateFamily: (id: string, patch: { name?: string; relation?: string }) => void;
   addRequest: (r: Omit<PrayerRequest, 'id' | 'createdAt' | 'status' | 'prayedCount' | 'prayedNames'>) => PrayerRequest;
   updateRequest: (id: string, patch: Partial<PrayerRequest>) => void;
   markAnswered: (id: string, note?: string) => void;
@@ -74,6 +75,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setProfile((p) => ({ ...p, family: p.family.filter((f) => f.id !== id) }));
   }, []);
 
+  const updateFamily = useCallback((id: string, patch: { name?: string; relation?: string }) => {
+    setProfile((p) => ({
+      ...p,
+      family: p.family.map((f) =>
+        f.id === id
+          ? { ...f, name: patch.name?.trim() || f.name, relation: patch.relation?.trim() || f.relation }
+          : f,
+      ),
+    }));
+  }, []);
+
   const addRequest: Store['addRequest'] = useCallback((r) => {
     const created: PrayerRequest = {
       ...r,
@@ -109,8 +121,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, replaceAll, reset }),
-    [ready, profile, requests, updateProfile, addFamily, removeFamily, addRequest, updateRequest, markAnswered, replaceAll, reset],
+    () => ({ ready, profile, requests, updateProfile, addFamily, removeFamily, updateFamily, addRequest, updateRequest, markAnswered, replaceAll, reset }),
+    [ready, profile, requests, updateProfile, addFamily, removeFamily, updateFamily, addRequest, updateRequest, markAnswered, replaceAll, reset],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

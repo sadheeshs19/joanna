@@ -4,14 +4,8 @@ import { View } from 'react-native';
 import { Button, Chip, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { useStore } from '@/lib/store';
-import type { Tradition } from '@/lib/types';
+import { INTENTIONS, TRADITIONS } from '@/lib/options';
 
-const INTENTIONS = ['Health', 'Family', 'Work', 'Peace', 'Marriage', 'Provision', 'Guidance', 'Faith'];
-const TRADITIONS: { id: Tradition; label: string }[] = [
-  { id: 'catholic', label: 'Catholic' },
-  { id: 'protestant', label: 'Protestant' },
-  { id: 'christian', label: 'Just Christian' },
-];
 
 export default function Intentions() {
   const { profile, updateProfile } = useStore();
