@@ -1,0 +1,56 @@
+# Builds the iOS app on a free GitHub Mac and sends it to App Store Connect (TestFlight).
+# Run it from GitHub: Actions → "iOS build" → Run workflow.
+# Needs one repository secret: EXPO_TOKEN (an Expo access token).
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Upload to App Store Connect when the build finishes
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the app (on this Mac, with the signing keys stored on Expo)
+        run: eas build --platform ios --profile production --local --non-interactive --output ${{ github.workspace }}/joanna.ipa
+
+      - name: Keep a copy of the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: joanna-ios-${{ github.run_number }}
+          path: joanna.ipa
+          retention-days: 7
+
+      - name: Upload to App Store Connect
+        if: ${{ inputs.submit }}
+        run: eas submit --platform ios --profile production --path joanna.ipa --non-interactive
