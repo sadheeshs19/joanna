@@ -76,7 +76,7 @@ export default function NewRequest() {
         </Pressable>
       </View>
 
-      <Field label="What would you like prayer for?" value={title} onChangeText={setTitle} placeholder="Amma's surgery" maxLength={80} />
+      <Field label="What would you like prayer for?" value={title} onChangeText={setTitle} placeholder="Mom's surgery" maxLength={80} />
       <Field label="Details (optional)" value={details} onChangeText={setDetails} placeholder="Pray for the doctors and a quick recovery." multiline maxLength={400} />
 
       <View style={{ gap: 10 }}>

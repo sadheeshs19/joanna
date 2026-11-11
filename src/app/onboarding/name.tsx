@@ -34,7 +34,7 @@ export default function NameAndFamily() {
         <Txt color={Colors.brown}>Joanna will name them in your prayers each night.</Txt>
       </View>
 
-      <Field label="Your first name" value={name} onChangeText={setName} placeholder="Sadheesh" autoCapitalize="words" returnKeyType="next" />
+      <Field label="Your first name" value={name} onChangeText={setName} placeholder="Misa" autoCapitalize="words" returnKeyType="next" />
 
       <View style={{ gap: 10 }}>
         <Txt variant="label">Your family and friends</Txt>
@@ -53,7 +53,7 @@ export default function NameAndFamily() {
           </Card>
         ))}
 
-        <Field label="Name" value={member} onChangeText={setMember} placeholder="Amma" autoCapitalize="words" onSubmitEditing={add} />
+        <Field label="Name" value={member} onChangeText={setMember} placeholder="Grace" autoCapitalize="words" onSubmitEditing={add} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {RELATIONS.map((r) => (
             <Pressable

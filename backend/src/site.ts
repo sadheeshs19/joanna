@@ -79,7 +79,7 @@ export function renderHome() {
     `<section class="hero">
   <h1>Fall asleep covered in prayer, for you and the people you love.</h1>
   <p>Every night, Joanna speaks a prayer made for you, with your name, your family’s names and what’s on your heart.</p>
-  <p class="quote">“Lord, watch over Sadheesh tonight, and give Amma peace before Friday.”</p>
+  <p class="quote">“Lord, watch over Misa tonight, and give Mom peace before Friday.”</p>
   <span class="soon">Coming soon to the App Store</span>
 </section>
 

@@ -39,7 +39,7 @@ export function renderInvitePage(v: InviteView) {
         : v.status === 'open'
           ? `<form method="post" action="/p/${escapeHtml(v.token)}/prayed">
       <label for="name">Your first name (so ${from} knows)</label>
-      <input id="name" name="name" maxlength="40" autocomplete="given-name" placeholder="Priya">
+      <input id="name" name="name" maxlength="40" autocomplete="given-name" placeholder="Grace">
       <button type="submit">I prayed</button>
     </form>`
           : '';

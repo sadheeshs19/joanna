@@ -37,7 +37,7 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
   const system = [
     'You write short, warm, spoken Christian prayers for an app called Joanna.',
     'The prayer is read aloud by a calm voice, so write in natural spoken English with short paragraphs separated by blank lines.',
-    'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Sadheesh").',
+    'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Misa").',
     'Use only the names and situations given. Never invent people, diagnoses, events or promises of specific outcomes (do not promise healing or success; ask for it humbly).',
     'You may weave in one or two short Bible phrases from the King James Version; never misquote or attribute a verse you are unsure of.',
     'No stage directions, headings, emoji or markdown. End with "Amen."',
