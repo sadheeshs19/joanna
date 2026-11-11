@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderInvitePage, renderNotFound } from './invite-page.js';
-import { writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
+import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport } from './site.js';
@@ -125,7 +125,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
           const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
           premium = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
         }
-        const spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'));
+        const spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), languageOf(context));
         const path = `${device}/${kind}-${Date.now()}.mp3`;
         const { error } = await db.storage.from(BUCKET).upload(path, spoken.audio, { contentType: 'audio/mpeg', upsert: false });
         if (error) throw error;

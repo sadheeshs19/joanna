@@ -106,3 +106,10 @@ test('push token check', () => {
   assert.ok(isExpoToken('ExponentPushToken[abc123XYZ]'));
   assert.ok(!isExpoToken('hello'));
 });
+
+test('prayer language', () => {
+  const base = { name: 'Misa', tradition: 'christian', intentions: [], family: [], openRequests: [] } as PrayerContext;
+  assert.match(buildPrompt('night', base).system, /natural spoken English/);
+  assert.match(buildPrompt('night', { ...base, language: 'ta' }).system, /Write the whole prayer in Tamil/);
+  assert.match(buildPrompt('night', { ...base, language: 'xx' }).system, /natural spoken English/);
+});

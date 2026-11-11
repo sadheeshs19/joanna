@@ -15,6 +15,20 @@ const XI_SPEED = Number(process.env.ELEVENLABS_SPEED ?? 0.9);
 const EDGE_VOICE = process.env.TTS_VOICE ?? 'en-US-AvaNeural';
 const EDGE_RATE = process.env.TTS_RATE ?? '-12%';
 
+// Free-voice choice per prayer language (English uses TTS_VOICE above).
+const EDGE_VOICES: Record<string, string> = {
+  es: 'es-MX-DaliaNeural',
+  pt: 'pt-BR-FranciscaNeural',
+  fil: 'fil-PH-BlessicaNeural',
+  hi: 'hi-IN-SwaraNeural',
+  ta: 'ta-IN-PallaviNeural',
+  ml: 'ml-IN-SobhanaNeural',
+  te: 'te-IN-ShrutiNeural',
+  fr: 'fr-FR-DeniseNeural',
+};
+// Languages the ElevenLabs model above speaks well; the others always use the free voice.
+const XI_LANGUAGES = new Set((process.env.ELEVENLABS_LANGUAGES ?? 'en,es,pt,fil,hi,ta,fr').split(',').map((l) => l.trim()));
+
 export const premiumVoiceConfigured = XI_KEY.length > 0 && XI_VOICE.length > 0;
 
 export type Spoken = { audio: Buffer; voice: 'elevenlabs' | 'edge' };
@@ -33,10 +47,11 @@ async function elevenLabs(text: string): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function edge(text: string): Promise<Buffer> {
+async function edge(text: string, lang: string): Promise<Buffer> {
+  const voice = EDGE_VOICES[lang] ?? EDGE_VOICE;
   const file = join(tmpdir(), `joanna-${randomUUID()}.mp3`);
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn('edge-tts', ['--voice', EDGE_VOICE, `--rate=${EDGE_RATE}`, '--text', text, '--write-media', file]);
+    const proc = spawn('edge-tts', ['--voice', voice, `--rate=${EDGE_RATE}`, '--text', text, '--write-media', file]);
     let stderr = '';
     proc.stderr.on('data', (d) => (stderr += d.toString()));
     proc.on('error', reject);
@@ -50,13 +65,13 @@ async function edge(text: string): Promise<Buffer> {
 }
 
 /** Read the prayer aloud. `premium` asks for the paid voice; it quietly falls back to the free one. */
-export async function speak(text: string, premium = true, onFallback?: (err: unknown) => void): Promise<Spoken> {
-  if (premium && premiumVoiceConfigured) {
+export async function speak(text: string, premium = true, onFallback?: (err: unknown) => void, lang = 'en'): Promise<Spoken> {
+  if (premium && premiumVoiceConfigured && XI_LANGUAGES.has(lang)) {
     try {
       return { audio: await elevenLabs(text), voice: 'elevenlabs' };
     } catch (err) {
       onFallback?.(err);
     }
   }
-  return { audio: await edge(text), voice: 'edge' };
+  return { audio: await edge(text, lang), voice: 'edge' };
 }
