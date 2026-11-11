@@ -13,6 +13,12 @@ export type Profile = {
   tradition: Tradition;
   onboarded: boolean;
   morningReminderHour: number; // 0-23, local time
+  /** Language the prayers are written and spoken in (the app itself stays in English). Default 'en'. */
+  language?: string;
+  /** The night (YYYY-MM-DD) the one free bedtime prayer was used. */
+  freeNightUsed?: string;
+  /** Nights (YYYY-MM-DD) a bedtime prayer was played, newest last, for the streak. */
+  prayedNights?: string[];
 };
 
 export type Visibility = 'private' | 'family' | 'public';

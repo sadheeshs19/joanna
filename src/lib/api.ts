@@ -37,6 +37,7 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
   return {
     name: profile.name,
     tradition: profile.tradition,
+    language: profile.language ?? 'en',
     intentions: profile.intentions,
     family: profile.family.map((f) => ({ name: f.name, relation: f.relation })),
     openRequests: requests
@@ -51,8 +52,38 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
   };
 }
 
+/**
+ * The "night" a moment belongs to, as YYYY-MM-DD in local time.
+ * Before 4 am still counts as the night before, so a 1 am prayer is last night's.
+ */
+export function nightKey(d = new Date()) {
+  const t = new Date(d.getTime() - 4 * 3600_000);
+  const m = `${t.getMonth() + 1}`.padStart(2, '0');
+  const day = `${t.getDate()}`.padStart(2, '0');
+  return `${t.getFullYear()}-${m}-${day}`;
+}
+
+// Tonight's prayer and this morning's blessing are made once and reused: a prayer that is
+// already being prepared (or was prepared earlier today) is not requested twice.
+const prepared = new Map<string, Promise<GeneratedPrayer>>();
+
 export function generatePrayer(kind: PrayerKind, profile: Profile, requests: PrayerRequest[], situation?: string) {
-  return call<GeneratedPrayer>('/api/prayers', { kind, situation, context: prayerContext(profile, requests) });
+  const context = prayerContext(profile, requests);
+  const day = nightKey();
+  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context });
+  const key = JSON.stringify([kind, day, context]);
+  const existing = prepared.get(key);
+  if (existing) return existing;
+  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context });
+  prepared.set(key, job);
+  job.catch(() => prepared.delete(key)); // let a failed one be tried again
+  return job;
+}
+
+/** Start preparing a prayer in the background so it plays at once when opened. */
+export function prepareAhead(kind: 'night' | 'morning', profile: Profile, requests: PrayerRequest[]) {
+  if (!profile.name) return;
+  generatePrayer(kind, profile, requests).catch(() => {});
 }
 
 export async function createInvite(request: PrayerRequest, profile: Profile, unspoken = false) {

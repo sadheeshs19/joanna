@@ -24,7 +24,7 @@ export default function Account() {
   const next = () => {
     if (fromSettings) router.back();
     else if (isReturning) router.replace('/onboarding/name');
-    else router.push('/onboarding/paywall');
+    else router.push({ pathname: '/player', params: { kind: 'night', first: '1' } });
   };
 
   // After signing in, wait for saved prayers to load, then go to the right place.

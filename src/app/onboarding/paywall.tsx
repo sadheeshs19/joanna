@@ -111,7 +111,7 @@ export default function Paywall() {
         </View>
 
         <View style={styles.sample}>
-          <Txt variant="caption" color={Colors.moonSoft}>Your first prayer is ready</Txt>
+          <Txt variant="caption" color={Colors.moonSoft}>{profile.freeNightUsed ? 'Your first prayer' : 'Your first prayer is ready'}</Txt>
           {loadingSample ? (
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
               <ActivityIndicator color={Colors.moon} />
@@ -143,7 +143,7 @@ export default function Paywall() {
         </View>
 
         <View style={{ gap: 8 }}>
-          <Text style={styles.heading}>Hear the full prayer every night</Text>
+          <Text style={styles.heading}>{profile.freeNightUsed ? 'A new prayer like this, every night' : 'Hear the full prayer every night'}</Text>
           {['A new personal prayer each night', 'Pray now, for any moment you type', 'Morning blessings and verse cards', 'Your journal woven into every prayer'].map((b) => (
             <Txt key={b} color={Colors.moonMuted}>•  {b}</Txt>
           ))}

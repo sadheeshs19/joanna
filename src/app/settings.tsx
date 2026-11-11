@@ -5,7 +5,7 @@ import { Button, Card, Chip, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { INTENTIONS, TRADITIONS } from '@/lib/options';
+import { INTENTIONS, LANGUAGES, TRADITIONS } from '@/lib/options';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -82,6 +82,21 @@ export default function Settings() {
         {TRADITIONS.map((t) => (
           <Chip key={t.id} label={t.label} selected={profile.tradition === t.id} onPress={() => updateProfile({ tradition: t.id })} style={{ alignItems: 'flex-start' }} />
         ))}
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Txt variant="label">Prayer language</Txt>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {LANGUAGES.map((l) => {
+            const on = (profile.language ?? 'en') === l.id;
+            return (
+              <Pressable key={l.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => updateProfile({ language: l.id })} style={[styles.pill, on ? styles.pillOn : styles.pillOff]}>
+                <Txt variant="small" style={{ fontFamily: on ? Fonts.sansBold : Fonts.sans }} color={on ? Colors.night : Colors.ink}>{l.label}</Txt>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Txt variant="caption" color={Colors.brown}>Your prayers are written and spoken in this language. The app&apos;s screens stay in English.</Txt>
       </View>
 
       {auth.configured ? (

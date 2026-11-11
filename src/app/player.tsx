@@ -7,17 +7,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
-import { generatePrayer } from '@/lib/api';
+import { generatePrayer, nightKey } from '@/lib/api';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
+import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
+import { withTonight } from '@/lib/streak';
 import type { GeneratedPrayer, PrayerKind } from '@/lib/types';
 
 const TITLES: Record<PrayerKind, string> = { night: "Tonight's prayer", morning: 'Morning blessing', now: 'A prayer for now' };
 
 export default function Player() {
-  const params = useLocalSearchParams<{ kind?: PrayerKind; situation?: string }>();
+  const params = useLocalSearchParams<{ kind?: PrayerKind; situation?: string; first?: string }>();
   const kind: PrayerKind = params.kind === 'morning' || params.kind === 'now' ? params.kind : 'night';
-  const { profile, requests } = useStore();
+  // The first prayer, played free at the end of onboarding; the plans come after it.
+  const isFirst = params.first === '1';
+  const { profile, requests, updateProfile } = useStore();
+  const { isPremium } = usePurchases();
 
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +64,17 @@ export default function Player() {
       voice.play();
     }
   }, [status.isLoaded, showHelpFirst, voice]);
+
+  // Once a bedtime prayer starts: count tonight toward the streak, and note the free prayer as used.
+  const counted = useRef(false);
+  useEffect(() => {
+    if (kind !== 'night' || !status.playing || counted.current) return;
+    counted.current = true;
+    updateProfile({
+      prayedNights: withTonight(profile.prayedNights),
+      ...(!isPremium && !profile.freeNightUsed ? { freeNightUsed: nightKey() } : {}),
+    });
+  }, [kind, status.playing, isPremium, profile.prayedNights, profile.freeNightUsed, updateProfile]);
 
   // Background soundscape: load when the choice changes…
   useEffect(() => {
@@ -111,8 +127,17 @@ export default function Player() {
   const close = () => {
     voice.pause();
     ambience.pause();
-    router.back();
+    if (isFirst) router.replace('/onboarding/paywall');
+    else router.back();
   };
+
+  // When the first (free) prayer ends, move on to the plans.
+  useEffect(() => {
+    if (isFirst && status.didJustFinish) {
+      ambience.pause();
+      router.replace('/onboarding/paywall');
+    }
+  }, [isFirst, status.didJustFinish, ambience]);
 
   const lines = useMemo(() => prayer?.script.split(/\n+/).filter(Boolean) ?? [], [prayer]);
   const progress = status.duration ? status.currentTime / status.duration : 0;
@@ -150,7 +175,7 @@ export default function Player() {
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
         </Pressable>
-        <Txt variant="small" color={Colors.moonSoft}>{TITLES[kind]}</Txt>
+        <Txt variant="small" color={Colors.moonSoft}>{isFirst ? 'Your first prayer' : TITLES[kind]}</Txt>
         <View style={styles.iconButton} />
       </View>
 
@@ -170,6 +195,7 @@ export default function Player() {
           <View style={{ gap: 12, alignItems: 'center' }}>
             <ActivityIndicator color={Colors.moon} />
             <Txt color={Colors.moonMuted}>Writing your prayer, {profile.name}…</Txt>
+            {isFirst ? <Txt variant="small" color={Colors.moonSoft} style={{ textAlign: 'center' }}>Your first prayer is our gift. It takes a moment to write.</Txt> : null}
           </View>
         ) : (
           <Text style={styles.line} accessibilityLiveRegion="polite">{currentLine}</Text>
@@ -209,6 +235,9 @@ export default function Player() {
         ) : null}
       </View>
 
+      {isFirst && prayer ? (
+        <Button title="Continue" kind="ghostLight" small onPress={close} style={{ marginBottom: 10 }} />
+      ) : null}
       <View style={styles.options}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={styles.option}>
           <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>

@@ -5,6 +5,8 @@ export type PrayerKind = 'night' | 'morning' | 'now';
 export type PrayerContext = {
   name: string;
   tradition: 'catholic' | 'protestant' | 'christian';
+  /** Language code for the prayer; English when missing or unknown. */
+  language?: string;
   intentions: string[];
   family: { name: string; relation: string }[];
   openRequests: { title: string; details?: string; forWhom: string[]; date?: string }[];
@@ -22,6 +24,23 @@ const TRADITION: Record<PrayerContext['tradition'], string> = {
   christian: 'The listener is a Christian without a stated tradition. Keep the wording broadly Christian; do not mention Mary or the saints.',
 };
 
+// Languages a prayer can be written in. Anything else falls back to English.
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  es: 'Spanish',
+  pt: 'Brazilian Portuguese',
+  fil: 'Filipino (Tagalog)',
+  hi: 'Hindi',
+  ta: 'Tamil',
+  ml: 'Malayalam',
+  te: 'Telugu',
+  fr: 'French',
+};
+
+export function languageOf(ctx: Pick<PrayerContext, 'language'>) {
+  return ctx.language && LANGUAGE_NAMES[ctx.language] ? ctx.language : 'en';
+}
+
 /** Keep names and text short and plain before they go into the prompt. */
 function clean(s: string | undefined, max = 200) {
   return (s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, max);
@@ -34,13 +53,23 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
     .map((r) => `- ${clean(r.title, 80)}${r.details ? `: ${clean(r.details, 200)}` : ''}${r.forWhom.length ? ` (for ${r.forWhom.map((n) => clean(n, 40)).join(', ')})` : ''}`)
     .join('\n');
 
+  const lang = languageOf(ctx);
+  const language = LANGUAGE_NAMES[lang];
+  const english = lang === 'en';
+
   const system = [
     'You write short, warm, spoken Christian prayers for an app called Joanna.',
-    'The prayer is read aloud by a calm voice, so write in natural spoken English with short paragraphs separated by blank lines.',
+    english
+      ? 'The prayer is read aloud by a calm voice, so write in natural spoken English with short paragraphs separated by blank lines.'
+      : `Write the whole prayer in ${language}, in its own script, in the natural, reverent ${language} that Christians use when they pray aloud at home and in church. It is read aloud by a calm voice, so use short paragraphs separated by blank lines. Keep people's names exactly as given.`,
     'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Misa").',
     'Use only the names and situations given. Never invent people, diagnoses, events or promises of specific outcomes (do not promise healing or success; ask for it humbly).',
-    'You may weave in one or two short Bible phrases from the King James Version; never misquote or attribute a verse you are unsure of.',
-    'No stage directions, headings, emoji or markdown. End with "Amen."',
+    english
+      ? 'You may weave in one or two short Bible phrases from the King James Version; never misquote or attribute a verse you are unsure of.'
+      : `You may weave in one or two short, well-known Bible phrases as they are commonly worded in ${language}. If you are not certain of the wording in ${language}, express the thought in your own words instead of quoting.`,
+    english
+      ? 'No stage directions, headings, emoji or markdown. End with "Amen."'
+      : `No stage directions, headings, emoji or markdown. End with "Amen" as it is said in ${language}.`,
     TRADITION[ctx.tradition] ?? TRADITION.christian,
     'Safety: if the situation mentions wanting to die, self-harm, abuse, or someone being in danger, set "crisis" to true and write a gentle prayer for comfort and for the courage to reach out to people who can help now. Never discourage seeking medical or professional help.',
     'Reply with JSON only: {"crisis": boolean, "prayer": string}.',
@@ -91,7 +120,7 @@ export async function writePrayer(kind: PrayerKind, ctx: PrayerContext, situatio
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-4-6',
-      max_tokens: kind === 'night' ? 1800 : 900,
+      max_tokens: (kind === 'night' ? 1800 : 900) * (languageOf(ctx) === 'en' ? 1 : 3),
       system,
       messages: [{ role: 'user', content: user }],
     }),

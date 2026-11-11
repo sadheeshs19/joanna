@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
+import { streak } from '@/lib/streak';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
 
@@ -24,6 +26,22 @@ export default function Home() {
   const verse = verseOfDay();
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
+
+  // One bedtime prayer is free: the first night. It can be replayed that same night.
+  const freeTonight = !profile.freeNightUsed || profile.freeNightUsed === nightKey();
+  const nights = streak(profile.prayedNights);
+
+  // Prepare the prayer ahead of time so it plays at once: tonight's in the evening, the blessing in the morning.
+  useEffect(() => {
+    const h = new Date().getHours();
+    if (h >= 17 || h < 4) {
+      if (isPremium || freeTonight) prepareAhead('night', profile, requests);
+    } else if (h < 11 && isPremium) {
+      prepareAhead('morning', profile, requests);
+    }
+    // Only when the screen opens or the plan changes; edits are picked up the next time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPremium]);
 
   const premiumOr = (go: () => void) => {
     if (isPremium || __DEV__) go();
@@ -56,11 +74,25 @@ export default function Home() {
         <Text style={styles.tonight}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
+        {nights >= 2 ? (
+          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>🕯  {nights} nights of prayer in a row</Txt>
+        ) : null}
+        {!isPremium && freeTonight && !profile.freeNightUsed ? (
+          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Your first prayer is free</Txt>
+        ) : null}
         <Txt variant="small" color={Colors.moonSoft}>
           {open.length ? `Includes ${open.length} open request${open.length > 1 ? 's' : ''} from your journal` : 'Add a request in your journal to include it tonight'}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Button title="Begin prayer" kind="light" onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'night' } }))} />
+          <Button
+            title="Begin prayer"
+            kind="light"
+            onPress={() => {
+              const go = () => router.push({ pathname: '/player', params: { kind: 'night' } });
+              if (freeTonight) go();
+              else premiumOr(go);
+            }}
+          />
           <Button title="Morning blessing" kind="ghostLight" small onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'morning' } }))} style={{ minHeight: 52 }} />
         </View>
       </Card>
