@@ -25,6 +25,22 @@ const EDGE_VOICES: Record<string, string> = {
   ml: 'ml-IN-SobhanaNeural',
   te: 'te-IN-ShrutiNeural',
   fr: 'fr-FR-DeniseNeural',
+  kn: 'kn-IN-SapnaNeural',
+  mr: 'mr-IN-AarohiNeural',
+  bn: 'bn-IN-TanishaaNeural',
+  ko: 'ko-KR-SunHiNeural',
+  id: 'id-ID-GadisNeural',
+  vi: 'vi-VN-HoaiMyNeural',
+  zh: 'zh-CN-XiaoxiaoNeural',
+  sw: 'sw-KE-ZuriNeural',
+  af: 'af-ZA-AdriNeural',
+  de: 'de-DE-KatjaNeural',
+  it: 'it-IT-ElsaNeural',
+  pl: 'pl-PL-ZofiaNeural',
+  nl: 'nl-NL-ColetteNeural',
+  ro: 'ro-RO-AlinaNeural',
+  ru: 'ru-RU-SvetlanaNeural',
+  uk: 'uk-UA-PolinaNeural',
 };
 // Languages the ElevenLabs model above speaks well; the others always use the free voice.
 const XI_LANGUAGES = new Set((process.env.ELEVENLABS_LANGUAGES ?? 'en,es,pt,fil,hi,ta,fr').split(',').map((l) => l.trim()));

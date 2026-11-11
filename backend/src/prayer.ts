@@ -35,6 +35,22 @@ export const LANGUAGE_NAMES: Record<string, string> = {
   ml: 'Malayalam',
   te: 'Telugu',
   fr: 'French',
+  kn: 'Kannada',
+  mr: 'Marathi',
+  bn: 'Bengali',
+  ko: 'Korean',
+  id: 'Indonesian',
+  vi: 'Vietnamese',
+  zh: 'Chinese (Simplified, Mandarin)',
+  sw: 'Swahili',
+  af: 'Afrikaans',
+  de: 'German',
+  it: 'Italian',
+  pl: 'Polish',
+  nl: 'Dutch',
+  ro: 'Romanian',
+  ru: 'Russian',
+  uk: 'Ukrainian',
 };
 
 export function languageOf(ctx: Pick<PrayerContext, 'language'>) {
