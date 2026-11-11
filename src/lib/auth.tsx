@@ -3,7 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 
 import { API_URL } from './api';
@@ -57,7 +58,7 @@ function mergeRequests(local: PrayerRequest[], remote: PrayerRequest[]) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { ready, profile, requests, replaceAll } = useStore();
+  const { ready, profile, requests, replaceAll, reset } = useStore();
   const [session, setSession] = useState<Session | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [restoredProfile, setRestoredProfile] = useState(false);
@@ -78,44 +79,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
 
-  // When someone signs in: link purchases, then pull their saved prayers (or save this phone's).
+  // ---- Sync ------------------------------------------------------------------
+  // The account copy and this phone's copy are kept the same:
+  // - when someone signs in (or opens the app signed in), the account copy is loaded,
+  //   unless this phone has changes that never reached the account (e.g. made offline);
+  // - after that, every change is saved to the account a moment later.
+  const dirtyKey = userId ? `joanna.sync.dirty.${userId}` : null;
+  const lastSig = useRef<string | null>(null);
+  const applyingRemote = useRef(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const push = useCallback(async (uid: string, p: Profile, r: PrayerRequest[]) => {
+    const { error } = await supabase.from('user_data').upsert({ user_id: uid, profile: p, requests: r, updated_at: new Date().toISOString() });
+    if (!error) await AsyncStorage.removeItem(`joanna.sync.dirty.${uid}`).catch(() => {});
+    return !error;
+  }, []);
+
+  // Load the account copy after signing in. If it fails (no internet), try again when the app comes back.
   useEffect(() => {
     setSynced(false);
+    lastSig.current = null;
     identifyPurchases(userId);
     if (!userId || !ready) return;
     let cancelled = false;
     (async () => {
-      const { data } = await supabase.from('user_data').select('profile, requests').eq('user_id', userId).maybeSingle();
-      if (cancelled) return;
       const local = latest.current;
-      const remoteProfile = data?.profile as Profile | undefined;
-      if (remoteProfile?.onboarded) {
-        replaceAll(
-          { ...local.profile, ...remoteProfile, onboarded: true },
-          mergeRequests(local.requests, (data?.requests as PrayerRequest[] | undefined) ?? []),
-        );
-        setRestoredProfile(true);
+      const dirty = (await AsyncStorage.getItem(`joanna.sync.dirty.${userId}`).catch(() => null)) === '1';
+      if (dirty && local.profile.onboarded) {
+        // This phone has newer changes than the account: save them first.
+        if (!(await push(userId, local.profile, local.requests))) throw new Error('offline');
       } else {
-        await supabase.from('user_data').upsert({ user_id: userId, profile: local.profile, requests: local.requests, updated_at: new Date().toISOString() });
+        const { data, error } = await supabase.from('user_data').select('profile, requests').eq('user_id', userId).maybeSingle();
+        if (error) throw error;
+        if (cancelled) return;
+        const remoteProfile = data?.profile as Profile | undefined;
+        if (remoteProfile?.onboarded) {
+          applyingRemote.current = true;
+          replaceAll(
+            { ...local.profile, ...remoteProfile, onboarded: true },
+            mergeRequests(local.requests, (data?.requests as PrayerRequest[] | undefined) ?? []),
+          );
+          setRestoredProfile(true);
+        } else if (!(await push(userId, local.profile, local.requests))) {
+          throw new Error('offline');
+        }
       }
       if (!cancelled) setSynced(true);
-    })().catch(() => !cancelled && setSynced(true));
+    })().catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [userId, ready, replaceAll]);
+  }, [userId, ready, replaceAll, push, attempt]);
 
-  // After that, keep the account up to date as things change (a moment after the last change).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setAttempt((n) => n + 1);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Remember that this phone has unsaved changes, so they are never overwritten by an older account copy.
+  useEffect(() => {
+    if (!dirtyKey || !ready) return;
+    const sig = JSON.stringify([profile, requests]);
+    if (lastSig.current === null) {
+      lastSig.current = sig;
+      return;
+    }
+    if (sig === lastSig.current) return;
+    lastSig.current = sig;
+    if (applyingRemote.current) {
+      applyingRemote.current = false;
+      return;
+    }
+    AsyncStorage.setItem(dirtyKey, '1').catch(() => {});
+  }, [dirtyKey, ready, profile, requests]);
+
+  // Save changes to the account a moment after the last change.
   useEffect(() => {
     if (!userId || !synced) return;
     const t = setTimeout(() => {
-      supabase
-        .from('user_data')
-        .upsert({ user_id: userId, profile, requests, updated_at: new Date().toISOString() })
-        .then(() => {});
+      push(userId, profile, requests).catch(() => {});
     }, 1500);
     return () => clearTimeout(t);
-  }, [userId, synced, profile, requests]);
+  }, [userId, synced, profile, requests, push]);
 
   const signInWithApple = useCallback(async (): Promise<SignInResult> => {
     const rawNonce = Crypto.randomUUID();
@@ -156,21 +203,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [replaceAll]);
 
+  /** Saves any last changes to the account, signs out and clears this phone (everything stays in the account). */
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    const uid = session?.user.id;
+    if (uid && synced) await push(uid, latest.current.profile, latest.current.requests).catch(() => false);
+    setSynced(false);
+    await supabase.auth.signOut().catch(() => {});
     GoogleSignin.signOut().catch(() => {});
     setRestoredProfile(false);
-  }, []);
+    await reset();
+  }, [session, synced, push, reset]);
 
   const deleteAccount = useCallback(async () => {
     const token = session?.access_token;
     if (!token) return;
     const res = await fetch(`${API_URL}/api/account`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
     if (!res.ok) throw new Error(`Could not delete the account (${res.status})`);
+    setSynced(false);
+    await AsyncStorage.removeItem(`joanna.sync.dirty.${session.user.id}`).catch(() => {});
     await supabase.auth.signOut().catch(() => {});
     GoogleSignin.revokeAccess().catch(() => {});
     setRestoredProfile(false);
-  }, [session]);
+    await reset();
+  }, [session, reset]);
 
   const value = useMemo<Auth>(
     () => ({

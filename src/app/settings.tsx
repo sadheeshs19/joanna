@@ -28,7 +28,8 @@ export default function Settings() {
           onPress: async () => {
             try {
               await auth.deleteAccount();
-              Alert.alert('Account deleted', 'Your account has been deleted.');
+              router.replace('/onboarding');
+              Alert.alert('Account deleted', 'Your account and everything saved with it have been deleted.');
             } catch (e) {
               Alert.alert('Could not delete', e instanceof Error ? e.message : 'Please try again.');
             }
@@ -60,7 +61,23 @@ export default function Settings() {
           {auth.session ? (
             <>
               <Txt variant="small" color={Colors.inkSoft}>Signed in{auth.email ? ` as ${auth.email}` : ''}. Your family, journal and subscription are saved to your account.</Txt>
-              <Button title="Sign out" kind="secondary" small onPress={() => auth.signOut()} />
+              <Button
+                title="Sign out"
+                kind="secondary"
+                small
+                onPress={() =>
+                  Alert.alert('Sign out?', 'Your family, journal and subscription stay saved in your account. Sign in again to bring them back.', [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Sign out',
+                      onPress: async () => {
+                        await auth.signOut();
+                        router.replace('/onboarding');
+                      },
+                    },
+                  ])
+                }
+              />
               <Button title="Delete account" kind="secondary" small onPress={confirmDelete} />
             </>
           ) : (
@@ -114,9 +131,9 @@ export default function Settings() {
               text: 'Erase',
               style: 'destructive',
               onPress: async () => {
-                // Sign out first so the empty phone is not saved over the account.
+                // Signing out also clears this phone; the account copy is kept.
                 if (auth.session) await auth.signOut();
-                await reset();
+                else await reset();
                 router.replace('/onboarding');
               },
             },
