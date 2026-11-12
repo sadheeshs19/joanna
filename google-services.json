@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "892926835494",
+    "project_id": "joanna-514316",
+    "storage_bucket": "joanna-514316.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:892926835494:android:006691ce9900dd3a395fe7",
+        "android_client_info": {
+          "package_name": "com.joannaprayer.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCn7IOxgBnNjil8Azm9xA1oa8sQXmpbA9c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
