@@ -4,12 +4,14 @@ import { View } from 'react-native';
 import { Button, Chip, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { prepareAhead } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import { INTENTIONS, TRADITIONS } from '@/lib/options';
 
 
 export default function Intentions() {
   const { profile, requests, updateProfile } = useStore();
+  const { session } = useAuth();
 
   const toggle = (i: string) =>
     updateProfile({ intentions: profile.intentions.includes(i) ? profile.intentions.filter((x) => x !== i) : [...profile.intentions, i] });
@@ -36,7 +38,9 @@ export default function Intentions() {
       <Button title="Create my prayer" onPress={() => {
           // Start writing the first prayer now, so it is ready by the time they reach it.
           prepareAhead('night', profile, requests);
-          router.push('/onboarding/account');
+          // Already signed in ("I already have an account" with nothing saved yet): no need to ask again.
+          if (session) router.push({ pathname: '/player', params: { kind: 'night', first: '1' } });
+          else router.push('/onboarding/account');
         }} disabled={profile.intentions.length === 0} />
     </Screen>
   );
