@@ -160,16 +160,47 @@ export function renderSupport() {
 <p>Each prayer is written and voiced just for you, which can take up to a minute, especially the first one of the day.</p>
 
 <h2>How do I add or remove family?</h2>
-<p>Open the Family tab to add someone. Long-press a name to remove it.</p>
+<p>Open the Family tab to add someone. Tap a name to change it or remove it.</p>
 
 <h2>How do prayer links work?</h2>
 <p>In your journal, tap “Invite to pray” on a request. Anyone who opens the link can tap “I prayed”, and you’ll see who prayed. Choose “Unspoken request” to ask for prayer without sharing details.</p>
 
 <h2>How do I cancel my subscription?</h2>
-<p>On iPhone: Settings → your name → Subscriptions → Joanna → Cancel. Deleting the app does not cancel it.</p>
+<p>On iPhone: Settings → your name → Subscriptions → Joanna → Cancel. On Android: Google Play → your profile → Payments &amp; subscriptions → Subscriptions → Joanna → Cancel. Deleting the app does not cancel it.</p>
 
 <h2>I changed phones</h2>
-<p>Tap Restore purchase in Joanna’s Settings to restore your subscription. Your journal is stored on your old phone and does not move automatically.</p>
+<p>Sign in with the same Apple or Google account on your new phone, and your names, family and journal come back. Tap Restore purchase in Joanna’s Settings to restore your subscription.</p>
+
+<h2>How do I delete my account?</h2>
+<p>See <a href="/delete-account">Delete your Joanna account</a>.</p>
+</article>`,
+  );
+}
+
+export function renderDeleteAccount() {
+  return layout(
+    'Delete your account · Joanna',
+    'How to delete your Joanna account and data.',
+    `<article class="doc">
+<h1>Delete your Joanna account</h1>
+<p>Joanna (Joanna: Bedtime Prayers) is made by Sadheesh. You can delete your account and everything saved with it at any time.</p>
+
+<h2>In the app</h2>
+<ol>
+  <li>Open Joanna and tap Settings.</li>
+  <li>Tap <strong>Delete account</strong> and confirm.</li>
+</ol>
+<p>Your account is deleted right away, together with everything saved to it: your name, family names, intentions and prayer journal. Joanna also clears this information from your phone.</p>
+
+<h2>Without the app</h2>
+<p>If you no longer have the app, ${contactLine()} from the email address you signed in with and ask us to delete your account. We delete it within 30 days and confirm by email.</p>
+
+<h2>What is deleted, and what is kept</h2>
+<ul>
+  <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal.</li>
+  <li>Prayer links you shared and recent prayer audio are not tied to your account. To have them deleted, ${contactLine()} and we will delete them within 30 days.</li>
+  <li>Purchase records are kept by Apple, Google and RevenueCat as required for billing and tax. Deleting your account does not cancel a subscription; cancel it in the App Store or Google Play.</li>
+</ul>
 </article>`,
   );
 }
