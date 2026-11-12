@@ -3,12 +3,14 @@ import { View } from 'react-native';
 
 import { Button, Chip, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors } from '@/constants/theme';
+import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import { INTENTIONS, TRADITIONS } from '@/lib/options';
 
 
 export default function Intentions() {
   const { profile, updateProfile } = useStore();
+  const { session } = useAuth();
 
   const toggle = (i: string) =>
     updateProfile({ intentions: profile.intentions.includes(i) ? profile.intentions.filter((x) => x !== i) : [...profile.intentions, i] });
@@ -32,7 +34,7 @@ export default function Intentions() {
         ))}
         <Txt variant="caption" color={Colors.brown}>This shapes the wording of your prayers, such as whether Mary and the saints are mentioned.</Txt>
       </View>
-      <Button title="Create my prayer" onPress={() => router.push('/onboarding/account')} disabled={profile.intentions.length === 0} />
+      <Button title="Create my prayer" onPress={() => (session ? router.push('/onboarding/paywall') : router.push('/onboarding/account'))} disabled={profile.intentions.length === 0} />
     </Screen>
   );
 }
