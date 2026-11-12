@@ -1,0 +1,48 @@
+# Builds the Android app (.aab) on a free GitHub Linux machine.
+# Run it from GitHub: Actions → "Android build" → Run workflow.
+# Needs the repository secret EXPO_TOKEN (same one the iOS build uses).
+# The upload key is kept on Expo, so every build is signed the same way.
+name: Android build
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build the app (signed with the upload key stored on Expo)
+        run: eas build --platform android --profile production --local --non-interactive --output ${{ github.workspace }}/joanna.aab
+
+      - name: Keep a copy of the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: joanna-android-${{ github.run_number }}
+          path: joanna.aab
+          retention-days: 14
