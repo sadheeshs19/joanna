@@ -14,7 +14,11 @@ export type InviteView = {
   count: number;
   justPrayed: boolean;
   appStoreUrl: string;
+  /** The visitor is on Android: show the Google Play link instead. */
+  android?: boolean;
 };
+
+export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.joannaprayer.app';
 
 const VERSE = {
   text: 'In every thing by prayer and supplication with thanksgiving let your requests be made known unto God.',
@@ -87,7 +91,7 @@ export function renderInvitePage(v: InviteView) {
   <p class="count">${people} · no app needed</p>
   <div class="app">
     <span>Get a nightly prayer with your own family's names in it.</span>
-    <a href="${escapeHtml(v.appStoreUrl)}">Get Joanna on the App Store →</a>
+    ${v.android ? `<a href="${PLAY_URL}">Get Joanna on Google Play →</a>` : `<a href="${escapeHtml(v.appStoreUrl)}">Get Joanna on the App Store →</a>`}
   </div>
 </main>
 </body>

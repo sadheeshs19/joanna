@@ -281,6 +281,7 @@ app.get<{ Params: { token: string }; Querystring: { prayed?: string } }>('/p/:to
     count,
     justPrayed: req.query.prayed === '1',
     appStoreUrl: APP_STORE_URL,
+    android: /android/i.test(req.headers['user-agent'] ?? ''),
   });
 });
 
