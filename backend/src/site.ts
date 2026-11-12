@@ -195,6 +195,13 @@ export function renderDeleteAccount() {
 <h2>Without the app</h2>
 <p>If you no longer have the app, ${contactLine()} from the email address you signed in with and ask us to delete your account. We delete it within 30 days and confirm by email.</p>
 
+<h2 id="data">Delete some data without deleting your account</h2>
+<ul>
+  <li>Family names and intentions: tap a name in the Family tab and choose Remove, or change intentions in Settings.</li>
+  <li>Everything on this phone: Settings → Erase my data.</li>
+  <li>Prayer links or saved prayer audio: ${contactLine()} and we delete them within 30 days.</li>
+</ul>
+
 <h2>What is deleted, and what is kept</h2>
 <ul>
   <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal.</li>
