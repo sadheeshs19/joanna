@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { renderInvitePage, renderNotFound } from './invite-page.js';
+import { adventNight, guessNight } from './advent.js';
 import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
@@ -75,8 +76,10 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
     const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
+    // 1–24 December: tonight's prayer follows "24 Nights to Christmas". Older app versions don't send the day.
+    const advent = kind === 'night' ? adventNight(typeof day === 'string' ? day.slice(0, 10) : guessNight()) : null;
     const hash = createHash('sha256')
-      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null]))
+      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null]))
       .digest('hex')
       .slice(0, 32);
 
@@ -117,7 +120,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
 
     const job = (async (): Promise<PrayerResult> => {
       const preCrisis = kind === 'now' && looksLikeCrisis(situation);
-      const { script, crisis } = await writePrayer(kind, context, situation);
+      const { script, crisis } = await writePrayer(kind, context, situation, advent);
 
       let audioUrl: string | null = null;
       try {

@@ -113,3 +113,19 @@ test('prayer language', () => {
   assert.match(buildPrompt('night', { ...base, language: 'ta' }).system, /Write the whole prayer in Tamil/);
   assert.match(buildPrompt('night', { ...base, language: 'xx' }).system, /natural spoken English/);
 });
+
+test('24 Nights to Christmas: only 1–24 December, theme reaches the night prompt', async () => {
+  const { adventNight, guessNight } = await import('../src/advent.js');
+  const { buildPrompt } = await import('../src/prayer.js');
+  assert.equal(adventNight('2026-11-30'), null);
+  assert.equal(adventNight('2026-12-25'), null);
+  assert.equal(adventNight('2026-12-01')?.theme, 'Hope');
+  assert.equal(adventNight('2026-12-24')?.passage, 'Luke 2:8-14');
+  for (let d = 1; d <= 24; d++) assert.ok(adventNight(`2026-12-${String(d).padStart(2, '0')}`), `night ${d}`);
+  // 10pm New York on 1 Dec is 03:00 UTC on 2 Dec; it should still count as 1 Dec.
+  assert.equal(guessNight(new Date('2026-12-02T03:00:00Z')), '2026-12-01');
+  const ctx = { name: 'Misa', tradition: 'christian' as const, intentions: [], family: [], openRequests: [] };
+  assert.match(buildPrompt('night', ctx, undefined, adventNight('2026-12-08')).user, /night 8 of 24/);
+  assert.doesNotMatch(buildPrompt('morning', ctx, undefined, adventNight('2026-12-08')).user, /24 Nights/);
+  assert.doesNotMatch(buildPrompt('night', ctx).user, /24 Nights/);
+});
