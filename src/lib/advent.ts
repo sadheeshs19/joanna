@@ -38,9 +38,9 @@ export function adventTonight(day = nightKey()): AdventNight | null {
   return { night: d, ...NIGHTS[d - 1] };
 }
 
-/** Days until it starts, shown from 20 November; null at other times. */
+/** Days until it starts, shown from 19 November; null at other times. */
 export function adventStartsIn(day = nightKey()): number | null {
   const [y, m, d] = day.split('-').map(Number);
-  if (m !== 11 || d < 20) return null;
+  if (m !== 11 || d < 19) return null;
   return Math.round((Date.UTC(y, 11, 1) - Date.UTC(y, 10, d)) / 86400000);
 }

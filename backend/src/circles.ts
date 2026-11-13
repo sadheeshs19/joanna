@@ -15,7 +15,7 @@ type Official = { slug: string; title: string; description: string; icon: string
 
 /** The ready-made circles. Kept in code and copied into the database when the server starts. */
 export const OFFICIAL: Official[] = [
-  { slug: '24-nights', title: '24 Nights to Christmas', description: 'A bedtime prayer each night through the Christmas story, from 1 to 24 December.', icon: 'star', verse: 'Isaiah 9:6', sort: 0, from: '11-20', to: '12-24' },
+  { slug: '24-nights', title: '24 Nights to Christmas', description: 'A bedtime prayer each night through the Christmas story, from 1 to 24 December.', icon: 'star', verse: 'Isaiah 9:6', sort: 0, from: '11-19', to: '12-24' },
   { slug: 'sick', title: 'For the sick', description: 'Praying for healing, comfort and strength for all who are unwell, and for those who care for them.', icon: 'heart', verse: 'Jeremiah 30:17', sort: 10 },
   { slug: 'exams', title: 'Exams and studies', description: 'For students, exams, interviews and results: wisdom, calm and a clear mind.', icon: 'book', verse: 'James 1:5', sort: 20 },
   { slug: 'family', title: 'Marriage and family', description: 'For husbands and wives, parents and children, and homes full of patience and love.', icon: 'house', verse: '1 Corinthians 13:4-7', sort: 30 },

@@ -11,7 +11,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
 import { adventTonight } from '@/lib/advent';
-import { isChristmasLook, Xmas } from '@/lib/christmas';
+import { isChristmasDay, isChristmasLook, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
@@ -184,7 +184,7 @@ export default function Player() {
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
         </Pressable>
-        <Txt variant="small" color={festive ? Xmas.goldSoft : Colors.moonSoft}>{isFirst ? 'Your first prayer' : festive ? (adventTonight() ? `24 Nights to Christmas · Night ${adventTonight()?.night}` : 'Christmas night') : TITLES[kind]}</Txt>
+        <Txt variant="small" color={festive ? Xmas.goldSoft : Colors.moonSoft}>{isFirst ? 'Your first prayer' : adventTonight() ? `24 Nights to Christmas · Night ${adventTonight()?.night}` : isChristmasDay() ? 'Christmas night' : TITLES[kind]}</Txt>
         <View style={styles.iconButton} />
       </View>
 

@@ -6,7 +6,7 @@ import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
-import { dismissIconSuggestion, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
+import { dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
 import { nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
@@ -121,7 +121,7 @@ export default function Home() {
       <Card dark style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {festive ? <Snowfall /> : null}
-        {festive && !advent ? (
+        {isChristmasDay() ? (
           <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
         ) : null}
         {advent ? (
