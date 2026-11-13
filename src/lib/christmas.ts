@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAppIconName, setAlternateAppIcon, supportsAlternateIcons } from 'expo-alternate-app-icons';
 
 import { nightKey } from './api';
+import { previewReady } from './preview';
 
 export const Xmas = {
   pine: '#1F3D2E',
@@ -30,6 +31,9 @@ export function isChristmasLook(day = nightKey()) {
   const { m, d } = monthDay(day);
   return (m === 11 && d >= 26) || (m === 12 && d <= 25);
 }
+
+/** The Christmas look is on: in the season, once the person has tapped "Merry Christmas". */
+export const christmasThemeOn = (day = nightKey()) => isChristmasLook(day) && isUnwrapped(day);
 
 /** Christmas night itself. */
 export function isChristmasDay(day = nightKey()) {
@@ -77,14 +81,36 @@ export async function restoreIconAfterSeason() {
   await AsyncStorage.removeItem(ASKED_KEY).catch(() => {}); // ask again next year
 }
 
-// ---- The campaign welcome ------------------------------------------------------------
-const WELCOME_KEY = 'joanna.christmas.welcomeSeen';
+// ---- Unwrapping Christmas -----------------------------------------------------------
+// The first time Joanna opens in the season, it asks people to tap "Merry Christmas";
+// that tap turns on the Christmas look. Remembered once per season.
+const UNWRAP_KEY = 'joanna.christmas.unwrapped';
 const seasonYear = (day = nightKey()) => (day.slice(5, 7) === '01' ? Number(day.slice(0, 4)) - 1 : Number(day.slice(0, 4)));
+let unwrapped = new Set<number>();
 
-/** Show the "24 Nights to Christmas" welcome once each season, from 26 November to 24 December. */
-export async function shouldShowWelcome(day = nightKey()) {
-  const { m, d } = monthDay(day);
-  if (!((m === 11 && d >= 26) || (m === 12 && d <= 24))) return false;
-  return (await AsyncStorage.getItem(`${WELCOME_KEY}.${seasonYear(day)}`).catch(() => '1')) !== '1';
+async function loadUnwrapped() {
+  try {
+    unwrapped = new Set(JSON.parse((await AsyncStorage.getItem(UNWRAP_KEY)) ?? '[]') as number[]);
+  } catch {
+    unwrapped = new Set();
+  }
 }
-export const markWelcomeSeen = (day = nightKey()) => AsyncStorage.setItem(`${WELCOME_KEY}.${seasonYear(day)}`, '1').catch(() => {});
+// Loaded as soon as the app starts; wait for it (and any preview date) before deciding.
+const unwrapLoading = loadUnwrapped();
+export const christmasReady = () => Promise.all([unwrapLoading, previewReady]);
+
+export const isUnwrapped = (day = nightKey()) => unwrapped.has(seasonYear(day));
+
+export async function unwrapChristmas(day = nightKey()) {
+  unwrapped.add(seasonYear(day));
+  await AsyncStorage.setItem(UNWRAP_KEY, JSON.stringify([...unwrapped])).catch(() => {});
+}
+
+// Asked at most once each time the app runs, so closing it (Android back) doesn't bring it straight back.
+let askedThisRun: string | null = null;
+/** Whether to show the "Happy Christmas" moment: in the season (26 Nov to 25 Dec) and not tapped yet. */
+export function shouldUnwrap(day = nightKey()) {
+  if (!isChristmasLook(day) || isUnwrapped(day) || askedThisRun === day) return false;
+  askedThisRun = day;
+  return true;
+}

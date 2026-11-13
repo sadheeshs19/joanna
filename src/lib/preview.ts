@@ -5,10 +5,13 @@ import { setPreviewDay } from './api';
 
 const KEY = 'joanna.previewDay.v1';
 
-export async function loadPreviewDay() {
+async function loadPreviewDay() {
   const day = await AsyncStorage.getItem(KEY).catch(() => null);
   setPreviewDay(day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null);
 }
+
+/** Loaded as soon as the app starts. */
+export const previewReady = loadPreviewDay();
 
 export async function savePreviewDay(day: string | null) {
   setPreviewDay(day);

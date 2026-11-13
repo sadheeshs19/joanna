@@ -11,7 +11,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
 import { adventTonight } from '@/lib/advent';
-import { isChristmasDay, isChristmasLook, Xmas } from '@/lib/christmas';
+import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
@@ -28,7 +28,7 @@ export default function Player() {
   const { profile, requests, updateProfile } = useStore();
   const { isPremium } = usePurchases();
   // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
-  const festive = kind === 'night' && isChristmasLook();
+  const festive = kind === 'night' && christmasThemeOn();
 
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);

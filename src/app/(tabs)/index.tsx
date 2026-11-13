@@ -6,7 +6,7 @@ import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
-import { dismissIconSuggestion, isChristmasDay, isChristmasLook, markWelcomeSeen, setChristmasIcon, shouldShowWelcome, shouldSuggestIcon, Xmas } from '@/lib/christmas';
+import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
 import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
@@ -30,18 +30,26 @@ export default function Home() {
   const startsIn = adventStartsIn();
   // Re-read the date each time Home is shown (the night changes, or a preview date was set).
   const [, setShown] = useState(0);
-  useFocusEffect(useCallback(() => setShown((n) => n + 1), []));
-  const festive = isChristmasLook();
+  useFocusEffect(
+    useCallback(() => {
+      setShown((n) => n + 1);
+      // In the season, the first visit asks people to "unwrap" Christmas.
+      christmasReady()
+        .then(() => {
+          if (shouldUnwrap()) router.push('/christmas' as never);
+        })
+        .catch(() => {});
+    }, []),
+  );
+  const festive = christmasThemeOn();
   const [suggestIcon, setSuggestIcon] = useState(false);
   useEffect(() => {
     // The first time Joanna opens in the season, introduce "24 Nights to Christmas";
     // the icon suggestion waits until after that.
-    shouldShowWelcome()
-      .then(async (show) => {
-        if (show) {
-          await markWelcomeSeen();
-          router.push('/christmas' as never);
-        } else setSuggestIcon(await shouldSuggestIcon());
+    christmasReady()
+      .then(async () => {
+        setShown((n) => n + 1); // redraw now the Christmas setting is known
+        if (christmasThemeOn() || !isChristmasLook()) setSuggestIcon(await shouldSuggestIcon());
       })
       .catch(() => {});
   }, []);

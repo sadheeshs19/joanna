@@ -13,9 +13,8 @@ import { Colors } from '@/constants/theme';
 import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
-import { restoreIconAfterSeason } from '@/lib/christmas';
+import { christmasReady, restoreIconAfterSeason } from '@/lib/christmas';
 import { loadTonightCircles } from '@/lib/circles';
-import { loadPreviewDay } from '@/lib/preview';
 import { PurchaseProvider } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -52,7 +51,7 @@ function Root() {
     registerForPush().catch(() => {});
     loadTonightCircles().catch(() => {});
     // After 6 January, put the usual app icon back (after any preview date is loaded).
-    loadPreviewDay()
+    christmasReady()
       .then(() => restoreIconAfterSeason())
       .catch(() => {});
   }, []);
@@ -78,7 +77,7 @@ function Root() {
         <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="christmas" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="christmas" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>
     </>
   );

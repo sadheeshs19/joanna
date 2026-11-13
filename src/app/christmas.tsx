@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
-import { Fonts } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
-import { christmasIconOn, iconSwitchSupported, setChristmasIcon, Xmas } from '@/lib/christmas';
+import { christmasIconOn, iconSwitchSupported, isUnwrapped, setChristmasIcon, unwrapChristmas, Xmas } from '@/lib/christmas';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
 
@@ -18,8 +18,94 @@ const WEEKS = [
   ['Love', 'Nights 22–24', 'God so loved the world, and the shepherds on Christmas Eve'],
 ] as const;
 
-/** Introduces the "24 Nights to Christmas" campaign. Shown once in the season, and from the home banner. */
+const ORB = 200;
+
+/**
+ * "Happy Christmas": the first time Joanna opens in the season, the usual navy night gathers into
+ * a circle with the moon. Tapping "Happy Christmas" bursts green out of it, the moon becomes a star,
+ * snow begins, and the Christmas look turns on. Then "24 Nights to Christmas" is introduced.
+ * Opened again later (from the banner), it goes straight to the introduction.
+ */
 export default function Christmas() {
+  const { width: w, height: h } = useWindowDimensions();
+  const [phase, setPhase] = useState<'ask' | 'opening' | 'open'>(isUnwrapped() ? 'open' : 'ask');
+  const [still, setStill] = useState(false);
+  const big = Math.hypot(w, h) * 2.1; // a circle big enough to cover the screen from the orb
+  const cy = h * 0.34;
+
+  const navy = useMemo(() => new Animated.Value(phase === 'ask' ? 1 : 0), []); // 1 = covers the screen
+  const green = useMemo(() => new Animated.Value(phase === 'open' ? 1 : 0), []); // 1 = covers the screen
+  const askFade = useMemo(() => new Animated.Value(0), []);
+  const welcomeFade = useMemo(() => new Animated.Value(phase === 'open' ? 1 : 0), []);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {});
+  }, []);
+
+  // The navy night gathers into the circle, then the words appear.
+  useEffect(() => {
+    if (phase !== 'ask') return;
+    Animated.sequence([
+      Animated.delay(250),
+      Animated.timing(navy, { toValue: 0, duration: still ? 0 : 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(askFade, { toValue: 1, duration: still ? 0 : 500, useNativeDriver: true }),
+    ]).start();
+  }, [phase, navy, askFade, still]);
+
+  const merryChristmas = async () => {
+    setPhase('opening');
+    await unwrapChristmas();
+    Animated.sequence([
+      Animated.timing(askFade, { toValue: 0, duration: still ? 0 : 250, useNativeDriver: true }),
+      Animated.timing(green, { toValue: 1, duration: still ? 0 : 1300, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(welcomeFade, { toValue: 1, duration: still ? 0 : 700, useNativeDriver: true }),
+    ]).start(() => setPhase('open'));
+  };
+
+  const scaleFrom = (v: Animated.Value) => v.interpolate({ inputRange: [0, 1], outputRange: [ORB / big, 1] });
+  const circle = { position: 'absolute' as const, width: big, height: big, borderRadius: big / 2, left: w / 2 - big / 2, top: cy - big / 2 };
+
+  if (phase !== 'open') {
+    return (
+      <View style={{ flex: 1, backgroundColor: Colors.parchment }}>
+        {/* The night, gathering into the circle */}
+        <Animated.View style={[circle, { backgroundColor: Colors.night, transform: [{ scale: scaleFrom(navy) }] }]} />
+        {/* The moon in the circle */}
+        <Animated.Text
+          accessibilityElementsHidden
+          style={{ position: 'absolute', top: cy - 36, width: w, textAlign: 'center', fontSize: 56, lineHeight: 72, color: Colors.moonMuted, opacity: green.interpolate({ inputRange: [0, 0.15], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
+          ☾
+        </Animated.Text>
+        {/* Christmas, bursting out of it */}
+        <Animated.View
+          style={[
+            circle,
+            { backgroundColor: Xmas.pineDeep, opacity: green.interpolate({ inputRange: [0, 0.01, 1], outputRange: [0, 1, 1] }), transform: [{ scale: green.interpolate({ inputRange: [0, 1], outputRange: [0.02, 1] }) }] },
+          ]}
+        />
+        {phase === 'opening' ? <Snowfall count={30} /> : null}
+        <Animated.Text
+          accessibilityElementsHidden
+          style={{ position: 'absolute', top: cy - 36, width: w, textAlign: 'center', fontSize: 56, lineHeight: 72, color: Xmas.gold, opacity: green, transform: [{ scale: green.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.2] }) }] }}>
+          ✦
+        </Animated.Text>
+
+        <Animated.View style={[styles.ask, { top: cy + ORB / 2 + 36, opacity: askFade }]}>
+          <Txt variant="caption" color={Colors.brown} style={styles.kicker}>IT&apos;S CHRISTMAS!</Txt>
+          <Txt variant="title" style={{ textAlign: 'center' }}>Let&apos;s pray together through the best time of the year</Txt>
+          <Txt color={Colors.inkSoft} style={{ textAlign: 'center' }}>Tap below to bring Christmas into Joanna.</Txt>
+          <Pressable accessibilityRole="button" onPress={merryChristmas} disabled={phase !== 'ask'} style={({ pressed }) => [styles.merry, pressed && { opacity: 0.85 }]}>
+            <Txt color={Xmas.cream} style={{ fontFamily: Fonts.sansBold, fontSize: 18 }}>Happy Christmas! 🎄</Txt>
+          </Pressable>
+        </Animated.View>
+      </View>
+    );
+  }
+
+  return <Welcome fade={welcomeFade} />;
+}
+
+function Welcome({ fade }: { fade: Animated.Value }) {
   const { profile } = useStore();
   const [reminded, setReminded] = useState(false);
   const [icon, setIcon] = useState(christmasIconOn);
@@ -36,6 +122,7 @@ export default function Christmas() {
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <Snowfall count={24} />
+      <Animated.View style={{ flex: 1, opacity: fade }}>
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => router.back()} style={styles.close}>
           <Txt color={Xmas.cream} style={{ fontSize: 18 }}>✕</Txt>
@@ -83,6 +170,7 @@ export default function Christmas() {
           <Button title="See the 24 Nights circle" kind="ghostLight" onPress={() => router.replace('/circles' as never)} />
         </View>
       </ScrollView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -94,6 +182,8 @@ const styles = StyleSheet.create({
   inner: { paddingHorizontal: 24, paddingBottom: 48, gap: 16, alignItems: 'center' },
   wreath: { width: 150, height: 150 },
   kicker: { fontFamily: Fonts.sansBold, letterSpacing: 1 },
+  ask: { position: 'absolute', left: 28, right: 28, alignItems: 'center', gap: 12 },
+  merry: { marginTop: 10, backgroundColor: Xmas.red, borderRadius: 999, paddingHorizontal: 30, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: Xmas.gold },
   weeks: { alignSelf: 'stretch', gap: 8 },
   week: { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder, borderWidth: 1, borderRadius: 16, padding: 14, gap: 4 },
 });
