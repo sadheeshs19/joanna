@@ -76,3 +76,15 @@ export async function restoreIconAfterSeason() {
   await setAlternateAppIcon(null).catch(() => {});
   await AsyncStorage.removeItem(ASKED_KEY).catch(() => {}); // ask again next year
 }
+
+// ---- The campaign welcome ------------------------------------------------------------
+const WELCOME_KEY = 'joanna.christmas.welcomeSeen';
+const seasonYear = (day = nightKey()) => (day.slice(5, 7) === '01' ? Number(day.slice(0, 4)) - 1 : Number(day.slice(0, 4)));
+
+/** Show the "24 Nights to Christmas" welcome once each season, from 26 November to 24 December. */
+export async function shouldShowWelcome(day = nightKey()) {
+  const { m, d } = monthDay(day);
+  if (!((m === 11 && d >= 26) || (m === 12 && d <= 24))) return false;
+  return (await AsyncStorage.getItem(`${WELCOME_KEY}.${seasonYear(day)}`).catch(() => '1')) !== '1';
+}
+export const markWelcomeSeen = (day = nightKey()) => AsyncStorage.setItem(`${WELCOME_KEY}.${seasonYear(day)}`, '1').catch(() => {});

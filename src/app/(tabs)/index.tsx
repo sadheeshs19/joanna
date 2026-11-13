@@ -6,7 +6,7 @@ import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
-import { dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
+import { dismissIconSuggestion, isChristmasDay, isChristmasLook, markWelcomeSeen, setChristmasIcon, shouldShowWelcome, shouldSuggestIcon, Xmas } from '@/lib/christmas';
 import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
@@ -34,7 +34,16 @@ export default function Home() {
   const festive = isChristmasLook();
   const [suggestIcon, setSuggestIcon] = useState(false);
   useEffect(() => {
-    shouldSuggestIcon().then(setSuggestIcon).catch(() => {});
+    // The first time Joanna opens in the season, introduce "24 Nights to Christmas";
+    // the icon suggestion waits until after that.
+    shouldShowWelcome()
+      .then(async (show) => {
+        if (show) {
+          await markWelcomeSeen();
+          router.push('/christmas' as never);
+        } else setSuggestIcon(await shouldSuggestIcon());
+      })
+      .catch(() => {});
   }, []);
   const verse = advent ? { text: advent.text, ref: advent.ref } : verseOfDay();
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
@@ -87,11 +96,12 @@ export default function Home() {
       </View>
 
       {startsIn !== null ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/circles' as never)} style={styles.soon}>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/christmas' as never)} style={styles.soon}>
           <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  24 NIGHTS TO CHRISTMAS</Txt>
           <Txt variant="small" color={Colors.inkSoft}>
             Starts {startsIn === 1 ? 'tomorrow night' : `in ${startsIn} nights`}, on 1 December: each bedtime prayer follows the Christmas story, from the first promise to the manger.
           </Txt>
+          <Txt variant="small" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>Find out more ›</Txt>
         </Pressable>
       ) : null}
 
@@ -129,7 +139,11 @@ export default function Home() {
           <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
         ) : null}
         {advent ? (
-          <View style={{ gap: 8 }} accessible accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}`}>
+          <Pressable
+            style={{ gap: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}. About the 24 nights`}
+            onPress={() => router.push('/christmas' as never)}>
             <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
               ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
             </Txt>
@@ -139,7 +153,7 @@ export default function Home() {
               ))}
             </View>
             <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Tonight: {advent.theme}</Txt>
-          </View>
+          </Pressable>
         ) : null}
         <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
         <Text style={styles.tonight}>

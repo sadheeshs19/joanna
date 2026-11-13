@@ -7,6 +7,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { guessNight } from './advent.js';
 import { bookList, chapter, lookup, search, suggest } from './bible.js';
 import { escapeHtml, PLAY_URL } from './invite-page.js';
+import { ANNOUNCEMENTS, sendPush } from './notify.js';
 import { moderate } from './moderation.js';
 import { crisisResponse } from './safety.js';
 import { layout } from './site.js';
@@ -520,7 +521,26 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
         return `<div class="card" style="margin-bottom:12px"><p class="muted">${new Date(r.created_at as string).toUTCString()}${r.reason ? ` · ${escapeHtml(r.reason as string)}` : ''}</p><p>${what}</p><p>${actions}</p></div>`;
       })
       .join('');
-    return reply.send(layout('Reports · Joanna', 'Reports', `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}</div>`));
+    // Christmas announcements: each can be sent once, to everyone who allows notifications.
+    const [{ count: devices }, { data: sent }] = await Promise.all([
+      db.from('push_tokens').select('token', { count: 'exact', head: true }),
+      db.from('broadcasts').select('id, sent_at, recipients'),
+    ]);
+    const sentBy = new Map((sent ?? []).map((b) => [b.id as string, b]));
+    const announce = ANNOUNCEMENTS.map((a) => {
+      const done = sentBy.get(a.id);
+      const button = done
+        ? `<p class="muted">Sent ${new Date(done.sent_at as string).toUTCString()} to ${done.recipients} phones.</p>`
+        : `<form method="post" action="/admin/act" onsubmit="return confirm('Send this to ${devices ?? 0} phones now? It can only be sent once.')"><input type="hidden" name="key" value="${key}"><input type="hidden" name="action" value="broadcast"><input type="hidden" name="id" value="${a.id}"><button>Send to ${devices ?? 0} phones</button></form>`;
+      return `<div class="card" style="margin-bottom:12px"><p class="muted">${escapeHtml(a.when)}</p><p><b>${escapeHtml(a.title)}</b><br>${escapeHtml(a.body)}</p>${button}</div>`;
+    }).join('');
+    return reply.send(
+      layout(
+        'Reports · Joanna',
+        'Reports',
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+      ),
+    );
   });
 
   app.post<{ Body: { key?: string; action?: string; id?: string } }>('/admin/act', async (req, reply) => {
@@ -551,6 +571,19 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       case 'resolve':
         await db.from('circle_reports').update({ resolved: true }).eq('id', id);
         break;
+      case 'broadcast': {
+        const a = ANNOUNCEMENTS.find((x) => x.id === id);
+        if (!a) break;
+        // Claim it first, so a double tap can't send it twice.
+        const { error } = await db.from('broadcasts').insert({ id: a.id, recipients: 0 });
+        if (error) break;
+        const { data: rows } = await db.from('push_tokens').select('token');
+        const tokens = [...new Set((rows ?? []).map((r) => r.token as string))];
+        const dead = await sendPush(tokens, { title: a.title, body: a.body }, { open: a.open });
+        if (dead.length) await db.from('push_tokens').delete().in('token', dead);
+        await db.from('broadcasts').update({ recipients: tokens.length - dead.length, sent_at: new Date().toISOString() }).eq('id', a.id);
+        break;
+      }
     }
     return reply.redirect(`/admin/reports?key=${encodeURIComponent(req.body?.key ?? '')}`);
   });
