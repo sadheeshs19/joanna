@@ -13,6 +13,7 @@ import { Colors } from '@/constants/theme';
 import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
+import { restoreIconAfterSeason } from '@/lib/christmas';
 import { loadTonightCircles } from '@/lib/circles';
 import { PurchaseProvider } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
@@ -49,6 +50,8 @@ function Root() {
     // Keep the "someone prayed for you" address up to date (only if notifications are already allowed).
     registerForPush().catch(() => {});
     loadTonightCircles().catch(() => {});
+    // After 6 January, put the usual app icon back.
+    restoreIconAfterSeason().catch(() => {});
   }, []);
 
   useEffect(() => {

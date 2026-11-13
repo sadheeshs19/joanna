@@ -4,10 +4,11 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Colors, Fonts } from '@/constants/theme';
+import { Xmas } from '@/lib/christmas';
 import { askToHearWhenPeoplePray } from '@/lib/reminders';
 import type { Verse } from '@/lib/scripture';
 
-export type CardStyle = 'light' | 'night';
+export type CardStyle = 'light' | 'night' | 'christmas';
 export type CardShape = 'square' | 'story';
 
 type ViewRef = ComponentRef<typeof View>;
@@ -17,26 +18,53 @@ type Props = { verse: Verse; cardStyle: CardStyle; shape?: CardShape; heading?: 
 /** The shareable card itself. Rendered on screen, then captured as an image. */
 export function VerseCard({ verse, cardStyle, shape = 'square', heading, width = 300, ref }: Props) {
   const night = cardStyle === 'night';
-  const fg = night ? Colors.moon : Colors.ink;
-  const soft = night ? Colors.moonSoft : Colors.brown;
+  const xmas = cardStyle === 'christmas';
+  const fg = xmas ? Xmas.cream : night ? Colors.moon : Colors.ink;
+  const soft = xmas ? Xmas.goldSoft : night ? Colors.moonSoft : Colors.brown;
+  const bg = xmas ? Xmas.pine : night ? Colors.night : Colors.parchment;
+  const rule = xmas ? Xmas.pineBorder : night ? Colors.nightBorder : Colors.borderStrong;
   const height = shape === 'square' ? width : (width * 16) / 9;
   const long = verse.text.length > 140;
   return (
     <View
       ref={ref}
       collapsable={false}
-      style={[styles.card, { width, height, backgroundColor: night ? Colors.night : Colors.parchment, padding: width * 0.09 }]}>
-      <Text style={{ fontFamily: Fonts.sansMedium, fontSize: width * 0.04, color: soft }}>{heading ?? ''}</Text>
+      style={[styles.card, { width, height, backgroundColor: bg, padding: width * 0.09 }]}>
+      {xmas ? <ChristmasDecor width={width} height={height} /> : null}
+      <Text style={{ fontFamily: Fonts.sansMedium, fontSize: width * 0.04, color: soft }}>{heading ?? (xmas ? '✦  Merry Christmas' : '')}</Text>
       <View style={{ gap: width * 0.04 }}>
         <Text style={{ fontFamily: Fonts.serif, fontSize: width * (long ? 0.056 : 0.07), lineHeight: width * (long ? 0.083 : 0.1), color: fg }}>
           “{verse.text}”
         </Text>
         <Text style={{ fontFamily: Fonts.sans, fontSize: width * 0.042, color: soft }}>{verse.ref}</Text>
       </View>
-      <View style={[styles.footer, { borderTopColor: night ? Colors.nightBorder : Colors.borderStrong }]}>
+      <View style={[styles.footer, { borderTopColor: rule }]}>
         <Text style={{ fontFamily: Fonts.serifMedium, fontSize: width * 0.052, color: fg }}>Joanna</Text>
         <Text style={{ fontFamily: Fonts.sans, fontSize: width * 0.034, color: soft }}>{'Bedtime prayer & Bible'}</Text>
       </View>
+    </View>
+  );
+}
+
+// Gold stars and soft snow, drawn with plain views so the card captures cleanly as an image.
+const STARS = [
+  [0.82, 0.07, 0.07], [0.9, 0.2, 0.04], [0.7, 0.13, 0.035], [0.08, 0.86, 0.035], [0.93, 0.62, 0.03],
+] as const;
+const SNOW = [
+  [0.15, 0.1], [0.35, 0.05], [0.55, 0.16], [0.62, 0.04], [0.25, 0.22], [0.86, 0.36], [0.05, 0.42], [0.96, 0.85], [0.45, 0.93], [0.72, 0.9], [0.18, 0.68],
+] as const;
+
+function ChristmasDecor({ width, height }: { width: number; height: number }) {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {SNOW.map(([x, y], i) => (
+        <View key={`s${i}`} style={{ position: 'absolute', left: x * width, top: y * height, width: width * 0.012, height: width * 0.012, borderRadius: width, backgroundColor: '#FFFFFF', opacity: 0.45 }} />
+      ))}
+      {STARS.map(([x, y, s], i) => (
+        <Text key={`t${i}`} style={{ position: 'absolute', left: x * width, top: y * height, fontSize: s * width, lineHeight: s * width * 1.2, color: Xmas.gold }}>
+          {'✦\uFE0E'}
+        </Text>
+      ))}
     </View>
   );
 }

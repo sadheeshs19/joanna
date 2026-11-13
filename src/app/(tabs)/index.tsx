@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
+import { dismissIconSuggestion, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
 import { nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
@@ -26,6 +28,11 @@ export default function Home() {
   const [situation, setSituation] = useState('');
   const advent = adventTonight();
   const startsIn = adventStartsIn();
+  const festive = isChristmasLook();
+  const [suggestIcon, setSuggestIcon] = useState(false);
+  useEffect(() => {
+    shouldSuggestIcon().then(setSuggestIcon).catch(() => {});
+  }, []);
   const verse = advent ? { text: advent.text, ref: advent.ref } : verseOfDay();
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
@@ -81,10 +88,41 @@ export default function Home() {
         </Pressable>
       ) : null}
 
-      <Card dark>
+      {suggestIcon ? (
+        <View style={styles.iconOffer}>
+          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  A CHRISTMAS CANDLE</Txt>
+          <Txt variant="small" color={Xmas.cream}>Switch Joanna&apos;s icon to the Christmas candle for the season. It goes back on its own after 6 January.</Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button
+              title="Use Christmas icon"
+              kind="light"
+              small
+              onPress={() => {
+                setSuggestIcon(false);
+                setChristmasIcon(true).catch(() => {});
+              }}
+            />
+            <Button
+              title="Not now"
+              kind="ghostLight"
+              small
+              onPress={() => {
+                setSuggestIcon(false);
+                dismissIconSuggestion();
+              }}
+            />
+          </View>
+        </View>
+      ) : null}
+
+      <Card dark style={festive ? styles.festive : undefined}>
+        {festive ? <Snowfall /> : null}
+        {festive && !advent ? (
+          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
+        ) : null}
         {advent ? (
           <View style={{ gap: 8 }} accessible accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}`}>
-            <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
+            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
               ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
             </Txt>
             <View style={styles.marks}>
@@ -95,7 +133,7 @@ export default function Home() {
             <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Tonight: {advent.theme}</Txt>
           </View>
         ) : null}
-        <Txt variant="caption" color={Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
+        <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
         <Text style={styles.tonight}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
@@ -179,9 +217,11 @@ const styles = StyleSheet.create({
   },
   soon: { backgroundColor: Colors.selectedBg, borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: Colors.night },
   marks: { flexDirection: 'row', gap: 3 },
-  mark: { flex: 1, height: 6, borderRadius: 3, backgroundColor: Colors.nightBorder },
-  markDone: { backgroundColor: Colors.moonSoft },
+  mark: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
+  markDone: { backgroundColor: Xmas.goldSoft },
   markNow: { backgroundColor: '#E9C46A' },
+  festive: { backgroundColor: Xmas.pine, overflow: 'hidden' },
+  iconOffer: { backgroundColor: Xmas.pineDeep, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   situation: {

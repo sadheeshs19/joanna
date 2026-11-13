@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
-import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
+import { christmasIconOn, iconSwitchSupported, isChristmasSeason, setChristmasIcon } from '@/lib/christmas';
 import { useAuth } from '@/lib/auth';
 import { INTENTIONS, LANGUAGES, TRADITIONS } from '@/lib/options';
 import { usePurchases } from '@/lib/purchases';
@@ -16,6 +18,14 @@ export default function Settings() {
   const { profile, updateProfile, reset } = useStore();
   const { isPremium, restore } = usePurchases();
   const auth = useAuth();
+  const [xmasIcon, setXmasIcon] = useState(christmasIconOn);
+  const toggleIcon = async () => {
+    try {
+      setXmasIcon(await setChristmasIcon(!xmasIcon));
+    } catch {
+      Alert.alert('Could not change the icon', 'Please try again.');
+    }
+  };
 
   const confirmDelete = () =>
     Alert.alert(
@@ -147,10 +157,26 @@ export default function Settings() {
         </View>
       </View>
 
+      {iconSwitchSupported && (isChristmasSeason() || xmasIcon) ? (
+        <Card>
+          <Txt variant="label">App icon</Txt>
+          <Txt variant="small" color={Colors.brown}>
+            {xmasIcon ? 'Joanna is showing the Christmas candle. It goes back to the usual icon after 6 January.' : 'Use the Christmas candle as Joanna\u2019s icon for the season.'}
+          </Txt>
+          <Button title={xmasIcon ? 'Use the usual icon' : 'Use Christmas icon'} kind="secondary" small onPress={toggleIcon} />
+        </Card>
+      ) : null}
+
       <Card>
         <Txt style={{ fontFamily: Fonts.sansBold }}>{isPremium ? 'Joanna Premium is active' : 'Free plan'}</Txt>
         {isPremium ? (
-          <Button title="Manage subscription" kind="secondary" small onPress={() => Linking.openURL('https://apps.apple.com/account/subscriptions')} />
+          <Button title="Manage subscription" kind="secondary" small onPress={() =>
+              Linking.openURL(
+                Platform.OS === 'android'
+                  ? 'https://play.google.com/store/account/subscriptions?package=com.joannaprayer.app'
+                  : 'https://apps.apple.com/account/subscriptions',
+              )
+            } />
         ) : (
           <Button title="See plans" small onPress={() => router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } })} />
         )}

@@ -5,10 +5,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
+import { adventTonight } from '@/lib/advent';
+import { isChristmasLook, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
@@ -24,6 +27,8 @@ export default function Player() {
   const isFirst = params.first === '1';
   const { profile, requests, updateProfile } = useStore();
   const { isPremium } = usePurchases();
+  // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
+  const festive = kind === 'night' && isChristmasLook();
 
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -172,20 +177,21 @@ export default function Player() {
   }
 
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView style={[styles.root, festive && { backgroundColor: Xmas.pineDeep }]}>
       <StatusBar style="light" />
+      {festive ? <Snowfall count={28} /> : null}
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
         </Pressable>
-        <Txt variant="small" color={Colors.moonSoft}>{isFirst ? 'Your first prayer' : TITLES[kind]}</Txt>
+        <Txt variant="small" color={festive ? Xmas.goldSoft : Colors.moonSoft}>{isFirst ? 'Your first prayer' : festive ? (adventTonight() ? `24 Nights to Christmas · Night ${adventTonight()?.night}` : 'Christmas night') : TITLES[kind]}</Txt>
         <View style={styles.iconButton} />
       </View>
 
       <View style={styles.center}>
-        <View style={styles.orbOuter}>
-          <View style={[styles.orbInner, status.playing && { backgroundColor: '#454E75' }]}>
-            <Text style={{ fontSize: 52, color: Colors.moonMuted }}>☾</Text>
+        <View style={[styles.orbOuter, festive && { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder }]}>
+          <View style={[styles.orbInner, festive && { backgroundColor: Xmas.pineRaised }, status.playing && { backgroundColor: festive ? '#36604A' : '#454E75' }]}>
+            <Text style={{ fontSize: 52, color: festive ? Xmas.gold : Colors.moonMuted }}>{festive ? '✦' : '☾'}</Text>
           </View>
         </View>
 
@@ -208,7 +214,7 @@ export default function Player() {
           <>
             <View style={{ width: '100%', gap: 6 }}>
               <View style={styles.track}>
-                <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+                <View style={[styles.fill, { width: `${progress * 100}%` }, festive && { backgroundColor: Xmas.gold }]} />
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Txt variant="caption" color={Colors.moonSoft}>{formatTime(status.currentTime)}</Txt>
@@ -242,11 +248,11 @@ export default function Player() {
         <Button title="Continue" kind="ghostLight" small onPress={close} style={{ marginBottom: 10 }} />
       ) : null}
       <View style={styles.options}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={styles.option}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
           <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
           <Txt variant="small" color={Colors.moon}>{SOUNDSCAPES[soundIndex].label}</Txt>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change sleep timer" onPress={() => setTimerIndex((i) => (i + 1) % SLEEP_TIMERS.length)} style={styles.option}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change sleep timer" onPress={() => setTimerIndex((i) => (i + 1) % SLEEP_TIMERS.length)} style={[styles.option, festive && styles.optionFestive]}>
           <Txt variant="caption" color={Colors.moonSoft}>Sleep timer</Txt>
           <Txt variant="small" color={Colors.moon}>{SLEEP_TIMERS[timerIndex] ? `${SLEEP_TIMERS[timerIndex]} min` : 'Off'}</Txt>
         </Pressable>
@@ -269,6 +275,7 @@ const styles = StyleSheet.create({
   skip: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   playButton: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', gap: 10, paddingBottom: 16 },
+  optionFestive: { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder },
   option: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: Colors.nightBorder, backgroundColor: Colors.night, alignItems: 'center', justifyContent: 'center', gap: 2 },
   helpTitle: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon, marginTop: 24 },
   resource: { backgroundColor: Colors.nightRaised, borderRadius: 16, padding: 16, gap: 4 },

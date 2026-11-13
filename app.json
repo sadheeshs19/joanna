@@ -58,7 +58,20 @@
       ],
       "expo-notifications",
       "expo-font",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Christmas",
+            "ios": "./assets/images/icon-christmas.png",
+            "android": {
+              "foregroundImage": "./assets/images/android-icon-christmas-foreground.png",
+              "backgroundColor": "#1E3A2C"
+            }
+          }
+        ]
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

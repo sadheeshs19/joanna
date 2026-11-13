@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Button, Screen, Txt } from '@/components/ui';
 import { useCardShare, VerseCard, type CardShape, type CardStyle } from '@/components/verse-card';
 import { Colors, Fonts } from '@/constants/theme';
+import { isChristmasSeason, Xmas } from '@/lib/christmas';
 import { DAILY_VERSES, verseOfDay, type Verse } from '@/lib/scripture';
 
 export default function ShareVerse() {
@@ -12,7 +13,10 @@ export default function ShareVerse() {
   const fromList = DAILY_VERSES.find((v) => v.ref === params.ref);
   const verse: Verse = params.text && params.ref ? { text: params.text, ref: params.ref } : (fromList ?? verseOfDay());
 
-  const [cardStyle, setCardStyle] = useState<CardStyle>('light');
+  // In the Christmas season (20 November to 6 January) the festive card is offered first.
+  const season = isChristmasSeason();
+  const styleChoices: CardStyle[] = season ? ['christmas', 'light', 'night'] : ['light', 'night'];
+  const [cardStyle, setCardStyle] = useState<CardStyle>(season ? 'christmas' : 'light');
   const [shape, setShape] = useState<CardShape>('square');
   const { ref, busy, share } = useCardShare();
   const { width } = useWindowDimensions();
@@ -32,10 +36,10 @@ export default function ShareVerse() {
       </View>
 
       <View style={styles.row}>
-        {(['light', 'night'] as const).map((s) => (
+        {styleChoices.map((s) => (
           <Pressable key={s} accessibilityRole="button" accessibilityState={{ selected: cardStyle === s }} onPress={() => setCardStyle(s)} style={[styles.option, cardStyle === s && styles.optionOn]}>
-            <View style={[styles.swatch, { backgroundColor: s === 'light' ? Colors.parchment : Colors.night }]} />
-            <Txt variant="small" style={{ fontFamily: cardStyle === s ? Fonts.sansBold : Fonts.sans }}>{s === 'light' ? 'Parchment' : 'Night'}</Txt>
+            <View style={[styles.swatch, { backgroundColor: s === 'light' ? Colors.parchment : s === 'night' ? Colors.night : Xmas.pine }]} />
+            <Txt variant="small" style={{ fontFamily: cardStyle === s ? Fonts.sansBold : Fonts.sans }}>{s === 'light' ? 'Parchment' : s === 'night' ? 'Night' : 'Christmas'}</Txt>
           </Pressable>
         ))}
         {(['square', 'story'] as const).map((s) => (
