@@ -8,7 +8,7 @@ import { Xmas } from '@/lib/christmas';
 import { askToHearWhenPeoplePray } from '@/lib/reminders';
 import type { Verse } from '@/lib/scripture';
 
-export type CardStyle = 'light' | 'night' | 'christmas';
+export type CardStyle = 'light' | 'night' | 'christmas' | 'christmasRed';
 export type CardShape = 'square' | 'story';
 
 type ViewRef = ComponentRef<typeof View>;
@@ -18,11 +18,12 @@ type Props = { verse: Verse; cardStyle: CardStyle; shape?: CardShape; heading?: 
 /** The shareable card itself. Rendered on screen, then captured as an image. */
 export function VerseCard({ verse, cardStyle, shape = 'square', heading, width = 300, ref }: Props) {
   const night = cardStyle === 'night';
-  const xmas = cardStyle === 'christmas';
+  const red = cardStyle === 'christmasRed';
+  const xmas = cardStyle === 'christmas' || red;
   const fg = xmas ? Xmas.cream : night ? Colors.moon : Colors.ink;
   const soft = xmas ? Xmas.goldSoft : night ? Colors.moonSoft : Colors.brown;
-  const bg = xmas ? Xmas.pine : night ? Colors.night : Colors.parchment;
-  const rule = xmas ? Xmas.pineBorder : night ? Colors.nightBorder : Colors.borderStrong;
+  const bg = red ? Xmas.redDeep : xmas ? Xmas.pine : night ? Colors.night : Colors.parchment;
+  const rule = red ? Xmas.redBorder : xmas ? Xmas.pineBorder : night ? Colors.nightBorder : Colors.borderStrong;
   const height = shape === 'square' ? width : (width * 16) / 9;
   const long = verse.text.length > 140;
   return (

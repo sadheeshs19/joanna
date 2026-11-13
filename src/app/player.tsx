@@ -189,7 +189,7 @@ export default function Player() {
       </View>
 
       <View style={styles.center}>
-        <View style={[styles.orbOuter, festive && { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder }]}>
+        <View style={[styles.orbOuter, festive && { backgroundColor: Xmas.pine, borderColor: Xmas.red, borderWidth: 3 }]}>
           <View style={[styles.orbInner, festive && { backgroundColor: Xmas.pineRaised }, status.playing && { backgroundColor: festive ? '#36604A' : '#454E75' }]}>
             <Text style={{ fontSize: 52, color: festive ? Xmas.gold : Colors.moonMuted }}>{festive ? '✦' : '☾'}</Text>
           </View>
@@ -229,8 +229,8 @@ export default function Player() {
                 accessibilityRole="button"
                 accessibilityLabel={status.playing ? 'Pause' : 'Play'}
                 onPress={togglePlay}
-                style={styles.playButton}>
-                <Text style={{ fontSize: 24, color: Colors.nightDeep }}>{status.playing ? '❚❚' : '▶'}</Text>
+                style={[styles.playButton, festive && { backgroundColor: Xmas.red }]}>
+                <Text style={{ fontSize: 24, color: festive ? Xmas.cream : Colors.nightDeep }}>{status.playing ? '❚❚' : '▶'}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Forward 15 seconds" onPress={() => voice.seekTo(status.currentTime + 15)} style={styles.skip}>
                 <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moonMuted}>+15</Txt>

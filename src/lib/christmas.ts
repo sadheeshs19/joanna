@@ -15,6 +15,9 @@ export const Xmas = {
   cream: '#F6F1E4',
   creamSoft: '#C9D6C4',
   berry: '#B8242C',
+  red: '#A3222B',
+  redDeep: '#7A1820',
+  redBorder: '#B8474E',
 } as const;
 
 function monthDay(day = nightKey()) {

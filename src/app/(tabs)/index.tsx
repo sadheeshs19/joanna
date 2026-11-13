@@ -116,6 +116,7 @@ export default function Home() {
       ) : null}
 
       <Card dark style={festive ? styles.festive : undefined}>
+        {festive ? <View style={styles.ribbon} /> : null}
         {festive ? <Snowfall /> : null}
         {festive && !advent ? (
           <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
@@ -219,9 +220,10 @@ const styles = StyleSheet.create({
   marks: { flexDirection: 'row', gap: 3 },
   mark: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
   markDone: { backgroundColor: Xmas.goldSoft },
-  markNow: { backgroundColor: '#E9C46A' },
-  festive: { backgroundColor: Xmas.pine, overflow: 'hidden' },
-  iconOffer: { backgroundColor: Xmas.pineDeep, borderRadius: 18, padding: 16, gap: 10 },
+  markNow: { backgroundColor: Xmas.red, borderWidth: 1, borderColor: Xmas.gold },
+  festive: { backgroundColor: Xmas.pine, overflow: 'hidden', paddingTop: 26 },
+  ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
+  iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   situation: {

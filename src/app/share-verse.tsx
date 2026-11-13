@@ -15,7 +15,7 @@ export default function ShareVerse() {
 
   // In the Christmas season (20 November to 6 January) the festive card is offered first.
   const season = isChristmasSeason();
-  const styleChoices: CardStyle[] = season ? ['christmas', 'light', 'night'] : ['light', 'night'];
+  const styleChoices: CardStyle[] = season ? ['christmas', 'christmasRed', 'light', 'night'] : ['light', 'night'];
   const [cardStyle, setCardStyle] = useState<CardStyle>(season ? 'christmas' : 'light');
   const [shape, setShape] = useState<CardShape>('square');
   const { ref, busy, share } = useCardShare();
@@ -38,8 +38,8 @@ export default function ShareVerse() {
       <View style={styles.row}>
         {styleChoices.map((s) => (
           <Pressable key={s} accessibilityRole="button" accessibilityState={{ selected: cardStyle === s }} onPress={() => setCardStyle(s)} style={[styles.option, cardStyle === s && styles.optionOn]}>
-            <View style={[styles.swatch, { backgroundColor: s === 'light' ? Colors.parchment : s === 'night' ? Colors.night : Xmas.pine }]} />
-            <Txt variant="small" style={{ fontFamily: cardStyle === s ? Fonts.sansBold : Fonts.sans }}>{s === 'light' ? 'Parchment' : s === 'night' ? 'Night' : 'Christmas'}</Txt>
+            <View style={[styles.swatch, { backgroundColor: s === 'light' ? Colors.parchment : s === 'night' ? Colors.night : s === 'christmasRed' ? Xmas.redDeep : Xmas.pine }]} />
+            <Txt variant="small" style={{ fontFamily: cardStyle === s ? Fonts.sansBold : Fonts.sans }}>{s === 'light' ? 'Parchment' : s === 'night' ? 'Night' : s === 'christmasRed' ? 'Christmas red' : 'Christmas green'}</Txt>
           </Pressable>
         ))}
         {(['square', 'story'] as const).map((s) => (
