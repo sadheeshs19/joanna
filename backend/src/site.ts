@@ -4,7 +4,7 @@
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? '';
 const UPDATED = '10 November 2026';
 
-function layout(title: string, description: string, body: string) {
+export function layout(title: string, description: string, body: string) {
   return `<!doctype html>
 <html lang="en">
 <head>

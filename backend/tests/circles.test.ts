@@ -1,0 +1,20 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { lookup, search, suggest, SUGGESTED_REFS } from '../src/bible.js';
+import { quickCheck } from '../src/moderation.js';
+
+test('bible lookup and search', () => {
+  const v = lookup('John 3:16');
+  assert.ok(v && /God so loved the world/.test(v.text));
+  assert.ok(lookup('Psalm 23:1-3'));
+  assert.equal(lookup('Hezekiah 1:1'), null);
+  assert.ok(search('peace').length > 0);
+  assert.ok(suggest('my mother is sick').length > 0);
+  for (const r of SUGGESTED_REFS) assert.ok(lookup(r), r);
+});
+
+test('moderation quick checks', () => {
+  assert.equal(quickCheck('Praying for your mum tonight'), null);
+  assert.equal(quickCheck('visit www.spam.com now'), 'block');
+  assert.equal(quickCheck('I want to kill myself'), 'crisis');
+});

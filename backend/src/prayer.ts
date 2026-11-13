@@ -11,6 +11,8 @@ export type PrayerContext = {
   intentions: string[];
   family: { name: string; relation: string }[];
   openRequests: { title: string; details?: string; forWhom: string[]; date?: string }[];
+  /** Prayer circles the listener has joined, with each circle's pinned verse. */
+  circles?: { title: string; verse?: string }[];
 };
 
 const LENGTH: Record<PrayerKind, string> = {
@@ -70,6 +72,11 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
     .map((r) => `- ${clean(r.title, 80)}${r.details ? `: ${clean(r.details, 200)}` : ''}${r.forWhom.length ? ` (for ${r.forWhom.map((n) => clean(n, 40)).join(', ')})` : ''}`)
     .join('\n');
 
+  const circles = (ctx.circles ?? [])
+    .slice(0, 5)
+    .map((c) => `- ${clean(c.title, 60)}${c.verse ? ` (their verse: ${clean(c.verse, 30)})` : ''}`)
+    .join('\n');
+
   const lang = languageOf(ctx);
   const language = LANGUAGE_NAMES[lang];
   const english = lang === 'en';
@@ -115,6 +122,9 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
     family ? `Family and friends to pray for: ${family}` : 'No family names given.',
     ctx.intentions.length ? `On their heart: ${ctx.intentions.map((i) => clean(i, 30)).join(', ')}` : '',
     kind !== 'now' && requests ? `Open prayer requests:\n${requests}` : '',
+    kind === 'night' && circles
+      ? `They have joined these prayer circles. Near the end, pray briefly with each circle, as one of many people praying for it tonight, and you may echo a circle's verse in a few words:\n${circles}`
+      : '',
     `Length: ${LENGTH[kind]}.`,
     what,
     season,

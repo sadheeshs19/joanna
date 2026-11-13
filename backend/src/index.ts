@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
+import { registerCircles, seedOfficial } from './circles.js';
 import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
@@ -44,6 +45,9 @@ function newToken() {
 }
 
 app.get('/health', async () => ({ ok: true }));
+
+registerCircles(app, { db, deviceOf });
+seedOfficial(db).catch((err) => app.log.error({ err }, 'Could not save the ready-made prayer circles'));
 
 // ---- Website ----------------------------------------------------------------
 const page = (html: () => string) => async (_req: FastifyRequest, reply: import('fastify').FastifyReply) =>
