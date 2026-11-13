@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { HangingBaubles } from '@/components/baubles';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { dismissIconSuggestion, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
@@ -118,12 +119,22 @@ export default function Home() {
       <Card dark style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {festive ? <Snowfall /> : null}
+        {festive ? (
+          <HangingBaubles
+            top={8}
+            items={[
+              { x: 14, fromRight: true, string: 6, size: 18, color: Xmas.red },
+              { x: 40, fromRight: true, string: 14, size: 15, color: Xmas.gold },
+              { x: 64, fromRight: true, string: 4, size: 13, color: Xmas.berry },
+            ]}
+          />
+        ) : null}
         {festive && !advent ? (
-          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
+          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6, paddingRight: 72 }}>✦  MERRY CHRISTMAS</Txt>
         ) : null}
         {advent ? (
           <View style={{ gap: 8 }} accessible accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}`}>
-            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
+            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6, paddingRight: 72 }}>
               ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
             </Txt>
             <View style={styles.marks}>

@@ -4,6 +4,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Colors, Fonts } from '@/constants/theme';
+import { Bauble } from '@/components/baubles';
 import { Xmas } from '@/lib/christmas';
 import { askToHearWhenPeoplePray } from '@/lib/reminders';
 import type { Verse } from '@/lib/scripture';
@@ -31,7 +32,7 @@ export function VerseCard({ verse, cardStyle, shape = 'square', heading, width =
       ref={ref}
       collapsable={false}
       style={[styles.card, { width, height, backgroundColor: bg, padding: width * 0.09 }]}>
-      {xmas ? <ChristmasDecor width={width} height={height} /> : null}
+      {xmas ? <ChristmasDecor width={width} height={height} red={red} /> : null}
       <Text style={{ fontFamily: Fonts.sansMedium, fontSize: width * 0.04, color: soft }}>{heading ?? (xmas ? '✦  Merry Christmas' : '')}</Text>
       <View style={{ gap: width * 0.04 }}>
         <Text style={{ fontFamily: Fonts.serif, fontSize: width * (long ? 0.056 : 0.07), lineHeight: width * (long ? 0.083 : 0.1), color: fg }}>
@@ -49,15 +50,25 @@ export function VerseCard({ verse, cardStyle, shape = 'square', heading, width =
 
 // Gold stars and soft snow, drawn with plain views so the card captures cleanly as an image.
 const STARS = [
-  [0.82, 0.07, 0.07], [0.9, 0.2, 0.04], [0.7, 0.13, 0.035], [0.08, 0.86, 0.035], [0.93, 0.62, 0.03],
+  [0.62, 0.06, 0.04], [0.08, 0.86, 0.035], [0.93, 0.62, 0.03],
 ] as const;
 const SNOW = [
   [0.15, 0.1], [0.35, 0.05], [0.55, 0.16], [0.62, 0.04], [0.25, 0.22], [0.86, 0.36], [0.05, 0.42], [0.96, 0.85], [0.45, 0.93], [0.72, 0.9], [0.18, 0.68],
 ] as const;
 
-function ChristmasDecor({ width, height }: { width: number; height: number }) {
+function ChristmasDecor({ width, height, red }: { width: number; height: number; red: boolean }) {
+  // Two baubles hang from the top edge: red and gold on green, gold and green on red.
+  const balls = [
+    { right: width * 0.16, string: width * 0.035, size: width * 0.075, color: red ? Xmas.gold : Xmas.red },
+    { right: width * 0.06, string: width * 0.085, size: width * 0.06, color: red ? Xmas.pineRaised : Xmas.gold },
+  ];
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {balls.map((b, i) => (
+        <View key={`b${i}`} style={{ position: 'absolute', top: 0, right: b.right }}>
+          <Bauble size={b.size} color={b.color} string={b.string} />
+        </View>
+      ))}
       {SNOW.map(([x, y], i) => (
         <View key={`s${i}`} style={{ position: 'absolute', left: x * width, top: y * height, width: width * 0.012, height: width * 0.012, borderRadius: width, backgroundColor: '#FFFFFF', opacity: 0.45 }} />
       ))}

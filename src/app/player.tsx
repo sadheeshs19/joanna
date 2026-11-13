@@ -3,8 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HangingBaubles } from '@/components/baubles';
 import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -29,6 +30,7 @@ export default function Player() {
   const { isPremium } = usePurchases();
   // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
   const festive = kind === 'night' && isChristmasLook();
+  const insets = useSafeAreaInsets();
 
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -180,6 +182,17 @@ export default function Player() {
     <SafeAreaView style={[styles.root, festive && { backgroundColor: Xmas.pineDeep }]}>
       <StatusBar style="light" />
       {festive ? <Snowfall count={28} /> : null}
+      {festive ? (
+        <HangingBaubles
+          top={insets.top + 56} // just below the close button
+          items={[
+            { x: 22, string: 40, size: 26, color: Xmas.red },
+            { x: 54, string: 78, size: 18, color: Xmas.gold },
+            { x: 22, fromRight: true, string: 58, size: 24, color: Xmas.gold },
+            { x: 56, fromRight: true, string: 24, size: 18, color: Xmas.red },
+          ]}
+        />
+      ) : null}
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
