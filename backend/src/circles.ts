@@ -468,7 +468,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   <h1>${t}</h1>
   ${c.description ? `<p>${escapeHtml(c.description as string)}</p>` : ''}
   ${c.verse_text ? `<p class="quote">“${escapeHtml(c.verse_text as string)}”<br><span class="soon">${escapeHtml(c.verse_ref as string)}</span></p>` : ''}
-  <a class="cta" href="joanna://circle/${code}">Open in Joanna</a>
+  <a class="cta" href="joanna://join/${code}">Open in Joanna</a>
   <p class="soon">Don't have Joanna yet? <a style="color:var(--moon)" href="${escapeHtml(store)}">Get it free</a>, then open this link again.</p>
 </section>`,
       ),

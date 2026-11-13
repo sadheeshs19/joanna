@@ -13,7 +13,7 @@ import { registerCircles, seedOfficial } from './circles.js';
 import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
-import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount } from './site.js';
+import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
 import { premiumVoiceConfigured, speak } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
@@ -56,6 +56,7 @@ app.get('/', page(renderHome));
 app.get('/privacy', page(renderPrivacy));
 app.get('/support', page(renderSupport));
 app.get('/delete-account', page(renderDeleteAccount));
+app.get('/community', page(renderCommunity));
 
 // ---- Prayers -------------------------------------------------------------
 
