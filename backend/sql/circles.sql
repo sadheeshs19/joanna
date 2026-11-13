@@ -109,3 +109,11 @@ $$;
 
 revoke execute on function circle_counts(date, uuid[]) from public, anon, authenticated;
 revoke execute on function circle_member_counts(uuid[]) from public, anon, authenticated;
+
+-- Announcements sent once to every phone (admin page).
+create table if not exists broadcasts (
+  id text primary key,
+  recipients int not null default 0,
+  sent_at timestamptz not null default now()
+);
+alter table broadcasts enable row level security;
