@@ -25,10 +25,10 @@ function monthDay(day = nightKey()) {
   return { m, d };
 }
 
-/** The festive look: from 19 November, through the 24 nights, to Christmas night (25 December). */
+/** The festive look: from 26 November, through the 24 nights, to Christmas night (25 December). */
 export function isChristmasLook(day = nightKey()) {
   const { m, d } = monthDay(day);
-  return (m === 11 && d >= 19) || (m === 12 && d <= 25);
+  return (m === 11 && d >= 26) || (m === 12 && d <= 25);
 }
 
 /** Christmas night itself. */
@@ -37,10 +37,10 @@ export function isChristmasDay(day = nightKey()) {
   return m === 12 && d === 25;
 }
 
-/** When the Christmas icon and verse cards are offered: 19 November to 6 January (Epiphany). */
+/** When the Christmas icon and verse cards are offered: 26 November to 6 January (Epiphany). */
 export function isChristmasSeason(day = nightKey()) {
   const { m, d } = monthDay(day);
-  return (m === 11 && d >= 19) || m === 12 || (m === 1 && d <= 6);
+  return (m === 11 && d >= 26) || m === 12 || (m === 1 && d <= 6);
 }
 
 // ---- App icon ------------------------------------------------------------------------
