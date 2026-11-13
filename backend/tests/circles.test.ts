@@ -18,3 +18,11 @@ test('moderation quick checks', () => {
   assert.equal(quickCheck('visit www.spam.com now'), 'block');
   assert.equal(quickCheck('I want to kill myself'), 'crisis');
 });
+
+import { buildPrompt } from '../src/prayer.js';
+test('joined circles reach the night prayer only', () => {
+  const ctx = { name: 'Ann', tradition: 'nondenominational', intentions: [], family: [], openRequests: [], circles: [{ title: 'Praying for Grandpa', verse: 'Psalm 23:1' }] } as never;
+  const night = JSON.stringify(buildPrompt('night', ctx));
+  assert.ok(night.includes('Praying for Grandpa') && night.includes('Psalm 23:1'));
+  assert.ok(!JSON.stringify(buildPrompt('morning', ctx)).includes('Praying for Grandpa'));
+});
