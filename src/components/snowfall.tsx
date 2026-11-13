@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-type Flake = { x: number; size: number; duration: number; delay: number; drift: number; opacity: number };
+type Flake = { x: number; size: number; duration: number; delay: number; drift: number; opacity: number; crystal: boolean; spin: number };
 
 /** Gentle falling snow behind festive content. Still when the phone asks for reduced motion. */
 export function Snowfall({ count = 18, color = '#FFFFFF' }: { count?: number; color?: string }) {
@@ -25,6 +25,9 @@ export function Snowfall({ count = 18, color = '#FFFFFF' }: { count?: number; co
           delay: r(4) * 7000,
           drift: (r(5) - 0.5) * 40,
           opacity: 0.35 + r(6) * 0.5,
+          // About one in three is a six-pointed snowflake that turns as it falls; the rest are soft dots.
+          crystal: i % 3 === 0,
+          spin: r(7) > 0.5 ? 1 : -1,
         };
       }),
     [count],
@@ -56,6 +59,23 @@ function FlakeView({ flake, w, h, still, color }: { flake: Flake; w: number; h: 
 
   const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-10, h + 10] });
   const translateX = t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, flake.drift, 0] });
+  const rotate = t.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${flake.spin * 240}deg`] });
+
+  if (flake.crystal) {
+    const fs = 9 + flake.size * 2.4;
+    return (
+      <Animated.View
+        style={{
+          position: 'absolute',
+          left: flake.x * w,
+          top: still ? (flake.delay / 7000) * h * 0.9 : 0,
+          opacity: Math.min(0.85, flake.opacity + 0.15),
+          transform: still ? [] : [{ translateY }, { translateX }, { rotate }],
+        }}>
+        <Text style={{ fontSize: fs, lineHeight: fs * 1.15, color }}>{'\u2744\uFE0E'}</Text>
+      </Animated.View>
+    );
+  }
   return (
     <Animated.View
       style={{
