@@ -1,10 +1,9 @@
 import * as Sharing from 'expo-sharing';
 import { useRef, useState, type ComponentRef, type Ref } from 'react';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Share, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { Colors, Fonts } from '@/constants/theme';
-import { Bauble } from '@/components/baubles';
 import { Xmas } from '@/lib/christmas';
 import { askToHearWhenPeoplePray } from '@/lib/reminders';
 import type { Verse } from '@/lib/scripture';
@@ -56,19 +55,10 @@ const SNOW = [
   [0.15, 0.1], [0.35, 0.05], [0.55, 0.16], [0.62, 0.04], [0.25, 0.22], [0.86, 0.36], [0.05, 0.42], [0.96, 0.85], [0.45, 0.93], [0.72, 0.9], [0.18, 0.68],
 ] as const;
 
-function ChristmasDecor({ width, height, red }: { width: number; height: number; red: boolean }) {
-  // Two baubles hang from the top edge: red and gold on green, gold and green on red.
-  const balls = [
-    { right: width * 0.16, string: width * 0.035, size: width * 0.075, color: red ? Xmas.gold : Xmas.red },
-    { right: width * 0.06, string: width * 0.085, size: width * 0.06, color: red ? Xmas.pineRaised : Xmas.gold },
-  ];
+function ChristmasDecor({ width, height }: { width: number; height: number; red: boolean }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {balls.map((b, i) => (
-        <View key={`b${i}`} style={{ position: 'absolute', top: 0, right: b.right }}>
-          <Bauble size={b.size} color={b.color} string={b.string} />
-        </View>
-      ))}
+      <Image source={require('@/assets/images/wreath.png')} style={{ position: 'absolute', top: width * 0.03, right: width * 0.03, width: width * 0.22, height: width * 0.22 }} />
       {SNOW.map(([x, y], i) => (
         <View key={`s${i}`} style={{ position: 'absolute', left: x * width, top: y * height, width: width * 0.012, height: width * 0.012, borderRadius: width, backgroundColor: '#FFFFFF', opacity: 0.45 }} />
       ))}

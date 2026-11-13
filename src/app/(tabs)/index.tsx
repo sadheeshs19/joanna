@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
-import { HangingBaubles } from '@/components/baubles';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { dismissIconSuggestion, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
@@ -73,7 +72,10 @@ export default function Home() {
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="small" color={Colors.brown}>{today}</Txt>
-          <Txt variant="title">{greeting()}, {profile.name}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt variant="title" style={{ flexShrink: 1 }}>{greeting()}, {profile.name}</Txt>
+            {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessible={false} /> : null}
+          </View>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.avatar}>
           <Txt variant="label">{profile.name.slice(0, 1).toUpperCase()}</Txt>
@@ -119,22 +121,12 @@ export default function Home() {
       <Card dark style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {festive ? <Snowfall /> : null}
-        {festive ? (
-          <HangingBaubles
-            top={8}
-            items={[
-              { x: 14, fromRight: true, string: 6, size: 18, color: Xmas.red },
-              { x: 40, fromRight: true, string: 14, size: 15, color: Xmas.gold },
-              { x: 64, fromRight: true, string: 4, size: 13, color: Xmas.berry },
-            ]}
-          />
-        ) : null}
         {festive && !advent ? (
-          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6, paddingRight: 72 }}>✦  MERRY CHRISTMAS</Txt>
+          <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
         ) : null}
         {advent ? (
           <View style={{ gap: 8 }} accessible accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}`}>
-            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6, paddingRight: 72 }}>
+            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
               ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
             </Txt>
             <View style={styles.marks}>
@@ -233,6 +225,7 @@ const styles = StyleSheet.create({
   markDone: { backgroundColor: Xmas.goldSoft },
   markNow: { backgroundColor: Xmas.red, borderWidth: 1, borderColor: Xmas.gold },
   festive: { backgroundColor: Xmas.pine, overflow: 'hidden', paddingTop: 26 },
+  wreath: { width: 44, height: 44, marginTop: -4 },
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },

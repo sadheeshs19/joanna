@@ -2,10 +2,9 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HangingBaubles } from '@/components/baubles';
 import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -30,7 +29,6 @@ export default function Player() {
   const { isPremium } = usePurchases();
   // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
   const festive = kind === 'night' && isChristmasLook();
-  const insets = useSafeAreaInsets();
 
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -182,17 +180,6 @@ export default function Player() {
     <SafeAreaView style={[styles.root, festive && { backgroundColor: Xmas.pineDeep }]}>
       <StatusBar style="light" />
       {festive ? <Snowfall count={28} /> : null}
-      {festive ? (
-        <HangingBaubles
-          top={insets.top + 56} // just below the close button
-          items={[
-            { x: 22, string: 40, size: 26, color: Xmas.red },
-            { x: 54, string: 78, size: 18, color: Xmas.gold },
-            { x: 22, fromRight: true, string: 58, size: 24, color: Xmas.gold },
-            { x: 56, fromRight: true, string: 24, size: 18, color: Xmas.red },
-          ]}
-        />
-      ) : null}
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
@@ -202,7 +189,9 @@ export default function Player() {
       </View>
 
       <View style={styles.center}>
-        <View style={[styles.orbOuter, festive && { backgroundColor: Xmas.pine, borderColor: Xmas.red, borderWidth: 3 }]}>
+        <View style={[styles.orbOuter, festive && styles.orbWreath]}>
+          {/* In December the moon becomes a gold star inside a Christmas wreath. */}
+          {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessibilityIgnoresInvertColors /> : null}
           <View style={[styles.orbInner, festive && { backgroundColor: Xmas.pineRaised }, status.playing && { backgroundColor: festive ? '#36604A' : '#454E75' }]}>
             <Text style={{ fontSize: 52, color: festive ? Xmas.gold : Colors.moonMuted }}>{festive ? '✦' : '☾'}</Text>
           </View>
@@ -288,6 +277,9 @@ const styles = StyleSheet.create({
   skip: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   playButton: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', gap: 10, paddingBottom: 16 },
+  // The wreath image is 340 wide; its opening sits around the inner circle and its bow hangs below.
+  orbWreath: { backgroundColor: 'transparent', borderWidth: 0, marginTop: 16, marginBottom: 44, overflow: 'visible' },
+  wreath: { position: 'absolute', width: 340, height: 340, left: -60, top: -49 },
   optionFestive: { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder },
   option: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: Colors.nightBorder, backgroundColor: Colors.night, alignItems: 'center', justifyContent: 'center', gap: 2 },
   helpTitle: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon, marginTop: 24 },
