@@ -476,10 +476,13 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   });
 
   // ---- Admin: review reports ---------------------------------------------------------------
-  const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
+  // Trimmed: a space or line break pasted into Render with the key would otherwise never match.
+  const ADMIN_KEY = (process.env.ADMIN_KEY ?? '').trim();
   const isAdmin = (key: unknown) => {
-    if (!ADMIN_KEY || typeof key !== 'string' || key.length !== ADMIN_KEY.length) return false;
-    return timingSafeEqual(Buffer.from(key), Buffer.from(ADMIN_KEY));
+    if (!ADMIN_KEY || typeof key !== 'string') return false;
+    const given = Buffer.from(key.trim());
+    const want = Buffer.from(ADMIN_KEY);
+    return given.length === want.length && timingSafeEqual(given, want);
   };
 
   app.get<{ Querystring: { key?: string } }>('/admin/reports', async (req, reply) => {
