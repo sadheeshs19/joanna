@@ -13,6 +13,7 @@ import { Colors } from '@/constants/theme';
 import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
+import { loadTonightCircles } from '@/lib/circles';
 import { PurchaseProvider } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -47,6 +48,7 @@ function Root() {
     fetch(`${API_URL}/health`).catch(() => {});
     // Keep the "someone prayed for you" address up to date (only if notifications are already allowed).
     registerForPush().catch(() => {});
+    loadTonightCircles().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -65,6 +67,11 @@ function Root() {
         <Stack.Screen name="request/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="share-verse" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="circle/[id]" />
+        <Stack.Screen name="circle/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );

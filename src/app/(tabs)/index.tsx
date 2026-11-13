@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
@@ -23,7 +24,9 @@ export default function Home() {
   const { profile, requests } = useStore();
   const { isPremium } = usePurchases();
   const [situation, setSituation] = useState('');
-  const verse = verseOfDay();
+  const advent = adventTonight();
+  const startsIn = adventStartsIn();
+  const verse = advent ? { text: advent.text, ref: advent.ref } : verseOfDay();
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
 
@@ -69,7 +72,29 @@ export default function Home() {
         </Pressable>
       </View>
 
+      {startsIn !== null ? (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/circles' as never)} style={styles.soon}>
+          <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  24 NIGHTS TO CHRISTMAS</Txt>
+          <Txt variant="small" color={Colors.inkSoft}>
+            Starts {startsIn === 1 ? 'tomorrow night' : `in ${startsIn} nights`}, on 1 December: each bedtime prayer follows the Christmas story, from the first promise to the manger.
+          </Txt>
+        </Pressable>
+      ) : null}
+
       <Card dark>
+        {advent ? (
+          <View style={{ gap: 8 }} accessible accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}`}>
+            <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
+              ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
+            </Txt>
+            <View style={styles.marks}>
+              {Array.from({ length: 24 }, (_, i) => (
+                <View key={i} style={[styles.mark, i < advent.night - 1 && styles.markDone, i === advent.night - 1 && styles.markNow]} />
+              ))}
+            </View>
+            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Tonight: {advent.theme}</Txt>
+          </View>
+        ) : null}
         <Txt variant="caption" color={Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
         <Text style={styles.tonight}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
@@ -99,11 +124,11 @@ export default function Home() {
 
       <Card>
         <View style={styles.rowBetween}>
-          <Txt variant="caption" color={Colors.brown}>Today&apos;s verse</Txt>
-          <Button title="Share" kind="secondary" small onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref } })} style={{ minHeight: 36 }} />
+          <Txt variant="caption" color={Colors.brown}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
+          <Button title="Share" kind="secondary" small onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })} style={{ minHeight: 36 }} />
         </View>
         <Txt variant="verse">“{verse.text}”</Txt>
-        <Txt variant="small" color={Colors.brown}>{verse.ref}</Txt>
+        <Txt variant="small" color={Colors.brown}>{verse.ref}{advent ? ' (KJV)' : ''}</Txt>
       </Card>
 
       <View style={{ gap: 10 }}>
@@ -152,6 +177,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  soon: { backgroundColor: Colors.selectedBg, borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: Colors.night },
+  marks: { flexDirection: 'row', gap: 3 },
+  mark: { flex: 1, height: 6, borderRadius: 3, backgroundColor: Colors.nightBorder },
+  markDone: { backgroundColor: Colors.moonSoft },
+  markNow: { backgroundColor: '#E9C46A' },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   situation: {

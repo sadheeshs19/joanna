@@ -15,7 +15,7 @@ import { useStore } from '@/lib/store';
 export default function Account() {
   const { returning, from } = useLocalSearchParams<{ returning?: string; from?: string }>();
   const isReturning = returning === '1';
-  const fromSettings = from === 'settings';
+  const fromSettings = from === 'settings' || from === 'circles'; // opened as a sheet from inside the app
   const { profile } = useStore();
   const { configured, session, synced, restoredProfile, appleAvailable, googleAvailable, signInWithApple, signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);

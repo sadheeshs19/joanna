@@ -2,7 +2,7 @@
 // Served by the backend, so it works on the free Render address or a custom domain.
 
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? '';
-const UPDATED = '10 November 2026';
+const UPDATED = '13 November 2026';
 
 export function layout(title: string, description: string, body: string) {
   return `<!doctype html>
@@ -120,6 +120,9 @@ export function renderPrivacy() {
 <h2>Prayer invite links</h2>
 <p>When you choose to share a request, the request title, optional details and your first name are saved so the link page can show them. If you mark it as an unspoken request, only your first name is shared. People who open your link can tap “I prayed” and may add their first name. You can close a link or mark it answered from the app.</p>
 
+<h2>Prayer circles</h2>
+<p>If you join or start a prayer circle, we save that you are a member, the name you show in the circle, and anything you post there (comments, an update, the circle’s name and description and its pinned verse). Other members of a private circle can see your name and posts. Ready-made circles only show how many people prayed, never who. To keep circles safe, what you write is checked by an automated filter, which uses Anthropic’s Claude, before it appears; reports and blocks are saved so we can review them. When you pray with a circle, we count it against your random device identifier, without your name. Leaving a circle or deleting a comment removes it; deleting your account removes your memberships, posts and circles you started.</p>
+
 <h2>A random device identifier</h2>
 <p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
 
@@ -204,10 +207,49 @@ export function renderDeleteAccount() {
 
 <h2>What is deleted, and what is kept</h2>
 <ul>
-  <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal.</li>
+  <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal, your prayer circle memberships and posts, and circles you started.</li>
   <li>Prayer links you shared and recent prayer audio are not tied to your account. To have them deleted, ${contactLine()} and we will delete them within 30 days.</li>
   <li>Purchase records are kept by Apple, Google and RevenueCat as required for billing and tax. Deleting your account does not cancel a subscription; cancel it in the App Store or Google Play.</li>
 </ul>
+</article>`,
+  );
+}
+
+export function renderCommunity() {
+  return layout(
+    'Community guidelines · Joanna',
+    'How we keep Joanna prayer circles kind and safe.',
+    `<article class="doc">
+<h1>Prayer circle guidelines</h1>
+<p class="muted">Last updated ${UPDATED}</p>
+<p>Prayer circles are places to pray together and encourage one another. To keep them that way, everyone who posts agrees to these guidelines.</p>
+<h2>What is welcome</h2>
+<ul>
+  <li>Prayers, Bible verses, thanks and words of encouragement.</li>
+  <li>News about the people you are praying for, shared with their permission.</li>
+  <li>Christians of every tradition, in any language.</li>
+</ul>
+<h2>What is not allowed</h2>
+<ul>
+  <li>Insults, harassment, bullying, hate or mocking anyone’s faith.</li>
+  <li>Sexual content, violence or threats.</li>
+  <li>Links, adverts, selling, fundraising or spam.</li>
+  <li>Phone numbers, addresses or other private details, yours or anyone else’s.</li>
+  <li>Pretending to be someone else.</li>
+</ul>
+<h2>How we keep circles safe</h2>
+<ul>
+  <li>You need to sign in to start or join a private circle and to post.</li>
+  <li>Every comment, update and circle name is checked by an automated filter before anyone sees it.</li>
+  <li>Anyone can report a comment or circle from the ⋯ menu. A comment reported by several people is hidden straight away.</li>
+  <li>Anyone can block another person, and they will no longer see that person’s comments.</li>
+  <li>We review reports within 24 hours, remove content that breaks these guidelines, and stop people who break them from posting.</li>
+  <li>The person who started a circle can remove comments in it.</li>
+</ul>
+<h2>If someone is in danger</h2>
+<p>Circles are not watched live. If you or someone else is in danger, contact your local emergency number or a crisis line now. In the US, call or text 988. Elsewhere, find a helpline at <a href="https://findahelpline.com">findahelpline.com</a>.</p>
+<h2>Contact</h2>
+<p>To report something urgent, ${contactLine()}.</p>
 </article>`,
   );
 }

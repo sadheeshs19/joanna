@@ -7,7 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
-import { generatePrayer, nightKey } from '@/lib/api';
+import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
+import { markPrayed } from '@/lib/circles';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
@@ -70,6 +71,8 @@ export default function Player() {
   useEffect(() => {
     if (kind !== 'night' || !status.playing || counted.current) return;
     counted.current = true;
+    const circleIds = tonightCircleIds();
+    if (circleIds.length) markPrayed(circleIds).catch(() => {});
     updateProfile({
       prayedNights: withTonight(profile.prayedNights),
       ...(!isPremium && !profile.freeNightUsed ? { freeNightUsed: nightKey() } : {}),

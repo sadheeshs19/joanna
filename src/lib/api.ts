@@ -32,6 +32,13 @@ async function call<T>(path: string, body?: unknown, method = body ? 'POST' : 'G
   return (await res.json()) as T;
 }
 
+// Prayer circles to remember in tonight's prayer (set from lib/circles, kept here to avoid a loop of imports).
+let circlesTonight: { id: string; title: string; verse?: string }[] = [];
+export function setTonightCircles(list: { id: string; title: string; verse?: string }[]) {
+  circlesTonight = list.slice(0, 5);
+}
+export const tonightCircleIds = () => circlesTonight.map((c) => c.id);
+
 /** What the prayer writer needs to know, with ids turned into names. */
 function prayerContext(profile: Profile, requests: PrayerRequest[]) {
   return {
@@ -49,6 +56,7 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
         forWhom: r.forWhom.map((id) => whoName(profile, id)).filter(Boolean),
         date: r.date,
       })),
+    ...(circlesTonight.length ? { circles: circlesTonight.map((c) => ({ title: c.title, verse: c.verse })) } : {}),
   };
 }
 
