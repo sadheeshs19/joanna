@@ -15,6 +15,7 @@ import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
 import { restoreIconAfterSeason } from '@/lib/christmas';
 import { loadTonightCircles } from '@/lib/circles';
+import { loadPreviewDay } from '@/lib/preview';
 import { PurchaseProvider } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -50,8 +51,10 @@ function Root() {
     // Keep the "someone prayed for you" address up to date (only if notifications are already allowed).
     registerForPush().catch(() => {});
     loadTonightCircles().catch(() => {});
-    // After 6 January, put the usual app icon back.
-    restoreIconAfterSeason().catch(() => {});
+    // After 6 January, put the usual app icon back (after any preview date is loaded).
+    loadPreviewDay()
+      .then(() => restoreIconAfterSeason())
+      .catch(() => {});
   }, []);
 
   useEffect(() => {

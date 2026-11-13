@@ -64,8 +64,17 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
  * The "night" a moment belongs to, as YYYY-MM-DD in local time.
  * Before 4 am still counts as the night before, so a 1 am prayer is last night's.
  */
-export function nightKey(d = new Date()) {
-  const t = new Date(d.getTime() - 4 * 3600_000);
+// A date to preview (for testing seasonal looks like Christmas), set from Settings. Only the
+// app's idea of "tonight" changes; the phone's clock and the prayer streak are untouched.
+let previewDay: string | null = null;
+export const getPreviewDay = () => previewDay;
+export function setPreviewDay(day: string | null) {
+  previewDay = day;
+}
+
+export function nightKey(d?: Date) {
+  if (!d && previewDay) return previewDay;
+  const t = new Date((d ?? new Date()).getTime() - 4 * 3600_000);
   const m = `${t.getMonth() + 1}`.padStart(2, '0');
   const day = `${t.getDate()}`.padStart(2, '0');
   return `${t.getFullYear()}-${m}-${day}`;

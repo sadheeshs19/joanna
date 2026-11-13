@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
@@ -7,7 +7,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, Xmas } from '@/lib/christmas';
-import { nightKey, prepareAhead } from '@/lib/api';
+import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
@@ -28,6 +28,9 @@ export default function Home() {
   const [situation, setSituation] = useState('');
   const advent = adventTonight();
   const startsIn = adventStartsIn();
+  // Re-read the date each time Home is shown (the night changes, or a preview date was set).
+  const [, setShown] = useState(0);
+  useFocusEffect(useCallback(() => setShown((n) => n + 1), []));
   const festive = isChristmasLook();
   const [suggestIcon, setSuggestIcon] = useState(false);
   useEffect(() => {
@@ -65,7 +68,8 @@ export default function Home() {
     setSituation('');
   };
 
-  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const preview = getPreviewDay();
+  const today = (preview ? new Date(`${preview}T21:00:00`) : new Date()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <Screen>

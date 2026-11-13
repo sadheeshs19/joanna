@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import Constants from 'expo-constants';
+import { useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
+import { getPreviewDay } from '@/lib/api';
+import { PREVIEW_DAYS, savePreviewDay } from '@/lib/preview';
 import { christmasIconOn, iconSwitchSupported, isChristmasSeason, setChristmasIcon } from '@/lib/christmas';
 import { useAuth } from '@/lib/auth';
 import { INTENTIONS, LANGUAGES, TRADITIONS } from '@/lib/options';
@@ -19,6 +22,17 @@ export default function Settings() {
   const { isPremium, restore } = usePurchases();
   const auth = useAuth();
   const [xmasIcon, setXmasIcon] = useState(christmasIconOn);
+  // Tap the version seven times to show the date preview (for testing seasonal looks).
+  const taps = useRef(0);
+  const [showPreview, setShowPreview] = useState(!!getPreviewDay());
+  const [preview, setPreview] = useState(getPreviewDay());
+  const choosePreview = async (day: string | null) => {
+    await savePreviewDay(day);
+    setPreview(day);
+    Alert.alert(day ? 'Preview date set' : 'Preview off', day ? 'Go back to Home to see it. Prayers you start now are made for that night.' : 'Joanna is back to today.', [
+      { text: 'OK', onPress: () => router.replace('/') },
+    ]);
+  };
   const toggleIcon = async () => {
     try {
       setXmasIcon(await setChristmasIcon(!xmasIcon));
@@ -191,6 +205,19 @@ export default function Settings() {
         <Button title="Help and support" kind="secondary" small onPress={() => Linking.openURL(`${SITE_URL}/support`)} />
       </Card>
 
+      {showPreview ? (
+        <Card>
+          <Txt variant="label">Preview a date (testing)</Txt>
+          <Txt variant="small" color={Colors.brown}>{preview ? `Previewing ${preview}.` : 'See Joanna as it will look on another night.'}</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {PREVIEW_DAYS.map((p) => (
+              <Chip key={p.day} label={p.label} selected={preview === p.day} onPress={() => choosePreview(p.day)} />
+            ))}
+            <Chip label="Off (today)" selected={!preview} onPress={() => choosePreview(null)} />
+          </View>
+        </Card>
+      ) : null}
+
       <Button
         title="Erase my data on this phone"
         kind="secondary"
@@ -210,6 +237,16 @@ export default function Settings() {
           ])
         }
       />
+
+      <Pressable
+        accessibilityRole="text"
+        onPress={() => {
+          taps.current += 1;
+          if (taps.current >= 7) setShowPreview(true);
+        }}
+        style={{ alignItems: 'center', paddingVertical: 12 }}>
+        <Txt variant="caption" color={Colors.brown}>Joanna {Constants.expoConfig?.version ?? ''}</Txt>
+      </Pressable>
     </Screen>
   );
 }
