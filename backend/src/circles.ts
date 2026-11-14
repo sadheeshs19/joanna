@@ -184,8 +184,19 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       }
 
       const advent = c.slug === '24-nights' ? adventNight(day) : null;
+      // The newest open requests (up to 5) are prayed for by first name, or as "someone" if anonymous.
+      const { data: reqRows } = await db
+        .from('circle_requests')
+        .select('id, author_name, anonymous, body')
+        .eq('circle_id', c.id)
+        .eq('hidden', false)
+        .eq('answered', false)
+        .gte('created_at', new Date(Date.now() - 7 * 86400_000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(5);
+      const requests = (reqRows ?? []).map((r) => ({ name: r.anonymous ? null : ((r.author_name as string).split(' ')[0] ?? null), body: r.body as string }));
       const version = createHash('sha256')
-        .update(JSON.stringify([c.title, c.description, c.verse_ref, c.update_text, advent?.night ?? null]))
+        .update(JSON.stringify([c.title, c.description, c.verse_ref, c.update_text, advent?.night ?? null, (reqRows ?? []).map((r) => r.id)]))
         .digest('hex')
         .slice(0, 16);
 
@@ -210,6 +221,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
               verse: c.verse_ref && c.verse_text ? { ref: c.verse_ref as string, text: c.verse_text as string } : null,
               update: (c.update_text as string | null) ?? null,
               kind: c.kind as 'official' | 'private',
+              requests,
             },
             advent,
           );
@@ -487,8 +499,177 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     return { amen: !had };
   });
 
+  // ---- Prayer requests ------------------------------------------------------------------
+  // Someone asks the circle to pray for something; others tap "I prayed". The person who asked
+  // hears about it at a few milestones, so it is encouraging without being noisy.
+  const REQUEST_DAYS = 30; // open requests stay up this long
+  const ANSWERED_DAYS = 14; // answered ones stay up this long after being answered
+  const OPEN_REQUESTS_PER_PERSON = 3;
+  const MILESTONES = new Set([1, 3, 5, 10, 25, 50, 100, 250, 500, 1000]);
+
+  async function canSeeCircle(req: FastifyRequest, circleId: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(circleId)) return null;
+    const { data: c } = await db.from('circles').select('id, kind, owner_id, hidden').eq('id', circleId).maybeSingle();
+    if (!c || c.hidden) return null;
+    const user = await userOf(req);
+    if (c.kind === 'private') {
+      if (!user) return null;
+      const { data: m } = await db.from('circle_members').select('user_id').eq('circle_id', c.id).eq('user_id', user.id).maybeSingle();
+      if (!m) return null;
+    }
+    return { circle: c, user };
+  }
+
+  /** Open (and recently answered) requests in a circle, newest first. */
+  async function listRequests(circleId: string, viewer: { userId?: string; device?: string | null }) {
+    const since = new Date(Date.now() - REQUEST_DAYS * 86400_000).toISOString();
+    const { data: rows } = await db
+      .from('circle_requests')
+      .select('id, user_id, author_name, anonymous, body, answered, answer_note, answered_at, created_at')
+      .eq('circle_id', circleId)
+      .eq('hidden', false)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(60);
+    let list = (rows ?? []).filter(
+      (r) => !r.answered || !r.answered_at || Date.now() - new Date(r.answered_at as string).getTime() < ANSWERED_DAYS * 86400_000,
+    );
+    if (viewer.userId) {
+      const { data: blocks } = await db.from('user_blocks').select('blocked_id').eq('user_id', viewer.userId);
+      const blocked = new Set((blocks ?? []).map((b) => b.blocked_id as string));
+      list = list.filter((r) => !blocked.has(r.user_id as string));
+    }
+    const ids = list.map((r) => r.id as string);
+    const [{ data: counts }, { data: mine }] = await Promise.all([
+      ids.length ? db.rpc('request_prayer_counts', { p_ids: ids }) : Promise.resolve({ data: [] }),
+      ids.length && viewer.device
+        ? db.from('request_prayers').select('request_id').eq('device_id', viewer.device).in('request_id', ids)
+        : Promise.resolve({ data: [] }),
+    ]);
+    const prayed = new Map(((counts ?? []) as { request_id: string; prayed: number }[]).map((x) => [x.request_id, Number(x.prayed)]));
+    const prayedByMe = new Set(((mine ?? []) as { request_id: string }[]).map((x) => x.request_id));
+    return list.map((r) => ({
+      id: r.id as string,
+      authorId: r.user_id as string,
+      authorName: r.anonymous ? 'Someone' : (r.author_name as string),
+      anonymous: Boolean(r.anonymous),
+      body: r.body as string,
+      answered: Boolean(r.answered),
+      answerNote: (r.answer_note as string | null) ?? null,
+      createdAt: r.created_at as string,
+      prayed: prayed.get(r.id as string) ?? 0,
+      prayedByMe: prayedByMe.has(r.id as string),
+      mine: viewer.userId === r.user_id,
+    }));
+  }
+
+  app.get<{ Params: { id: string } }>('/api/circles/:id/requests', async (req, reply) => {
+    const seen = await canSeeCircle(req, req.params.id);
+    if (!seen) return reply.code(404).send({ error: 'Circle not found' });
+    return listRequests(seen.circle.id as string, { userId: seen.user?.id, device: deviceOf(req) });
+  });
+
+  app.post<{ Params: { id: string }; Body: { body?: string; name?: string; anonymous?: boolean } }>(
+    '/api/circles/:id/requests',
+    { config: { rateLimit: { max: 10, timeWindow: '1 hour' } } },
+    async (req, reply) => {
+      const user = await needUser(req, reply);
+      if (!user) return;
+      const seen = await canSeeCircle(req, req.params.id);
+      if (!seen) return reply.code(403).send({ error: 'Join the circle to ask for prayer.' });
+      const body = cleanText(req.body?.body, 500);
+      if (body.length < 5) return reply.code(400).send({ error: 'Tell the circle what to pray for.' });
+      const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
+      const { count } = await db
+        .from('circle_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('circle_id', req.params.id)
+        .eq('user_id', user.id)
+        .eq('answered', false)
+        .gte('created_at', weekAgo);
+      if ((count ?? 0) >= OPEN_REQUESTS_PER_PERSON)
+        return reply.code(429).send({ error: `You can have ${OPEN_REQUESTS_PER_PERSON} open requests in a circle each week. Mark one as answered or delete one to add another.` });
+      const verdict = await moderate(body);
+      if (verdict === 'crisis') return reply.code(422).send({ error: 'It sounds like things are very hard right now. Your request was not posted.', safety: crisisResponse(country(req)) });
+      if (verdict === 'block') return reply.code(422).send({ error: 'Please keep requests kind and prayerful, without links, phone numbers or other personal details.' });
+      const { data, error } = await db
+        .from('circle_requests')
+        .insert({
+          circle_id: req.params.id,
+          user_id: user.id,
+          device_id: deviceOf(req),
+          author_name: cleanText(req.body?.name, 40) || 'Friend',
+          anonymous: req.body?.anonymous === true,
+          body,
+        })
+        .select('id')
+        .single();
+      if (error) throw error;
+      return { id: data.id };
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/requests/:id/pray',
+    { config: { rateLimit: { max: 120, timeWindow: '1 hour' } } },
+    async (req, reply) => {
+      const device = deviceOf(req);
+      if (!device) return reply.code(400).send({ error: 'Missing device id' });
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return reply.code(404).send({ error: 'Request not found' });
+      const { data: r } = await db.from('circle_requests').select('id, circle_id, device_id, hidden').eq('id', req.params.id).maybeSingle();
+      if (!r || r.hidden) return reply.code(404).send({ error: 'Request not found' });
+      if (!(await canSeeCircle(req, r.circle_id as string))) return reply.code(403).send({ error: 'Join the circle to pray with it.' });
+      const { error } = await db.from('request_prayers').insert({ request_id: r.id, device_id: device });
+      const fresh = !error; // already prayed: the insert hits the primary key
+      // Praying for someone counts as praying with the circle tonight.
+      await db.from('circle_prayers').upsert({ circle_id: r.circle_id, device_id: device, day: dayOf(guessNight()) }, { onConflict: 'circle_id,device_id,day', ignoreDuplicates: true });
+      const { count } = await db.from('request_prayers').select('device_id', { count: 'exact', head: true }).eq('request_id', r.id);
+      const n = count ?? 0;
+      if (fresh && MILESTONES.has(n) && r.device_id && r.device_id !== device) {
+        // Tell the person who asked, at a few milestones.
+        const { data: toks } = await db.from('push_tokens').select('token').eq('device_id', r.device_id);
+        const tokens = (toks ?? []).map((t) => t.token as string);
+        if (tokens.length) {
+          const msg =
+            n === 1
+              ? { title: 'Someone prayed for you 🙏', body: 'Someone in your prayer circle just prayed for your request.' }
+              : { title: `${n} people have prayed for you 🙏`, body: 'Your prayer circle is holding your request before God.' };
+          sendPush(tokens, msg, { open: `/circle/${r.circle_id}` })
+            .then((dead) => (dead.length ? db.from('push_tokens').delete().in('token', dead) : null))
+            .catch((err) => req.log.error({ err }, 'Could not send the prayed notification'));
+        }
+      }
+      return { prayed: n, prayedByMe: true };
+    },
+  );
+
+  app.post<{ Params: { id: string }; Body: { note?: string } }>('/api/requests/:id/answered', async (req, reply) => {
+    const user = await needUser(req, reply);
+    if (!user) return;
+    const { data: r } = await db.from('circle_requests').select('id, user_id').eq('id', req.params.id).maybeSingle();
+    if (!r || r.user_id !== user.id) return reply.code(403).send({ error: 'Only the person who asked can mark it answered.' });
+    const note = cleanText(req.body?.note, 300);
+    if (note) {
+      const verdict = await moderate(note);
+      if (verdict !== 'ok') return reply.code(422).send({ error: 'Please keep it kind, without links or personal details.' });
+    }
+    await db.from('circle_requests').update({ answered: true, answer_note: note || null, answered_at: new Date().toISOString() }).eq('id', r.id);
+    return { ok: true };
+  });
+
+  app.delete<{ Params: { id: string } }>('/api/requests/:id', async (req, reply) => {
+    const user = await needUser(req, reply);
+    if (!user) return;
+    const { data: r } = await db.from('circle_requests').select('id, user_id, circle_id').eq('id', req.params.id).maybeSingle();
+    if (!r) return { ok: true };
+    const { data: c } = await db.from('circles').select('owner_id').eq('id', r.circle_id).maybeSingle();
+    if (r.user_id !== user.id && c?.owner_id !== user.id) return reply.code(403).send({ error: 'You can only delete your own requests.' });
+    await db.from('circle_requests').delete().eq('id', r.id);
+    return { ok: true };
+  });
+
   // ---- Reports and blocks --------------------------------------------------------------
-  app.post<{ Body: { circleId?: string; commentId?: string; reason?: string } }>(
+  app.post<{ Body: { circleId?: string; commentId?: string; requestId?: string; reason?: string } }>(
     '/api/report',
     { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } },
     async (req, reply) => {
@@ -496,8 +677,14 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       const device = deviceOf(req);
       const circleId = typeof req.body?.circleId === 'string' ? req.body.circleId : null;
       const commentId = typeof req.body?.commentId === 'string' ? req.body.commentId : null;
-      if (!circleId && !commentId) return reply.code(400).send({ error: 'Nothing to report' });
-      await db.from('circle_reports').insert({ circle_id: circleId, comment_id: commentId, reporter_id: user?.id ?? null, reporter_device: device, reason: cleanText(req.body?.reason, 200) });
+      const requestId = typeof req.body?.requestId === 'string' ? req.body.requestId : null;
+      if (!circleId && !commentId && !requestId) return reply.code(400).send({ error: 'Nothing to report' });
+      await db.from('circle_reports').insert({ circle_id: circleId, comment_id: commentId, request_id: requestId, reporter_id: user?.id ?? null, reporter_device: device, reason: cleanText(req.body?.reason, 200) });
+      if (requestId) {
+        const { data: reps } = await db.from('circle_reports').select('reporter_id, reporter_device').eq('request_id', requestId).eq('resolved', false);
+        const people = new Set((reps ?? []).map((r) => r.reporter_id ?? r.reporter_device));
+        if (people.size >= AUTO_HIDE_REPORTS) await db.from('circle_requests').update({ hidden: true }).eq('id', requestId);
+      }
       if (commentId) {
         // Hide a comment straight away once several different people report it.
         const { data: reps } = await db.from('circle_reports').select('reporter_id, reporter_device').eq('comment_id', commentId).eq('resolved', false);
@@ -572,9 +759,14 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   app.get<{ Querystring: { key?: string } }>('/admin/reports', async (req, reply) => {
     reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').header('x-robots-tag', 'noindex');
     if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
-    const { data: reps } = await db.from('circle_reports').select('id, circle_id, comment_id, reason, created_at').eq('resolved', false).order('created_at', { ascending: false }).limit(100);
+    const { data: reps } = await db.from('circle_reports').select('id, circle_id, comment_id, request_id, reason, created_at').eq('resolved', false).order('created_at', { ascending: false }).limit(100);
     const commentIds = [...new Set((reps ?? []).map((r) => r.comment_id).filter(Boolean))] as string[];
     const circleIds = [...new Set((reps ?? []).map((r) => r.circle_id).filter(Boolean))] as string[];
+    const requestIds = [...new Set((reps ?? []).map((r) => r.request_id).filter(Boolean))] as string[];
+    const { data: rqs } = requestIds.length
+      ? await db.from('circle_requests').select('id, user_id, author_name, anonymous, body, hidden').in('id', requestIds)
+      : { data: [] as Record<string, unknown>[] };
+    const rqBy = new Map((rqs ?? []).map((q) => [q.id as string, q]));
     const [{ data: cms }, { data: cs }] = await Promise.all([
       commentIds.length ? db.from('circle_comments').select('id, user_id, author_name, body, hidden').in('id', commentIds) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
       circleIds.length ? db.from('circles').select('id, title, description, owner_id, hidden').in('id', circleIds) : Promise.resolve({ data: [] as Record<string, unknown>[] }),
@@ -589,7 +781,19 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     const rows = (reps ?? [])
       .map((r) => {
         const cm = r.comment_id ? cmBy.get(r.comment_id as string) : null;
+        const rq = r.request_id ? rqBy.get(r.request_id as string) : null;
         const c = r.circle_id ? cBy.get(r.circle_id as string) : null;
+        if (r.request_id) {
+          const what = rq
+            ? `<b>Prayer request by ${escapeHtml(rq.author_name as string)}${rq.anonymous ? ' (posted anonymously)' : ''}</b>${rq.hidden ? ' (hidden)' : ''}: ${escapeHtml(rq.body as string)}`
+            : 'Already deleted';
+          const actions = [
+            rq ? form(rq.hidden ? 'unhide-request' : 'hide-request', { id: rq.id as string }, rq.hidden ? 'Show request' : 'Hide request') : '',
+            rq ? form('ban', { id: rq.user_id as string }, 'Ban author') : '',
+            form('resolve', { id: r.id as string }, 'Done'),
+          ].join(' ');
+          return `<div class="card" style="margin-bottom:12px"><p class="muted">${new Date(r.created_at as string).toUTCString()}${r.reason ? ` · ${escapeHtml(r.reason as string)}` : ''}</p><p>${what}</p><p>${actions}</p></div>`;
+        }
         const what = cm
           ? `<b>Comment by ${escapeHtml(cm.author_name as string)}</b>${cm.hidden ? ' (hidden)' : ''}: ${escapeHtml(cm.body as string)}`
           : c
@@ -649,7 +853,14 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       case 'ban':
         await db.from('banned_users').upsert({ user_id: id, reason: 'Reported content' }, { onConflict: 'user_id', ignoreDuplicates: true });
         await db.from('circle_comments').update({ hidden: true }).eq('user_id', id);
+        await db.from('circle_requests').update({ hidden: true }).eq('user_id', id);
         await db.from('circles').update({ hidden: true }).eq('owner_id', id);
+        break;
+      case 'hide-request':
+        await db.from('circle_requests').update({ hidden: true }).eq('id', id);
+        break;
+      case 'unhide-request':
+        await db.from('circle_requests').update({ hidden: false }).eq('id', id);
         break;
       case 'resolve':
         await db.from('circle_reports').update({ resolved: true }).eq('id', id);
