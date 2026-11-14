@@ -81,6 +81,8 @@ export const updateCircle = (id: string, patch: { verseRef?: string; update?: st
   call<{ ok: true }>(`/api/circles/${id}`, patch, 'PATCH');
 export const deleteCircle = (id: string) => call<{ ok: true }>(`/api/circles/${id}`, undefined, 'DELETE');
 export const leaveCircle = (id: string) => call<{ ok: true }>(`/api/circles/${id}/leave`, {});
+/** Tonight's spoken prayer for a circle (made the first time anyone plays it). */
+export const circlePrayer = (id: string) => call<{ audioUrl: string; script: string }>(`/api/circles/${id}/prayer?day=${day()}`);
 export const markPrayed = (ids: string[]) => call<{ ok: true }>('/api/circles/prayed', { ids, day: day() });
 
 // ---- Comments and safety -------------------------------------------------------------

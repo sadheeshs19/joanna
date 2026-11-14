@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, Sc
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CircleIcon, countLine, showCircleError, timeAgo } from '@/components/circle-bits';
+import { CirclePrayer } from '@/components/circle-prayer';
 import { Button, Card, Txt } from '@/components/ui';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 import { INVITE_BASE } from '@/lib/api';
@@ -290,6 +291,9 @@ export default function CircleScreen() {
           ) : c.isOwner ? (
             <Button title="Post an update" kind="secondary" small onPress={() => setUpdateDraft('')} />
           ) : null}
+
+          {/* Tonight's spoken prayer for the circle */}
+          <CirclePrayer circleId={c.id} title={c.title} onPrayed={load} />
 
           {/* Praying */}
           <View style={{ gap: 10 }}>
