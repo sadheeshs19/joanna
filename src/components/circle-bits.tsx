@@ -9,13 +9,13 @@ const GLYPHS: Record<string, string> = {
   star: '✦', heart: '♥', book: '❡', house: '⌂', briefcase: '◆', leaf: '❦', cloud: '☁', sparkles: '✧', airplane: '✈', globe: '◎', people: '❖',
 };
 
-export function CircleIcon({ icon, size = 44, dark }: { icon: string; size?: number; dark?: boolean }) {
+export function CircleIcon({ icon, size = 44, dark, color }: { icon: string; size?: number; dark?: boolean; color?: { icon: string; text: string } }) {
   return (
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[styles.icon, { width: size, height: size, borderRadius: size / 2, backgroundColor: dark ? Colors.nightRaised : Colors.selectedBg }]}>
-      <Txt style={{ fontSize: size * 0.45, lineHeight: size * 0.6, fontFamily: Fonts.serif }} color={dark ? Colors.moon : Colors.night}>
+      style={[styles.icon, { width: size, height: size, borderRadius: size / 2, backgroundColor: dark ? Colors.nightRaised : (color?.icon ?? Colors.selectedBg) }]}>
+      <Txt style={{ fontSize: size * 0.45, lineHeight: size * 0.6, fontFamily: Fonts.serif }} color={dark ? Colors.moon : (color?.text ?? Colors.night)}>
         {(GLYPHS[icon] ?? GLYPHS.people) + '︎'}
       </Txt>
     </View>

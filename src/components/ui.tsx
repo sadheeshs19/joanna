@@ -16,6 +16,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 import { Sheen } from '@/components/sheen';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 
@@ -47,15 +49,29 @@ export function Screen({
   dark = false,
   style,
   edges = ['top'],
+  sky,
 }: {
   children: ReactNode;
   scroll?: boolean;
   dark?: boolean;
   style?: StyleProp<ViewStyle>;
   edges?: ('top' | 'bottom')[];
+  /** A sky at the top of the page (three colours, fading into the page). Scrolls with the content. */
+  sky?: [string, string, string];
 }) {
   const bg = dark ? Colors.night : Colors.parchment;
   const inner = [styles.inner, style];
+  if (sky && scroll) {
+    return (
+      <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: sky[0] }}>
+        <ScrollView style={{ backgroundColor: sky[0] }} contentContainerStyle={[inner, { flexGrow: 1, backgroundColor: bg }]} keyboardShouldPersistTaps="handled">
+          {/* solid sky above the top (for pull-down), then sky → page over the first ~420 points */}
+          <LinearGradient pointerEvents="none" colors={[sky[0], sky[0], sky[1], sky[2]]} locations={[0, 0.59, 0.8, 1]} style={styles.sky} />
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg }}>
       {scroll ? (
@@ -136,18 +152,22 @@ export function Card({
   dark,
   glossy,
   sheenDelay = 0,
+  gradient,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   dark?: boolean;
   glossy?: boolean;
   sheenDelay?: number;
+  /** Two colours to fill the card with, top-left to bottom-right (needs `glossy`). */
+  gradient?: [string, string];
 }) {
   if (!glossy) return <View style={[dark ? styles.cardDark : styles.card, style]}>{children}</View>;
   // The shadow sits on an outer view, because the card itself clips the light to its corners.
   return (
     <View style={[styles.lift, { borderRadius: dark ? Radius.xl : Radius.lg, backgroundColor: dark ? Colors.night : Colors.paper }]}>
       <View style={[dark ? styles.cardDark : styles.card, style, { overflow: 'hidden' }]}>
+        {gradient ? <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} /> : null}
         <Sheen dark={dark} delay={sheenDelay} />
         {children}
       </View>
@@ -235,6 +255,7 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
   buttonText: { fontFamily: Fonts.sansBold, fontSize: 16 },
+  sky: { position: 'absolute', top: -600, left: 0, right: 0, height: 600 + 420 },
   lift: { shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   card: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: Radius.lg, padding: Space.lg, gap: Space.sm },
   cardDark: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.xl, gap: Space.md },

@@ -9,6 +9,7 @@ import { Sheen } from '@/components/sheen';
 import { Button, Card, Txt } from '@/components/ui';
 import { Colors, Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
+import { circleColor } from '@/lib/circle-colors';
 import { listCircles, prayingWith, rememberJoined, setPrayingWith, type CircleSummary } from '@/lib/circles';
 
 /**
@@ -190,10 +191,11 @@ function CircleRow({
   const fg = dark ? Colors.moon : Colors.ink;
   const soft = dark ? Colors.moonSoft : Colors.brown;
   const isPrivate = c.kind === 'private';
+  const tint = circleColor(c);
 
   return (
     <View style={[styles.lift, dark && { borderRadius: 22 }]}>
-    <View style={[styles.row, dark && styles.rowDark, open && styles.rowOpen]}>
+    <View style={[styles.row, !dark && { backgroundColor: tint.bg, borderColor: open ? tint.icon : Colors.border }, dark && styles.rowDark]}>
       {/* the light passes down the list one card after another */}
       <Sheen dark={dark} delay={index * 450} />
       <Pressable
@@ -202,12 +204,12 @@ function CircleRow({
         accessibilityLabel={`${c.title}${c.prayedTonight ? ', you prayed today' : ''}. ${now ? `${now} praying now. ` : ''}${line}`}
         onPress={onToggle}
         style={styles.rowHead}>
-        <CircleIcon icon={c.icon} dark={dark} />
+        <CircleIcon icon={c.icon} dark={dark} color={tint} />
         <View style={{ flex: 1, gap: 3 }}>
           {dark ? (
             <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>THIS SEASON</Txt>
           ) : null}
-          <Txt style={{ fontFamily: Fonts.sansBold }} color={fg} numberOfLines={1}>
+          <Txt style={{ fontFamily: Fonts.sansBold }} color={dark ? fg : tint.text} numberOfLines={1}>
             {c.title}
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>

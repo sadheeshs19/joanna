@@ -6,6 +6,7 @@ import { CircleIcon } from '@/components/circle-bits';
 import { Sheen } from '@/components/sheen';
 import { Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { circleColor } from '@/lib/circle-colors';
 import { listCircles, type CircleSummary } from '@/lib/circles';
 
 /**
@@ -59,10 +60,10 @@ export function PrayingTogether() {
               accessibilityRole="button"
               accessibilityLabel={`${c.title}${c.now ? `. ${c.now} praying now` : ''}`}
               onPress={() => open(c)}
-              style={({ pressed }) => [styles.tile, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
+              style={({ pressed }) => [styles.tile, !c.featured && { backgroundColor: circleColor(c).bg, borderColor: circleColor(c).icon }, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
               <Sheen dark={c.featured} delay={i * 350} />
-              <CircleIcon icon={c.icon} size={30} dark={c.featured} />
-              <Txt style={{ flex: 1, fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : Colors.ink} numberOfLines={2}>
+              <CircleIcon icon={c.icon} size={30} dark={c.featured} color={circleColor(c)} />
+              <Txt style={{ flex: 1, fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : circleColor(c).text} numberOfLines={2}>
                 {c.title}
               </Txt>
               {/* just a red dot while people are praying in this circle */}

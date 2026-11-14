@@ -1,10 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { PrayingTogether } from '@/components/praying-together';
+import { skyAt } from '@/lib/sky';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
@@ -88,16 +90,25 @@ export default function Home() {
     setSituation('');
   };
 
+  // The sky follows the time of day (the Christmas look takes over the tonight card in the season).
+  const sky = skyAt();
+  // White clock and battery over the night sky, only while Home is showing.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle(sky.name === 'night' ? 'light' : 'dark');
+      return () => setStatusBarStyle('dark');
+    }, [sky.name]),
+  );
   const preview = getPreviewDay();
   const today = (preview ? new Date(`${preview}T21:00:00`) : new Date()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <Screen>
+    <Screen sky={sky.top}>
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Txt variant="small" color={Colors.brown}>{today}</Txt>
+          <Txt variant="small" color={sky.textSoft}>{today}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Txt variant="title" style={{ flexShrink: 1 }}>{greeting()}, {profile.name}</Txt>
+            <Txt variant="title" color={sky.text} style={{ flexShrink: 1 }}>{greeting()}, {profile.name}</Txt>
             {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessible={false} /> : null}
           </View>
         </View>
@@ -143,8 +154,17 @@ export default function Home() {
         </View>
       ) : null}
 
-      <Card dark glossy style={festive ? styles.festive : undefined}>
+      <Card dark glossy gradient={festive ? undefined : sky.card} style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
+        {!festive && sky.stars ? (
+          <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {STARS.map(([x, y, size], i) => (
+              <Text key={i} style={{ position: 'absolute', right: `${x}%`, top: y, fontSize: size, color: '#FFFFFF', opacity: 0.7 }}>
+                ✦
+              </Text>
+            ))}
+          </View>
+        ) : null}
         {festive ? <Snowfall /> : null}
         {isChristmasDay() ? (
           <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>✦  MERRY CHRISTMAS</Txt>
@@ -167,7 +187,7 @@ export default function Home() {
           </Pressable>
         ) : null}
         <View style={styles.rowBetween}>
-          <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
+          <Txt variant="caption" color={festive ? Xmas.creamSoft : sky.cardSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
           {prayedTonight ? (
             <View style={styles.prayedBadge}>
               <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed tonight</Txt>
@@ -200,9 +220,9 @@ export default function Home() {
         </View>
       </Card>
 
-      <Card glossy sheenDelay={450}>
+      <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg }}>
         <View style={styles.rowBetween}>
-          <Txt variant="caption" color={Colors.brown}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
+          <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
           <Button title="Share" kind="secondary" small onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })} style={{ minHeight: 36 }} />
         </View>
         <Txt variant="verse">“{verse.text}”</Txt>
@@ -244,6 +264,14 @@ export default function Home() {
     </Screen>
   );
 }
+
+// A few small stars on the tonight card in the evening and at night: [% from right, top, size].
+const STARS = [
+  [6, 14, 9],
+  [16, 34, 6],
+  [24, 18, 5],
+  [10, 52, 5],
+] as const;
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
