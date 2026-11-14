@@ -10,11 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
 import { registerCircles, removeCircleAudio, seedOfficial } from './circles.js';
-import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
+import { languageOf, writePrayer, writeSleepReading, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
-import { premiumVoiceConfigured, speak } from './tts.js';
+import { premiumVoiceConfigured, speak, voiceChoice, type VoiceChoice } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
@@ -70,21 +70,48 @@ const PREMIUM_VOICE_DAILY_CAP = Number(process.env.PREMIUM_VOICE_DAILY_CAP ?? 20
 type PrayerResult = { kind: PrayerKind; script: string; audioUrl: string | null; cached?: boolean; safety?: ReturnType<typeof crisisResponse> };
 const inFlight = new Map<string, Promise<PrayerResult>>();
 
-app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: PrayerContext } }>(
+// The long sleep prayer ends with a scripture reading that is the same for everyone tonight in a
+// language and voice, so it is written and recorded once and saved.
+const sleepInFlight = new Map<string, Promise<{ script: string; audio: Buffer }>>();
+async function sleepReading(day: string, lang: string, provider: 'elevenlabs' | 'edge', choice: VoiceChoice, log: FastifyRequest['log']) {
+  const base = `shared/sleep/${day}-${lang}-${provider}-${choice}`;
+  const key = base;
+  const running = sleepInFlight.get(key);
+  if (running) return running;
+  const job = (async () => {
+    const [{ data: txt }, { data: mp3 }] = await Promise.all([db.storage.from(BUCKET).download(`${base}.txt`), db.storage.from(BUCKET).download(`${base}.mp3`)]);
+    if (txt && mp3) return { script: await txt.text(), audio: Buffer.from(await mp3.arrayBuffer()) };
+    const script = await writeSleepReading(lang, day);
+    const spoken = await speak(script, provider === 'elevenlabs', (err) => log.error({ err }, 'Premium voice failed for the sleep reading'), lang, choice);
+    // Only keep it when it matches the voice it was meant for, so the two parts sound the same.
+    if (spoken.voice === provider) {
+      await db.storage.from(BUCKET).upload(`${base}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
+      await db.storage.from(BUCKET).upload(`${base}.txt`, Buffer.from(script), { contentType: 'text/plain; charset=utf-8', upsert: true });
+    }
+    return { script, audio: spoken.audio, voice: spoken.voice };
+  })();
+  sleepInFlight.set(key, job);
+  job.finally(() => sleepInFlight.delete(key)).catch(() => {});
+  return job;
+}
+
+app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: string; context: PrayerContext } }>(
   '/api/prayers',
   { config: { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
   async (req, reply) => {
     const device = deviceOf(req);
     if (!device) return reply.code(400).send({ error: 'Missing device id' });
     const { kind, situation, context, day } = req.body ?? ({} as never);
-    if (!['night', 'morning', 'now'].includes(kind) || !context) return reply.code(400).send({ error: 'Bad request' });
+    if (!['night', 'morning', 'now', 'sleep', 'kids'].includes(kind) || !context) return reply.code(400).send({ error: 'Bad request' });
+    if (kind === 'kids' && !context.child?.name?.trim()) return reply.code(400).send({ error: 'Choose a child to pray for' });
+    const choice = voiceChoice(req.body?.voice);
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
     const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
     // 1–24 December: tonight's prayer follows "24 Nights to Christmas". Older app versions don't send the day.
     const advent = kind === 'night' ? adventNight(typeof day === 'string' ? day.slice(0, 10) : guessNight()) : null;
     const hash = createHash('sha256')
-      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null]))
+      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null, choice === 'joanna' ? null : choice]))
       .digest('hex')
       .slice(0, 32);
 
@@ -128,13 +155,26 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
       const { script, crisis } = await writePrayer(kind, context, situation, advent);
 
       let audioUrl: string | null = null;
+      let fullScript = script;
       try {
         let premium = premiumVoiceConfigured;
         if (premium) {
           const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
           premium = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
         }
-        const spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), languageOf(context));
+        const lang = languageOf(context);
+        let spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), lang, choice);
+        if (kind === 'sleep') {
+          // The personal opening, then tonight's shared scripture reading, as one recording in one voice.
+          const night = typeof day === 'string' ? day.slice(0, 10) : guessNight();
+          let reading = await sleepReading(night, lang, spoken.voice, choice, req.log);
+          if ('voice' in reading && reading.voice !== spoken.voice) {
+            spoken = await speak(script, false, undefined, lang, choice);
+            reading = await sleepReading(night, lang, 'edge', choice, req.log);
+          }
+          spoken = { ...spoken, audio: Buffer.concat([spoken.audio, reading.audio]) };
+          fullScript = `${script}\n\n${reading.script}`;
+        }
         const path = `${device}/${kind}-${Date.now()}.mp3`;
         const { error } = await db.storage.from(BUCKET).upload(path, spoken.audio, { contentType: 'audio/mpeg', upsert: false });
         if (error) throw error;
@@ -144,7 +184,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
           kind,
           audio_path: path,
           // "Pray now" is private: its words are never saved.
-          script: kind === 'now' ? null : script,
+          script: kind === 'now' ? null : fullScript,
           context_hash: hash,
           crisis: Boolean(preCrisis || crisis),
           voice: spoken.voice,
@@ -153,7 +193,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; context: 
         req.log.error({ err }, 'Audio failed; returning text only');
       }
 
-      return { kind, script, audioUrl, ...(preCrisis || crisis ? { safety: crisisResponse(country) } : {}) };
+      return { kind, script: fullScript, audioUrl, ...(preCrisis || crisis ? { safety: crisisResponse(country) } : {}) };
     })();
     inFlight.set(key, job);
     job.finally(() => inFlight.delete(key)).catch(() => {});
