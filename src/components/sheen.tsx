@@ -32,8 +32,9 @@ export function Sheen({ dark, delay = 0, sweep = true }: { dark?: boolean; delay
     return () => loop.stop();
   }, [t, sweep, still, w, delay]);
 
-  const gloss = dark ? 'rgba(255,255,255,0.13)' : 'rgba(255,255,255,0.75)';
-  const band = dark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.55)';
+  const gloss = dark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.9)';
+  const shade = dark ? 'rgba(0,0,0,0.12)' : 'rgba(150,110,60,0.10)';
+  const band = dark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.95)';
   const translateX = t.interpolate({ inputRange: [0, 1], outputRange: [-w * 0.8, w * 1.2] });
 
   return (
@@ -44,7 +45,7 @@ export function Sheen({ dark, delay = 0, sweep = true }: { dark?: boolean; delay
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
       {/* light falling on the top of the card */}
-      <LinearGradient colors={[gloss, 'rgba(255,255,255,0)']} start={{ x: 0.2, y: 0 }} end={{ x: 0.5, y: 0.6 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[gloss, 'rgba(255,255,255,0)', shade]} locations={[0, 0.5, 1]} start={{ x: 0.3, y: 0 }} end={{ x: 0.6, y: 1 }} style={StyleSheet.absoluteFill} />
       {/* a bright top edge, like the rim of glass */}
       <View style={[styles.edge, { backgroundColor: dark ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.9)' }]} />
       {/* a band of light that passes over now and then */}
