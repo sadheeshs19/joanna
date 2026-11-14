@@ -149,3 +149,13 @@ test('voice choice falls back to the default voice', async () => {
   assert.equal(voiceChoice('nobody'), 'joanna');
   assert.equal(voiceChoice(undefined), 'joanna');
 });
+
+test('shared prayers use no names and pray as we', async () => {
+  const { sharedContext } = await import('../src/prayer.ts');
+  const shared = sharedContext({ tradition: 'catholic', language: 'es' });
+  assert.equal(shared.name, '');
+  assert.equal(shared.language, 'es');
+  const { system, user } = buildPrompt('morning', shared);
+  assert.match(system, /Never use a name/);
+  assert.doesNotMatch(user, /Sadheesh|Amma/);
+});
