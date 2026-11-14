@@ -117,3 +117,15 @@ create table if not exists broadcasts (
   sent_at timestamptz not null default now()
 );
 alter table broadcasts enable row level security;
+
+-- Tonight's spoken prayer for each circle, shared by everyone in it.
+create table if not exists circle_prayer_audio (
+  circle_id uuid not null references circles (id) on delete cascade,
+  day date not null,
+  version text not null,
+  audio_path text not null,
+  script text not null,
+  created_at timestamptz not null default now(),
+  primary key (circle_id, day, version)
+);
+alter table circle_prayer_audio enable row level security;

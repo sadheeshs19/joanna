@@ -2,14 +2,16 @@
 // share by link, with a pinned verse, updates from the host, and comments.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import { guessNight } from './advent.js';
+import { adventNight, guessNight } from './advent.js';
 import { bookList, chapter, lookup, search, suggest } from './bible.js';
 import { escapeHtml, PLAY_URL } from './invite-page.js';
 import { ANNOUNCEMENTS, sendPush } from './notify.js';
 import { moderate } from './moderation.js';
+import { writeCirclePrayer } from './prayer.js';
 import { crisisResponse } from './safety.js';
+import { speak } from './tts.js';
 import { layout } from './site.js';
 
 type Official = { slug: string; title: string; description: string; icon: string; verse: string; sort: number; from?: string; to?: string };
@@ -67,6 +69,14 @@ export async function seedOfficial(db: SupabaseClient) {
   });
   const { error } = await db.from('circles').upsert(rows, { onConflict: 'slug' });
   if (error) throw error;
+}
+
+/** Remove the saved circle prayers (audio files) of circles that are being deleted. */
+export async function removeCircleAudio(db: SupabaseClient, circleIds: string[]) {
+  for (const id of circleIds) {
+    const { data: files } = await db.storage.from('prayers').list(`circles/${id}`, { limit: 1000 });
+    if (files?.length) await db.storage.from('prayers').remove(files.map((f) => `circles/${id}/${f.name}`));
+  }
 }
 
 export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
@@ -149,6 +159,78 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       mine: mine.map((c) => ({ ...summary(c, n.get(c.id as string)), isOwner: c.owner_id === user?.id })),
     };
   });
+
+  // ---- Tonight's circle prayer --------------------------------------------------------
+  // One spoken prayer per circle per night, made the first time someone plays it and shared by
+  // everyone in the circle. A new one is made if the host changes the verse or posts an update,
+  // at most a few times a night.
+  const CIRCLE_PRAYERS_PER_NIGHT = 4;
+  const circlePrayerJobs = new Map<string, Promise<{ audioUrl: string; script: string }>>();
+
+  app.get<{ Params: { id: string }; Querystring: { day?: string } }>(
+    '/api/circles/:id/prayer',
+    { config: { rateLimit: { max: 30, timeWindow: '1 hour' } } },
+    async (req, reply) => {
+      const day = dayOf(req.query.day);
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) return reply.code(404).send({ error: 'Circle not found' });
+      const { data: c } = await db.from('circles').select(COLS).eq('id', req.params.id).maybeSingle();
+      if (!c || c.hidden) return reply.code(404).send({ error: 'Circle not found' });
+      if (c.kind === 'private') {
+        const user = await userOf(req);
+        const { data: m } = user
+          ? await db.from('circle_members').select('user_id').eq('circle_id', c.id).eq('user_id', user.id).maybeSingle()
+          : { data: null };
+        if (!m) return reply.code(403).send({ error: 'This circle is private. Ask for an invite link.' });
+      }
+
+      const advent = c.slug === '24-nights' ? adventNight(day) : null;
+      const version = createHash('sha256')
+        .update(JSON.stringify([c.title, c.description, c.verse_ref, c.update_text, advent?.night ?? null]))
+        .digest('hex')
+        .slice(0, 16);
+
+      // Already made tonight for this version of the circle: everyone hears the same one.
+      const { data: made } = await db
+        .from('circle_prayer_audio')
+        .select('version, audio_path, script')
+        .eq('circle_id', c.id)
+        .eq('day', day)
+        .order('created_at', { ascending: false });
+      const hit = (made ?? []).find((m) => m.version === version) ?? ((made ?? []).length >= CIRCLE_PRAYERS_PER_NIGHT ? made![0] : null);
+      if (hit) return { audioUrl: db.storage.from('prayers').getPublicUrl(hit.audio_path as string).data.publicUrl, script: hit.script as string };
+
+      const key = `${c.id}:${day}:${version}`;
+      let job = circlePrayerJobs.get(key);
+      if (!job) {
+        job = (async () => {
+          const script = await writeCirclePrayer(
+            {
+              title: c.title as string,
+              description: c.description as string,
+              verse: c.verse_ref && c.verse_text ? { ref: c.verse_ref as string, text: c.verse_text as string } : null,
+              update: (c.update_text as string | null) ?? null,
+              kind: c.kind as 'official' | 'private',
+            },
+            advent,
+          );
+          const spoken = await speak(script, false);
+          const path = `circles/${c.id}/${day}-${version}.mp3`;
+          const { error } = await db.storage.from('prayers').upload(path, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
+          if (error) throw error;
+          await db.from('circle_prayer_audio').upsert({ circle_id: c.id, day, version, audio_path: path, script });
+          return { audioUrl: db.storage.from('prayers').getPublicUrl(path).data.publicUrl, script };
+        })();
+        circlePrayerJobs.set(key, job);
+        job.finally(() => circlePrayerJobs.delete(key)).catch(() => {});
+      }
+      try {
+        return await job;
+      } catch (err) {
+        req.log.error({ err }, 'Circle prayer failed');
+        return reply.code(503).send({ error: 'Tonight\'s circle prayer could not be made just now. Please try again in a minute.' });
+      }
+    },
+  );
 
   // ---- One circle --------------------------------------------------------------------
   app.get<{ Params: { id: string }; Querystring: { day?: string } }>('/api/circles/:id', async (req, reply) => {
@@ -330,6 +412,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   app.delete<{ Params: { id: string } }>('/api/circles/:id', async (req, reply) => {
     const own = await ownCircle(req, reply);
     if (!own) return;
+    await removeCircleAudio(db, [own.circle.id]).catch(() => {});
     await db.from('circles').delete().eq('id', own.circle.id);
     return { ok: true };
   });

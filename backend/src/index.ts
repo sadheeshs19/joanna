@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
-import { registerCircles, seedOfficial } from './circles.js';
+import { registerCircles, removeCircleAudio, seedOfficial } from './circles.js';
 import { languageOf, writePrayer, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
@@ -171,6 +171,9 @@ app.delete('/api/account', { config: { rateLimit: { max: 10, timeWindow: '1 hour
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return reply.code(401).send({ error: 'Not signed in' });
   await db.from('user_data').delete().eq('user_id', data.user.id);
+  // Circles this person started are deleted with the account; remove their saved prayers too.
+  const { data: owned } = await db.from('circles').select('id').eq('owner_id', data.user.id);
+  await removeCircleAudio(db, (owned ?? []).map((c) => c.id as string)).catch(() => {});
   const { error: delErr } = await db.auth.admin.deleteUser(data.user.id);
   if (delErr) throw delErr;
   return { ok: true };
