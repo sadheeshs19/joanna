@@ -10,6 +10,7 @@ import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
+import { dayKey, freeSeasonTonight } from '@/lib/access';
 import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
@@ -71,17 +72,22 @@ export default function Player() {
     }
   }, [status.isLoaded, showHelpFirst, voice]);
 
-  // Once a bedtime prayer starts: count tonight toward the streak, and note the free prayer as used.
+  // Once a prayer starts: a bedtime prayer counts toward the streak and, outside the free
+  // season, uses up the one free first prayer; a "Pray now" uses up the free one of the day.
   const counted = useRef(false);
   useEffect(() => {
-    if (kind !== 'night' || !status.playing || counted.current) return;
+    if (!status.playing || counted.current) return;
     counted.current = true;
-    const circleIds = tonightCircleIds();
-    if (circleIds.length) markPrayed(circleIds).catch(() => {});
-    updateProfile({
-      prayedNights: withTonight(profile.prayedNights),
-      ...(!isPremium && !profile.freeNightUsed ? { freeNightUsed: nightKey() } : {}),
-    });
+    if (kind === 'night') {
+      const circleIds = tonightCircleIds();
+      if (circleIds.length) markPrayed(circleIds).catch(() => {});
+      updateProfile({
+        prayedNights: withTonight(profile.prayedNights),
+        ...(!isPremium && !profile.freeNightUsed && !freeSeasonTonight() ? { freeNightUsed: nightKey() } : {}),
+      });
+    } else if (kind === 'now' && !isPremium) {
+      updateProfile({ freeNowUsed: dayKey() });
+    }
   }, [kind, status.playing, isPremium, profile.prayedNights, profile.freeNightUsed, updateProfile]);
 
   // Background soundscape: load when the choice changes…
@@ -138,6 +144,20 @@ export default function Player() {
     if (isFirst) router.replace('/onboarding/paywall');
     else router.back();
   };
+
+  // After a free prayer ends (an Advent night, the free first prayer, or the day's free "Pray now"),
+  // a quiet invitation to Premium appears below the player. Never during the prayer.
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    if (status.didJustFinish) setFinished(true);
+  }, [status.didJustFinish]);
+  const invite = finished && !isPremium && !isFirst && kind !== 'morning';
+  const inviteText =
+    kind === 'now'
+      ? 'That was today\u2019s free prayer. With Joanna Premium you can pray for any moment, as often as you need.'
+      : adventTonight() || isChristmasDay()
+        ? 'Tonight\u2019s prayer was free for everyone this Christmas. Would you like Joanna to pray for your family by name every night of the year?'
+        : 'Would you like a prayer like this every night, written for your family by name?';
 
   // When the first (free) prayer ends, move on to the plans.
   useEffect(() => {
@@ -249,6 +269,15 @@ export default function Player() {
       {isFirst && prayer ? (
         <Button title="Continue" kind="ghostLight" small onPress={close} style={{ marginBottom: 10 }} />
       ) : null}
+      {invite ? (
+        <View style={[styles.invite, festive && { backgroundColor: Xmas.pineRaised }]}>
+          <Txt variant="small" color={Colors.moon}>{inviteText}</Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Try 7 days free" kind="light" small onPress={() => router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } })} />
+            <Button title="Not tonight" kind="ghostLight" small onPress={() => setFinished(false)} />
+          </View>
+        </View>
+      ) : null}
       <View style={styles.options}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
           <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
@@ -277,6 +306,7 @@ const styles = StyleSheet.create({
   skip: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   playButton: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', gap: 10, paddingBottom: 16 },
+  invite: { backgroundColor: Colors.nightRaised, borderRadius: 16, padding: 16, gap: 12, marginBottom: 12 },
   // The wreath image is 340 wide; its opening sits around the inner circle and its bow hangs below.
   orbWreath: { backgroundColor: 'transparent', borderWidth: 0, marginTop: 16, marginBottom: 44, overflow: 'visible' },
   wreath: { position: 'absolute', width: 340, height: 340, left: -60, top: -49 },

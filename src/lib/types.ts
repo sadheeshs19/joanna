@@ -19,6 +19,8 @@ export type Profile = {
   freeNightUsed?: string;
   /** Nights (YYYY-MM-DD) a bedtime prayer was played, newest last, for the streak. */
   prayedNights?: string[];
+  /** The day (YYYY-MM-DD) the one free "Pray now" of the day was used. */
+  freeNowUsed?: string;
 };
 
 export type Visibility = 'private' | 'family' | 'public';

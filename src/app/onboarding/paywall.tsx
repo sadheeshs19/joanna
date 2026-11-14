@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, SITE_URL } from '@/lib/api';
+import { freeSeasonTonight } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -144,9 +145,14 @@ export default function Paywall() {
 
         <View style={{ gap: 8 }}>
           <Text style={styles.heading}>{profile.freeNightUsed ? 'A new prayer like this, every night' : 'Hear the full prayer every night'}</Text>
-          {['A new personal prayer each night', 'Pray now, for any moment you type', 'Morning blessings and verse cards', 'Your journal woven into every prayer'].map((b) => (
+          {['A personal bedtime prayer every night, with your family by name', 'Pray now, as often as you need, for any moment you type', 'A morning blessing to start the day', 'Your journal and prayer circles woven into every prayer'].map((b) => (
             <Txt key={b} color={Colors.moonMuted}>•  {b}</Txt>
           ))}
+          <Txt variant="small" color={Colors.moonSoft} style={{ marginTop: 6 }}>
+            {freeSeasonTonight()
+              ? 'The 24 Nights to Christmas prayers stay free for everyone, with or without a plan. So do prayer circles, verse cards, your journal and one short prayer a day.'
+              : 'Always free: joining prayer circles, verse cards, your journal, reminders and one short prayer a day.'}
+          </Txt>
         </View>
 
         <View style={{ gap: 10 }}>

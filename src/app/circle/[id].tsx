@@ -27,6 +27,7 @@ import {
   type CircleComment,
   type CircleDetail,
 } from '@/lib/circles';
+import { nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 
@@ -102,7 +103,8 @@ export default function CircleScreen() {
 
   const prayNow = () => {
     const situation = `Praying together with the "${c.title}" prayer circle: ${c.description}${c.verse ? ` (${c.verse.ref})` : ''}`;
-    if (isPremium || __DEV__) router.push({ pathname: '/player', params: { kind: 'now', situation } });
+    // Premium, or the one free "Pray now" of the day.
+    if (nowAccess(profile, isPremium) !== 'locked') router.push({ pathname: '/player', params: { kind: 'now', situation } });
     else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
   };
 

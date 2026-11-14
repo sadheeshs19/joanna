@@ -11,6 +11,7 @@ import { PREVIEW_DAYS, savePreviewDay } from '@/lib/preview';
 import { christmasIconOn, iconSwitchSupported, isChristmasSeason, setChristmasIcon } from '@/lib/christmas';
 import { useAuth } from '@/lib/auth';
 import { INTENTIONS, LANGUAGES, TRADITIONS } from '@/lib/options';
+import { freeSeasonTonight } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -182,7 +183,7 @@ export default function Settings() {
       ) : null}
 
       <Card>
-        <Txt style={{ fontFamily: Fonts.sansBold }}>{isPremium ? 'Joanna Premium is active' : 'Free plan'}</Txt>
+        <Txt style={{ fontFamily: Fonts.sansBold }}>{isPremium ? 'Joanna Premium is active' : freeSeasonTonight() ? 'Free plan · 24 Nights to Christmas included' : 'Free plan'}</Txt>
         {isPremium ? (
           <Button title="Manage subscription" kind="secondary" small onPress={() =>
               Linking.openURL(

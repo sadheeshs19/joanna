@@ -9,6 +9,7 @@ import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
 import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
+import { nightAccess, nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
@@ -58,8 +59,10 @@ export default function Home() {
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
 
-  // One bedtime prayer is free: the first night. It can be replayed that same night.
-  const freeTonight = !profile.freeNightUsed || profile.freeNightUsed === nightKey();
+  // Tonight's bedtime prayer: premium, free in the season (1 to 25 December), the one free first prayer, or locked.
+  const access = nightAccess(profile, isPremium);
+  const freeTonight = access !== 'locked';
+  const freeNow = nowAccess(profile, isPremium) !== 'locked';
   const nights = streak(profile.prayedNights);
   // Whether tonight's bedtime prayer has been played (by the real date, not a preview date).
   const prayedTonight = (profile.prayedNights ?? []).includes(nightKey(new Date()));
@@ -81,10 +84,13 @@ export default function Home() {
     else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
   };
 
+  // One "Pray now" a day is free; the player notes it as used once it starts.
   const prayNow = (text: string) => {
     const t = text.trim();
     if (!t) return;
-    premiumOr(() => router.push({ pathname: '/player', params: { kind: 'now', situation: t } }));
+    const go = () => router.push({ pathname: '/player', params: { kind: 'now', situation: t } });
+    if (freeNow) go();
+    else premiumOr(go);
     setSituation('');
   };
 
@@ -180,7 +186,9 @@ export default function Home() {
         {nights >= 2 ? (
           <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>🕯  {nights} nights of prayer in a row</Txt>
         ) : null}
-        {!isPremium && freeTonight && !profile.freeNightUsed ? (
+        {access === 'season' ? (
+          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>✦  Free for everyone until Christmas</Txt>
+        ) : access === 'first' && !profile.freeNightUsed ? (
           <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Your first prayer is free</Txt>
         ) : null}
         <Txt variant="small" color={Colors.moonSoft}>
@@ -214,7 +222,7 @@ export default function Home() {
       <View style={{ gap: 10 }}>
         <View style={styles.rowBetween}>
           <Txt variant="subheading">Pray now</Txt>
-          <Txt variant="caption" color={Colors.brown}>2 to 3 min · plays once</Txt>
+          <Txt variant="caption" color={Colors.brown}>{isPremium ? '2 to 3 min · plays once' : freeNow ? '2 to 3 min · 1 free today' : '2 to 3 min · Premium'}</Txt>
         </View>
         <Card glossy sheenDelay={900}>
           <Txt variant="label">What&apos;s happening right now?</Txt>
