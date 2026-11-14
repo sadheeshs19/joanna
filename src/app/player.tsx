@@ -11,7 +11,7 @@ import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
 import { dayKey, freeSeasonTonight } from '@/lib/access';
-import { getSaved, savePrayer } from '@/lib/history';
+import { getSaved, localAudio, savePrayer, tonightsSaved, type SavedPrayer } from '@/lib/history';
 import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
@@ -59,13 +59,17 @@ export default function Player() {
   useEffect(() => {
     let cancelled = false;
     const child = params.child ? { name: params.child, relation: params.childRelation ?? 'child' } : undefined;
+    // A saved prayer, or tonight's prayer already on the phone, plays from the phone: nothing is made again.
+    const fromPhone = (x: SavedPrayer): GeneratedPrayer => ({ kind: x.kind, script: x.script, audioUrl: localAudio(x) ?? x.audioUrl });
     const load: Promise<GeneratedPrayer> = savedId
       ? getSaved(savedId).then((x) => {
           if (!x) throw new Error('not found');
           setTitle(x.title);
-          return { kind: x.kind, script: x.script, audioUrl: x.audioUrl };
+          return fromPhone(x);
         })
-      : generatePrayer(kind, profile, requests, params.situation, child);
+      : (kind === 'night' || kind === 'morning' || kind === 'sleep') && !isFirst
+        ? tonightsSaved(kind, nightKey()).then((x) => (x ? fromPhone(x) : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst })))
+        : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst });
     load
       .then((p) => {
         if (cancelled) return;
@@ -100,7 +104,7 @@ export default function Player() {
     if (!status.playing || counted.current) return;
     counted.current = true;
     // Keep it in the history so it can be heard again ("Pray now" stays private).
-    if (prayer && kind !== 'now' && !savedId) {
+    if (prayer && kind !== 'now' && !savedId && !prayer.audioUrl?.startsWith('file:')) {
       const heading =
         kind === 'kids' && params.child
           ? `Bedtime prayer for ${params.child}`
@@ -191,7 +195,7 @@ export default function Player() {
     kind === 'now'
       ? 'That was today\u2019s free prayer. With Joanna Premium you can pray for any moment, as often as you need.'
       : adventTonight() || isChristmasDay()
-        ? 'Tonight\u2019s prayer was free for everyone this Christmas. Would you like Joanna to pray for your family by name every night of the year?'
+        ? 'Tonight\u2019s prayer was shared by everyone praying with Joanna. Would you like Joanna to pray for your own family, by name, every night?'
         : 'Would you like a prayer like this every night, written for your family by name?';
 
   // When the first (free) prayer ends, move on to the plans.

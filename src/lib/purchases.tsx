@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
+import { setPremiumForPrayers } from './api';
+
 // RevenueCat: create an entitlement called "premium" and an offering with
 // yearly ($49.99) and monthly ($9.99) packages, each with a 7-day free trial.
 const ENTITLEMENT = 'premium';
@@ -64,6 +66,11 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
       return false;
     }
   }, [configured]);
+
+  // Tell the prayer requests whether to use the premium voice.
+  useEffect(() => {
+    setPremiumForPrayers(isPremium);
+  }, [isPremium]);
 
   const value = useMemo(
     () => ({ configured, isPremium, packages, purchase, restore }),

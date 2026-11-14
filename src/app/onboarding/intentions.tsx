@@ -37,7 +37,7 @@ export default function Intentions() {
       </View>
       <Button title="Create my prayer" onPress={() => {
           // Start writing the first prayer now, so it is ready by the time they reach it.
-          prepareAhead('night', profile, requests);
+          prepareAhead('night', profile, requests, { first: true });
           // Already signed in ("I already have an account" with nothing saved yet): no need to ask again.
           if (session) router.push({ pathname: '/player', params: { kind: 'night', first: '1' } });
           else router.push('/onboarding/account');

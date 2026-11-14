@@ -133,7 +133,7 @@ function Welcome({ fade }: { fade: Animated.Value }) {
         <Txt variant="caption" color={Xmas.gold} style={styles.kicker}>A CHRISTMAS PRAYER JOURNEY</Txt>
         <Txt variant="title" color={Xmas.cream} style={{ textAlign: 'center' }}>24 Nights to Christmas</Txt>
         <Txt color={Xmas.creamSoft} style={{ textAlign: 'center' }}>
-          From 1 to 24 December, your bedtime prayer walks through the Christmas story, one night at a time, from the first promise of light to the shepherds on Christmas Eve. Each night has its own theme and verse, and is still written just for you and the people you pray for.
+          From 1 to 24 December, your bedtime prayer walks through the Christmas story, one night at a time, from the first promise of light to the shepherds on Christmas Eve. Each night has its own theme and verse, and everyone using Joanna prays it together. With Premium, each night is also written for you and the people you love, by name.
         </Txt>
         <View style={styles.freeBadge}>
           <Txt variant="caption" color={Xmas.pineDeep} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>FREE FOR EVERYONE, ALL 24 NIGHTS</Txt>

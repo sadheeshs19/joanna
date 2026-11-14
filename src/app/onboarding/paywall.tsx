@@ -55,7 +55,7 @@ export default function Paywall() {
 
   useEffect(() => {
     let cancelled = false;
-    generatePrayer('night', profile, requests)
+    generatePrayer('night', profile, requests, undefined, undefined, { first: true })
       .then((p) => {
         if (cancelled) return;
         setScript(p.script);
