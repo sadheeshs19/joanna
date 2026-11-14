@@ -121,7 +121,7 @@ export function renderPrivacy() {
 <p>When you choose to share a request, the request title, optional details and your first name are saved so the link page can show them. If you mark it as an unspoken request, only your first name is shared. People who open your link can tap “I prayed” and may add their first name. You can close a link or mark it answered from the app.</p>
 
 <h2>Prayer circles</h2>
-<p>If you join or start a prayer circle, we save that you are a member, the name you show in the circle, and anything you post there (comments, an update, the circle’s name and description and its pinned verse). Other members of a private circle can see your name and posts. Ready-made circles only show how many people prayed, never who. To keep circles safe, what you write is checked by an automated filter, which uses Anthropic’s Claude, before it appears; reports and blocks are saved so we can review them. When you pray with a circle, we count it against your random device identifier, without your name. Leaving a circle or deleting a comment removes it; deleting your account removes your memberships, posts and circles you started.</p>
+<p>If you join or start a prayer circle, we save that you are a member, the name you show in the circle, and anything you post there (prayer requests, comments, an update, the circle’s name and description and its pinned verse). Other members of a private circle can see your name and posts. Prayer requests in ready-made circles can be seen by everyone using Joanna, with your first name or, if you choose, without a name. When you tap “I prayed”, we count it against your random device identifier, never your name, and we notify the person who asked how many people have prayed. Each night, a short spoken prayer for each circle is written by Anthropic’s Claude from the circle’s name, description, verse, update and newest requests, and saved so everyone in the circle hears the same prayer. To keep circles safe, what you write is checked by an automated filter, which uses Anthropic’s Claude, before it appears; reports and blocks are saved so we can review them. When you pray with a circle, we count it against your random device identifier, without your name. Leaving a circle or deleting a comment removes it; deleting your account removes your memberships, posts and circles you started.</p>
 
 <h2>A random device identifier</h2>
 <p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
@@ -207,7 +207,7 @@ export function renderDeleteAccount() {
 
 <h2>What is deleted, and what is kept</h2>
 <ul>
-  <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal, your prayer circle memberships and posts, and circles you started.</li>
+  <li>Deleted right away: your account (email and sign-in ID), name, family names, intentions and prayer journal, your prayer circle memberships, posts and prayer requests, and circles you started.</li>
   <li>Prayer links you shared and recent prayer audio are not tied to your account. To have them deleted, ${contactLine()} and we will delete them within 30 days.</li>
   <li>Purchase records are kept by Apple, Google and RevenueCat as required for billing and tax. Deleting your account does not cancel a subscription; cancel it in the App Store or Google Play.</li>
 </ul>

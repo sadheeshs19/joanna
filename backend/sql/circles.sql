@@ -129,3 +129,39 @@ create table if not exists circle_prayer_audio (
   primary key (circle_id, day, version)
 );
 alter table circle_prayer_audio enable row level security;
+
+-- Prayer requests in circles: someone asks, others pray.
+create table if not exists circle_requests (
+  id uuid primary key default gen_random_uuid(),
+  circle_id uuid not null references circles (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  device_id text,
+  author_name text not null,
+  anonymous boolean not null default false,
+  body text not null,
+  answered boolean not null default false,
+  answer_note text,
+  answered_at timestamptz,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists circle_requests_circle on circle_requests (circle_id, created_at desc);
+create index if not exists circle_requests_user on circle_requests (user_id);
+
+create table if not exists request_prayers (
+  request_id uuid not null references circle_requests (id) on delete cascade,
+  device_id text not null,
+  created_at timestamptz not null default now(),
+  primary key (request_id, device_id)
+);
+alter table circle_requests enable row level security;
+alter table request_prayers enable row level security;
+
+alter table circle_reports add column if not exists request_id uuid references circle_requests (id) on delete cascade;
+
+create or replace function request_prayer_counts(p_ids uuid[])
+returns table (request_id uuid, prayed bigint)
+language sql stable as $$
+  select rp.request_id, count(*) from request_prayers rp where rp.request_id = any (p_ids) group by rp.request_id
+$$;
+revoke execute on function request_prayer_counts(uuid[]) from public, anon, authenticated;

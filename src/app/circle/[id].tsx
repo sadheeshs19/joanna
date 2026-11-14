@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CircleIcon, countLine, showCircleError, timeAgo } from '@/components/circle-bits';
 import { CirclePrayer } from '@/components/circle-prayer';
+import { CircleRequests } from '@/components/circle-requests';
 import { Button, Card, Txt } from '@/components/ui';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 import { INVITE_BASE } from '@/lib/api';
@@ -312,6 +313,9 @@ export default function CircleScreen() {
             <Button title="Pray for this now" kind="secondary" onPress={prayNow} />
             {c.isOwner && inviteUrl ? <Button title="Invite people" kind="secondary" onPress={invite} /> : null}
           </View>
+
+          {/* Prayer requests: people ask, others pray */}
+          <CircleRequests circleId={c.id} isOwner={c.isOwner} isPrivate={isPrivate} />
 
           {/* Comments, in private circles */}
           {isPrivate ? (

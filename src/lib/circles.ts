@@ -85,11 +85,32 @@ export const leaveCircle = (id: string) => call<{ ok: true }>(`/api/circles/${id
 export const circlePrayer = (id: string) => call<{ audioUrl: string; script: string }>(`/api/circles/${id}/prayer?day=${day()}`);
 export const markPrayed = (ids: string[]) => call<{ ok: true }>('/api/circles/prayed', { ids, day: day() });
 
+// ---- Prayer requests ------------------------------------------------------------------
+export type PrayerRequest = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  anonymous: boolean;
+  body: string;
+  answered: boolean;
+  answerNote: string | null;
+  createdAt: string;
+  prayed: number;
+  prayedByMe: boolean;
+  mine: boolean;
+};
+export const listRequests = (circleId: string) => call<PrayerRequest[]>(`/api/circles/${circleId}/requests`);
+export const askForPrayer = (circleId: string, body: string, name: string, anonymous: boolean) =>
+  call<{ id: string }>(`/api/circles/${circleId}/requests`, { body, name, anonymous });
+export const prayForRequest = (id: string) => call<{ prayed: number; prayedByMe: boolean }>(`/api/requests/${id}/pray`, {});
+export const markAnswered = (id: string, note: string) => call<{ ok: true }>(`/api/requests/${id}/answered`, { note });
+export const deleteRequest = (id: string) => call<{ ok: true }>(`/api/requests/${id}`, undefined, 'DELETE');
+
 // ---- Comments and safety -------------------------------------------------------------
 export const postComment = (id: string, body: string, name: string) => call<{ id: string; createdAt: string }>(`/api/circles/${id}/comments`, { body, name });
 export const deleteComment = (id: string) => call<{ ok: true }>(`/api/comments/${id}`, undefined, 'DELETE');
 export const toggleAmen = (id: string) => call<{ amen: boolean }>(`/api/comments/${id}/amen`, {});
-export const report = (what: { circleId?: string; commentId?: string }, reason: string) => call<{ ok: true }>('/api/report', { ...what, reason });
+export const report = (what: { circleId?: string; commentId?: string; requestId?: string }, reason: string) => call<{ ok: true }>('/api/report', { ...what, reason });
 export const blockUser = (userId: string) => call<{ ok: true }>('/api/block', { userId, block: true });
 
 // ---- Bible (for the verse picker) ----------------------------------------------------

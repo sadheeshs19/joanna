@@ -75,6 +75,7 @@ function Root() {
         <Stack.Screen name="circle/[id]" />
         <Stack.Screen name="circle/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="circle/ask" options={{ presentation: 'modal' }} />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
         <Stack.Screen name="christmas" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
