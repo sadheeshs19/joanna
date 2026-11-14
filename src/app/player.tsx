@@ -10,6 +10,8 @@ import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
 import { markPrayed } from '@/lib/circles';
+import { dayKey, freeSeasonTonight } from '@/lib/access';
+import { getSaved, localAudio, savePrayer, tonightsSaved, type SavedPrayer } from '@/lib/history';
 import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
@@ -18,11 +20,21 @@ import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
 import type { GeneratedPrayer, PrayerKind } from '@/lib/types';
 
-const TITLES: Record<PrayerKind, string> = { night: "Tonight's prayer", morning: 'Morning blessing', now: 'A prayer for now' };
+const TITLES: Record<PrayerKind, string> = {
+  night: "Tonight's prayer",
+  morning: 'Morning blessing',
+  now: 'A prayer for now',
+  sleep: 'Sleep prayer',
+  kids: "Kids' bedtime prayer",
+};
 
 export default function Player() {
-  const params = useLocalSearchParams<{ kind?: PrayerKind; situation?: string; first?: string }>();
-  const kind: PrayerKind = params.kind === 'morning' || params.kind === 'now' ? params.kind : 'night';
+  const params = useLocalSearchParams<{ kind?: PrayerKind; situation?: string; first?: string; child?: string; childRelation?: string; saved?: string }>();
+  const kind: PrayerKind = (['morning', 'now', 'sleep', 'kids'] as string[]).includes(params.kind ?? '') ? (params.kind as PrayerKind) : 'night';
+  // A bedtime-style prayer: counts toward the streak and starts with a soundscape.
+  const bedtime = kind === 'night' || kind === 'sleep' || kind === 'kids';
+  // Replaying a saved prayer from the history.
+  const savedId = params.saved;
   // The first prayer, played free at the end of onboarding; the plans come after it.
   const isFirst = params.first === '1';
   const { profile, requests, updateProfile } = useStore();
@@ -33,8 +45,10 @@ export default function Player() {
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showHelpFirst, setShowHelpFirst] = useState(false);
-  const [soundIndex, setSoundIndex] = useState(kind === 'night' ? 1 : 0);
-  const [timerIndex, setTimerIndex] = useState(kind === 'night' ? 2 : 0);
+  const [soundIndex, setSoundIndex] = useState(bedtime ? 1 : 0);
+  // The long sleep prayer keeps the soundscape going for an hour; a bedtime prayer for 30 minutes.
+  const [timerIndex, setTimerIndex] = useState(kind === 'sleep' ? 3 : kind === 'night' ? 2 : 0);
+  const [title, setTitle] = useState<string | null>(null);
   const stopAt = useRef<number | null>(null);
 
   const voice = useAudioPlayer(null, { updateInterval: 500 });
@@ -44,14 +58,26 @@ export default function Player() {
   // Write and voice the prayer.
   useEffect(() => {
     let cancelled = false;
-    generatePrayer(kind, profile, requests, params.situation)
+    const child = params.child ? { name: params.child, relation: params.childRelation ?? 'child' } : undefined;
+    // A saved prayer, or tonight's prayer already on the phone, plays from the phone: nothing is made again.
+    const fromPhone = (x: SavedPrayer): GeneratedPrayer => ({ kind: x.kind, script: x.script, audioUrl: localAudio(x) ?? x.audioUrl });
+    const load: Promise<GeneratedPrayer> = savedId
+      ? getSaved(savedId).then((x) => {
+          if (!x) throw new Error('not found');
+          setTitle(x.title);
+          return fromPhone(x);
+        })
+      : (kind === 'night' || kind === 'morning' || kind === 'sleep') && !isFirst
+        ? tonightsSaved(kind, nightKey()).then((x) => (x ? fromPhone(x) : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst })))
+        : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst });
+    load
       .then((p) => {
         if (cancelled) return;
         setPrayer(p);
         if (p.safety?.crisis) setShowHelpFirst(true);
         if (p.audioUrl) {
           voice.replace({ uri: p.audioUrl });
-          voice.setActiveForLockScreen(true, { title: TITLES[kind], artist: 'Joanna' }, { showSeekBackward: true, showSeekForward: true });
+          voice.setActiveForLockScreen(true, { title: TITLES[p.kind] ?? TITLES[kind], artist: 'Joanna' }, { showSeekBackward: true, showSeekForward: true });
         }
       })
       .catch(() => !cancelled && setError('We could not reach Joanna. Check your connection and try again.'));
@@ -71,17 +97,36 @@ export default function Player() {
     }
   }, [status.isLoaded, showHelpFirst, voice]);
 
-  // Once a bedtime prayer starts: count tonight toward the streak, and note the free prayer as used.
+  // Once a prayer starts: a bedtime prayer counts toward the streak and, outside the free
+  // season, uses up the one free first prayer; a "Pray now" uses up the free one of the day.
   const counted = useRef(false);
   useEffect(() => {
-    if (kind !== 'night' || !status.playing || counted.current) return;
+    if (!status.playing || counted.current) return;
     counted.current = true;
-    const circleIds = tonightCircleIds();
-    if (circleIds.length) markPrayed(circleIds).catch(() => {});
-    updateProfile({
-      prayedNights: withTonight(profile.prayedNights),
-      ...(!isPremium && !profile.freeNightUsed ? { freeNightUsed: nightKey() } : {}),
-    });
+    // Keep it in the history so it can be heard again ("Pray now" stays private).
+    if (prayer && kind !== 'now' && !savedId && !prayer.audioUrl?.startsWith('file:')) {
+      const heading =
+        kind === 'kids' && params.child
+          ? `Bedtime prayer for ${params.child}`
+          : kind === 'night' && adventTonight()
+            ? `24 Nights to Christmas · Night ${adventTonight()?.night}`
+            : TITLES[kind];
+      savePrayer({ kind, title: heading, script: prayer.script, audioUrl: prayer.audioUrl, night: nightKey() }).catch(() => {});
+    }
+    if (savedId) return;
+    if (bedtime && kind !== 'night') {
+      updateProfile({ prayedNights: withTonight(profile.prayedNights) });
+    } else if (kind === 'night') {
+      const circleIds = tonightCircleIds();
+      if (circleIds.length) markPrayed(circleIds).catch(() => {});
+      updateProfile({
+        prayedNights: withTonight(profile.prayedNights),
+        ...(!isPremium && !profile.freeNightUsed && !freeSeasonTonight() ? { freeNightUsed: nightKey() } : {}),
+      });
+    } else if (kind === 'now' && !isPremium) {
+      updateProfile({ freeNowUsed: dayKey() });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, status.playing, isPremium, profile.prayedNights, profile.freeNightUsed, updateProfile]);
 
   // Background soundscape: load when the choice changes…
@@ -139,6 +184,20 @@ export default function Player() {
     else router.back();
   };
 
+  // After a free prayer ends (an Advent night, the free first prayer, or the day's free "Pray now"),
+  // a quiet invitation to Premium appears below the player. Never during the prayer.
+  const [finished, setFinished] = useState(false);
+  useEffect(() => {
+    if (status.didJustFinish) setFinished(true);
+  }, [status.didJustFinish]);
+  const invite = finished && !isPremium && !isFirst && !savedId && (kind === 'night' || kind === 'now');
+  const inviteText =
+    kind === 'now'
+      ? 'That was today\u2019s free prayer. With Joanna Premium you can pray for any moment, as often as you need.'
+      : adventTonight() || isChristmasDay()
+        ? 'Tonight\u2019s prayer was shared by everyone praying with Joanna. Would you like Joanna to pray for your own family, by name, every night?'
+        : 'Would you like a prayer like this every night, written for your family by name?';
+
   // When the first (free) prayer ends, move on to the plans.
   useEffect(() => {
     if (isFirst && status.didJustFinish) {
@@ -184,7 +243,7 @@ export default function Player() {
         <Pressable accessibilityRole="button" accessibilityLabel="Close player" onPress={close} style={styles.iconButton}>
           <Text style={{ color: Colors.moonSoft, fontSize: 22 }}>⌄</Text>
         </Pressable>
-        <Txt variant="small" color={festive ? Xmas.goldSoft : Colors.moonSoft}>{isFirst ? 'Your first prayer' : adventTonight() ? `24 Nights to Christmas · Night ${adventTonight()?.night}` : isChristmasDay() ? 'Christmas night' : TITLES[kind]}</Txt>
+        <Txt variant="small" color={festive ? Xmas.goldSoft : Colors.moonSoft}>{title ?? (isFirst ? 'Your first prayer' : kind !== 'night' ? (kind === 'kids' && params.child ? `Bedtime prayer for ${params.child}` : TITLES[kind]) : adventTonight() ? `24 Nights to Christmas · Night ${adventTonight()?.night}` : isChristmasDay() ? 'Christmas night' : TITLES[kind])}</Txt>
         <View style={styles.iconButton} />
       </View>
 
@@ -205,7 +264,8 @@ export default function Player() {
         ) : !prayer ? (
           <View style={{ gap: 12, alignItems: 'center' }}>
             <ActivityIndicator color={Colors.moon} />
-            <Txt color={Colors.moonMuted}>Writing your prayer, {profile.name}…</Txt>
+            <Txt color={Colors.moonMuted}>{savedId ? 'Opening your prayer…' : kind === 'kids' && params.child ? `Writing a prayer for ${params.child}…` : `Writing your prayer, ${profile.name}…`}</Txt>
+            {kind === 'sleep' && !savedId ? <Txt variant="small" color={Colors.moonSoft} style={{ textAlign: 'center' }}>A long prayer takes a minute to prepare.</Txt> : null}
             {isFirst ? <Txt variant="small" color={Colors.moonSoft} style={{ textAlign: 'center' }}>Your first prayer is our gift. It takes a moment to write.</Txt> : null}
           </View>
         ) : (
@@ -249,6 +309,15 @@ export default function Player() {
       {isFirst && prayer ? (
         <Button title="Continue" kind="ghostLight" small onPress={close} style={{ marginBottom: 10 }} />
       ) : null}
+      {invite ? (
+        <View style={[styles.invite, festive && { backgroundColor: Xmas.pineRaised }]}>
+          <Txt variant="small" color={Colors.moon}>{inviteText}</Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Try 7 days free" kind="light" small onPress={() => router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } })} />
+            <Button title="Not tonight" kind="ghostLight" small onPress={() => setFinished(false)} />
+          </View>
+        </View>
+      ) : null}
       <View style={styles.options}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
           <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
@@ -277,6 +346,7 @@ const styles = StyleSheet.create({
   skip: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   playButton: { width: 72, height: 72, borderRadius: 36, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', gap: 10, paddingBottom: 16 },
+  invite: { backgroundColor: Colors.nightRaised, borderRadius: 16, padding: 16, gap: 12, marginBottom: 12 },
   // The wreath image is 340 wide; its opening sits around the inner circle and its bow hangs below.
   orbWreath: { backgroundColor: 'transparent', borderWidth: 0, marginTop: 16, marginBottom: 44, overflow: 'visible' },
   wreath: { position: 'absolute', width: 340, height: 340, left: -60, top: -49 },

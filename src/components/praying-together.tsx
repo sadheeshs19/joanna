@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { CircleIcon } from '@/components/circle-bits';
+import { CircleIcon, LivePulseDot } from '@/components/circle-bits';
 import { Sheen } from '@/components/sheen';
 import { Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -44,7 +44,7 @@ export function PrayingTogether() {
       <View style={styles.liveLine} accessible accessibilityLabel={`${now ? `${now} praying now. ` : ''}${today} prayers in circles today`}>
         {now ? (
           <>
-            <View style={styles.dot} />
+            <LivePulseDot />
             <Txt variant="small" color="#A3222B" style={{ fontFamily: Fonts.sansBold }}>{now} praying now</Txt>
             <Txt variant="small" color={Colors.brown}>·</Txt>
           </>
@@ -62,12 +62,12 @@ export function PrayingTogether() {
               onPress={() => open(c)}
               style={({ pressed }) => [styles.tile, !c.featured && { backgroundColor: circleColor(c).bg, borderColor: circleColor(c).icon }, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
               <Sheen dark={c.featured} delay={i * 350} />
-              <CircleIcon icon={c.icon} size={30} dark={c.featured} color={circleColor(c)} />
+              <CircleIcon icon={c.icon} size={30} dark={c.featured} live={(c.now ?? 0) > 0} color={circleColor(c)} />
               <Txt style={{ flex: 1, fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : circleColor(c).text} numberOfLines={2}>
                 {c.title}
               </Txt>
               {/* just a red dot while people are praying in this circle */}
-              {c.now ? <View style={styles.dot} /> : null}
+              {c.now ? <LivePulseDot /> : null}
             </Pressable>
           </View>
         ))}
@@ -79,7 +79,6 @@ export function PrayingTogether() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D93A3A' },
   lift: { borderRadius: 16, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   // Small for now: a compact chip with the icon and name, and a red dot when people are praying.
   tile: { width: 148, height: 52, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },

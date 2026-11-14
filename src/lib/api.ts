@@ -84,23 +84,47 @@ export function nightKey(d?: Date) {
 // already being prepared (or was prepared earlier today) is not requested twice.
 const prepared = new Map<string, Promise<GeneratedPrayer>>();
 
-export function generatePrayer(kind: PrayerKind, profile: Profile, requests: PrayerRequest[], situation?: string) {
-  const context = prayerContext(profile, requests);
+// Whether this install has Joanna Premium (set from lib/purchases). Only subscribers get the
+// premium voice and a personal prayer on the free Advent nights; everyone else gets the free
+// voice, and free Advent nights are one shared prayer recorded once for everyone.
+let premium = false;
+export function setPremiumForPrayers(on: boolean) {
+  premium = on;
+}
+
+/** 1 to 24 December, by the same night the prayers use. */
+function adventNight(day: string) {
+  const [, m, d] = day.split('-').map(Number);
+  return m === 12 && d >= 1 && d <= 24;
+}
+
+export function generatePrayer(
+  kind: PrayerKind,
+  profile: Profile,
+  requests: PrayerRequest[],
+  situation?: string,
+  child?: { name: string; relation: string },
+  opts: { first?: boolean } = {},
+) {
+  const context = { ...prayerContext(profile, requests), ...(kind === 'kids' && child ? { child } : {}) };
   const day = nightKey();
-  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context });
-  const key = JSON.stringify([kind, day, context]);
+  const voice = premium && profile.voice && profile.voice !== 'joanna' ? profile.voice : undefined;
+  // The first prayer is always personal; after that, free listeners share tonight's Advent prayer.
+  const shared = kind === 'night' && !premium && !opts.first && adventNight(day) ? true : undefined;
+  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context, voice, premium });
+  const key = JSON.stringify([kind, day, context, voice, premium, shared]);
   const existing = prepared.get(key);
   if (existing) return existing;
-  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context });
+  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice, premium, shared });
   prepared.set(key, job);
   job.catch(() => prepared.delete(key)); // let a failed one be tried again
   return job;
 }
 
 /** Start preparing a prayer in the background so it plays at once when opened. */
-export function prepareAhead(kind: 'night' | 'morning', profile: Profile, requests: PrayerRequest[]) {
+export function prepareAhead(kind: 'night' | 'morning', profile: Profile, requests: PrayerRequest[], opts: { first?: boolean } = {}) {
   if (!profile.name) return;
-  generatePrayer(kind, profile, requests).catch(() => {});
+  generatePrayer(kind, profile, requests, undefined, undefined, opts).catch(() => {});
 }
 
 export async function createInvite(request: PrayerRequest, profile: Profile, unspoken = false) {

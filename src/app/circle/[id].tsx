@@ -27,6 +27,7 @@ import {
   type CircleComment,
   type CircleDetail,
 } from '@/lib/circles';
+import { nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 
@@ -102,7 +103,8 @@ export default function CircleScreen() {
 
   const prayNow = () => {
     const situation = `Praying together with the "${c.title}" prayer circle: ${c.description}${c.verse ? ` (${c.verse.ref})` : ''}`;
-    if (isPremium || __DEV__) router.push({ pathname: '/player', params: { kind: 'now', situation } });
+    // Premium, or the one free "Pray now" of the day.
+    if (nowAccess(profile, isPremium) !== 'locked') router.push({ pathname: '/player', params: { kind: 'now', situation } });
     else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
   };
 
@@ -237,7 +239,7 @@ export default function CircleScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', gap: 10 }}>
-            <CircleIcon icon={c.icon} size={64} />
+            <CircleIcon icon={c.icon} size={64} live={(c.now ?? 0) > 0} />
             <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
             {c.description ? <Txt color={Colors.inkSoft} style={{ textAlign: 'center' }}>{c.description}</Txt> : null}
             <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>

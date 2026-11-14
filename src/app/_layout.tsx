@@ -72,6 +72,7 @@ function Root() {
         <Stack.Screen name="request/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="share-verse" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="history" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/[id]" />
         <Stack.Screen name="circle/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />

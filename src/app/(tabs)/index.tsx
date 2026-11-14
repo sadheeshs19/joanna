@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -11,12 +11,15 @@ import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
 import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
+import { nightAccess, nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
 import { streak } from '@/lib/streak';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
+// Relations that mean a child, for the kids' bedtime prayer.
+const CHILD = /\b(?:(?:grand|god|step)?(?:son|daughter|child|kid)s?|baby|boy|girl|niece|nephew)\b|बेटा|बेटी|மகன்|மகள்/i;
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -60,8 +63,10 @@ export default function Home() {
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
 
-  // One bedtime prayer is free: the first night. It can be replayed that same night.
-  const freeTonight = !profile.freeNightUsed || profile.freeNightUsed === nightKey();
+  // Tonight's bedtime prayer: premium, free in the season (1 to 25 December), the one free first prayer, or locked.
+  const access = nightAccess(profile, isPremium);
+  const freeTonight = access !== 'locked';
+  const freeNow = nowAccess(profile, isPremium) !== 'locked';
   const nights = streak(profile.prayedNights);
   // Whether tonight's bedtime prayer has been played (by the real date, not a preview date).
   const prayedTonight = (profile.prayedNights ?? []).includes(nightKey(new Date()));
@@ -83,10 +88,28 @@ export default function Home() {
     else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
   };
 
+  // A bedtime prayer for a child in the family, said by name.
+  const kidsPrayer = () => {
+    const kids = profile.family.filter((f) => CHILD.test(f.relation));
+    const play = (name: string, relation: string) => router.push({ pathname: '/player', params: { kind: 'kids', child: name, childRelation: relation } });
+    if (kids.length === 1) return play(kids[0].name, kids[0].relation);
+    if (kids.length > 1) {
+      Alert.alert('Who is it for?', undefined, [...kids.slice(0, 6).map((k) => ({ text: k.name, onPress: () => play(k.name, k.relation) })), { text: 'Cancel', style: 'cancel' as const }]);
+      return;
+    }
+    Alert.alert('Add a child first', 'Add your child in the Family tab, with a relation like Son, Daughter or Grandchild, and Joanna will pray for them by name.', [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Go to Family', onPress: () => router.push('/family' as never) },
+    ]);
+  };
+
+  // One "Pray now" a day is free; the player notes it as used once it starts.
   const prayNow = (text: string) => {
     const t = text.trim();
     if (!t) return;
-    premiumOr(() => router.push({ pathname: '/player', params: { kind: 'now', situation: t } }));
+    const go = () => router.push({ pathname: '/player', params: { kind: 'now', situation: t } });
+    if (freeNow) go();
+    else premiumOr(go);
     setSituation('');
   };
 
@@ -200,7 +223,9 @@ export default function Home() {
         {nights >= 2 ? (
           <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>🕯  {nights} nights of prayer in a row</Txt>
         ) : null}
-        {!isPremium && freeTonight && !profile.freeNightUsed ? (
+        {access === 'season' ? (
+          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>✦  Free for everyone until Christmas</Txt>
+        ) : access === 'first' && !profile.freeNightUsed ? (
           <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Your first prayer is free</Txt>
         ) : null}
         <Txt variant="small" color={Colors.moonSoft}>
@@ -218,6 +243,19 @@ export default function Home() {
           />
           <Button title="Morning blessing" kind="ghostLight" small onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'morning' } }))} style={{ minHeight: 52 }} />
         </View>
+        <View style={styles.extras}>
+          <Pressable accessibilityRole="button" onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'sleep' } }))} style={styles.extra}>
+            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>☾  Sleep prayer</Txt>
+            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 25 min{isPremium ? '' : ' · Premium'}</Txt>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => premiumOr(kidsPrayer)} style={styles.extra}>
+            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✶  For a child</Txt>
+            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 2 min{isPremium ? '' : ' · Premium'}</Txt>
+          </Pressable>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/history' as never)} style={{ minHeight: 36, justifyContent: 'center' }}>
+          <Txt variant="small" color={festive ? Xmas.creamSoft : Colors.moonSoft}>Past prayers ›</Txt>
+        </Pressable>
       </Card>
 
       <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg }}>
@@ -234,7 +272,7 @@ export default function Home() {
       <View style={{ gap: 10 }}>
         <View style={styles.rowBetween}>
           <Txt variant="subheading">Pray now</Txt>
-          <Txt variant="caption" color={Colors.brown}>2 to 3 min · plays once</Txt>
+          <Txt variant="caption" color={Colors.brown}>{isPremium ? '2 to 3 min · plays once' : freeNow ? '2 to 3 min · 1 free today' : '2 to 3 min · Premium'}</Txt>
         </View>
         <Card glossy sheenDelay={900}>
           <Txt variant="label">What&apos;s happening right now?</Txt>
@@ -274,6 +312,19 @@ const STARS = [
 ] as const;
 
 const styles = StyleSheet.create({
+  extras: { flexDirection: 'row', gap: 10 },
+  extra: {
+    flex: 1,
+    minHeight: 56,
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   avatar: {
     width: 44,

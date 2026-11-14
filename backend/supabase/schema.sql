@@ -28,7 +28,7 @@ create index if not exists prayed_marks_token on prayed_marks (token);
 create table if not exists prayer_audio (
   id          bigint generated always as identity primary key,
   device_id   text not null,
-  kind        text not null check (kind in ('night', 'morning', 'now')),
+  kind        text not null check (kind in ('night', 'morning', 'now', 'sleep', 'kids')),
   audio_path  text,
   created_at  timestamptz not null default now()
 );
