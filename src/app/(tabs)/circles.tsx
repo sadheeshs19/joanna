@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ import { listCircles, prayingWith, rememberJoined, setPrayingWith, type CircleSu
  */
 export default function Circles() {
   const { session } = useAuth();
+  const params = useLocalSearchParams<{ open?: string }>();
   const [data, setData] = useState<{ official: CircleSummary[]; mine: CircleSummary[] } | null>(null);
   const [praying, setPraying] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<string | null>(null);
@@ -41,6 +42,14 @@ export default function Circles() {
       load();
     }, [load, session?.user.id]),
   );
+
+  // Opened from a circle tile on Home: unfold that circle.
+  useEffect(() => {
+    if (params.open) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setOpen(params.open);
+    }
+  }, [params.open]);
 
   const toggle = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

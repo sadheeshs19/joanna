@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { PrayingTogether } from '@/components/praying-together';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
@@ -60,6 +61,8 @@ export default function Home() {
   // One bedtime prayer is free: the first night. It can be replayed that same night.
   const freeTonight = !profile.freeNightUsed || profile.freeNightUsed === nightKey();
   const nights = streak(profile.prayedNights);
+  // Whether tonight's bedtime prayer has been played (by the real date, not a preview date).
+  const prayedTonight = (profile.prayedNights ?? []).includes(nightKey(new Date()));
 
   // Prepare the prayer ahead of time so it plays at once: tonight's in the evening, the blessing in the morning.
   useEffect(() => {
@@ -140,7 +143,7 @@ export default function Home() {
         </View>
       ) : null}
 
-      <Card dark style={festive ? styles.festive : undefined}>
+      <Card dark glossy style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {festive ? <Snowfall /> : null}
         {isChristmasDay() ? (
@@ -163,7 +166,14 @@ export default function Home() {
             <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Tonight: {advent.theme}</Txt>
           </Pressable>
         ) : null}
-        <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
+        <View style={styles.rowBetween}>
+          <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
+          {prayedTonight ? (
+            <View style={styles.prayedBadge}>
+              <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed tonight</Txt>
+            </View>
+          ) : null}
+        </View>
         <Text style={styles.tonight}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
@@ -178,7 +188,7 @@ export default function Home() {
         </Txt>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button
-            title="Begin prayer"
+            title={prayedTonight ? 'Listen again' : 'Begin prayer'}
             kind="light"
             onPress={() => {
               const go = () => router.push({ pathname: '/player', params: { kind: 'night' } });
@@ -190,7 +200,7 @@ export default function Home() {
         </View>
       </Card>
 
-      <Card>
+      <Card glossy sheenDelay={450}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" color={Colors.brown}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
           <Button title="Share" kind="secondary" small onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })} style={{ minHeight: 36 }} />
@@ -199,12 +209,14 @@ export default function Home() {
         <Txt variant="small" color={Colors.brown}>{verse.ref}{advent ? ' (KJV)' : ''}</Txt>
       </Card>
 
+      <PrayingTogether />
+
       <View style={{ gap: 10 }}>
         <View style={styles.rowBetween}>
           <Txt variant="subheading">Pray now</Txt>
           <Txt variant="caption" color={Colors.brown}>2 to 3 min · plays once</Txt>
         </View>
-        <Card>
+        <Card glossy sheenDelay={900}>
           <Txt variant="label">What&apos;s happening right now?</Txt>
           <TextInput
             value={situation}
@@ -255,6 +267,7 @@ const styles = StyleSheet.create({
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },
+  prayedBadge: { backgroundColor: '#3E7D5A', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   situation: {
     minHeight: 64,

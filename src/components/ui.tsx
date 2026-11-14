@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Sheen } from '@/components/sheen';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 
 type Variant = 'title' | 'heading' | 'subheading' | 'body' | 'label' | 'small' | 'caption' | 'verse';
@@ -125,8 +126,33 @@ const buttonKinds: Record<ButtonKind, { bg: string; fg: string; border: string }
   answered: { bg: Colors.answeredBg, fg: Colors.answeredInk, border: Colors.answeredBg },
 };
 
-export function Card({ children, style, dark }: { children: ReactNode; style?: StyleProp<ViewStyle>; dark?: boolean }) {
-  return <View style={[dark ? styles.cardDark : styles.card, style]}>{children}</View>;
+/**
+ * A card. `glossy` gives it a glass-like reflection with a slow sweep of light (start it a little
+ * later on each card with `sheenDelay`, so the light passes down the screen) and a soft shadow.
+ */
+export function Card({
+  children,
+  style,
+  dark,
+  glossy,
+  sheenDelay = 0,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  dark?: boolean;
+  glossy?: boolean;
+  sheenDelay?: number;
+}) {
+  if (!glossy) return <View style={[dark ? styles.cardDark : styles.card, style]}>{children}</View>;
+  // The shadow sits on an outer view, because the card itself clips the light to its corners.
+  return (
+    <View style={[styles.lift, { borderRadius: dark ? Radius.xl : Radius.lg, backgroundColor: dark ? Colors.night : Colors.paper }]}>
+      <View style={[dark ? styles.cardDark : styles.card, style, { overflow: 'hidden' }]}>
+        <Sheen dark={dark} delay={sheenDelay} />
+        {children}
+      </View>
+    </View>
+  );
 }
 
 export function Chip({
@@ -209,6 +235,7 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
   buttonText: { fontFamily: Fonts.sansBold, fontSize: 16 },
+  lift: { shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   card: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: Radius.lg, padding: Space.lg, gap: Space.sm },
   cardDark: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.xl, gap: Space.md },
   chip: { minHeight: 44, borderRadius: Radius.sm, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
