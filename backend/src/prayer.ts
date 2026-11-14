@@ -15,7 +15,17 @@ export type PrayerContext = {
   circles?: { title: string; verse?: string }[];
   /** For a kids' bedtime prayer: the child it is for. */
   child?: { name: string; relation: string };
+  /** One prayer recorded once and heard by many people: no names, prayed as "we". */
+  shared?: boolean;
 };
+
+/** The six "Pray now" moments on Home. Their prayers are shared, recorded once a week. */
+export const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
+
+/** What a shared prayer is written from: the language and tradition only. */
+export function sharedContext(ctx: Pick<PrayerContext, 'tradition' | 'language'>): PrayerContext {
+  return { name: '', tradition: ctx.tradition, language: languageOf(ctx), intentions: [], family: [], openRequests: [], shared: true };
+}
 
 const LENGTH: Record<PrayerKind, string> = {
   night: 'about 700 words (roughly 6 to 8 minutes spoken slowly)',
@@ -91,7 +101,9 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
     english
       ? 'The prayer is read aloud by a calm voice, so write in natural spoken English with short paragraphs separated by blank lines.'
       : `Write the whole prayer in ${language}, in its own script, in the natural, reverent ${language} that Christians use when they pray aloud at home and in church. It is read aloud by a calm voice, so use short paragraphs separated by blank lines. Keep people's names exactly as given.`,
-    'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Misa").',
+    ctx.shared
+      ? 'Many people hear this same prayer tonight, each on their own. Speak to God in second person ("Lord", "Father") and pray as "we" and "us", for everyone listening and the people they love. Never use a name.'
+      : 'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Misa").',
     'Use only the names and situations given. Never invent people, diagnoses, events or promises of specific outcomes (do not promise healing or success; ask for it humbly).',
     english
       ? 'You may weave in one or two short Bible phrases from the King James Version; never misquote or attribute a verse you are unsure of.'
@@ -128,8 +140,8 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
       : '';
 
   const user = [
-    `Listener: ${clean(ctx.name, 40) || 'the listener'}`,
-    family ? `Family and friends to pray for: ${family}` : 'No family names given.',
+    ctx.shared ? 'Listeners: everyone praying with Joanna tonight. Leave quiet room for them to bring their own family and worries to God, for example "we bring to you the people we love".' : `Listener: ${clean(ctx.name, 40) || 'the listener'}`,
+    ctx.shared ? '' : family ? `Family and friends to pray for: ${family}` : 'No family names given.',
     ctx.intentions.length ? `On their heart: ${ctx.intentions.map((i) => clean(i, 30)).join(', ')}` : '',
     (kind === 'night' || kind === 'sleep') && requests ? `Open prayer requests:\n${requests}` : '',
     kind === 'night' && circles

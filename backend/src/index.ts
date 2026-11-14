@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
 import { registerCircles, removeCircleAudio, seedOfficial } from './circles.js';
-import { languageOf, writePrayer, writeSleepReading, type PrayerContext, type PrayerKind } from './prayer.js';
+import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
@@ -95,7 +95,50 @@ async function sleepReading(day: string, lang: string, provider: 'elevenlabs' | 
   return job;
 }
 
-app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: string; context: PrayerContext } }>(
+// ---- Shared prayers: written and recorded once, heard by many --------------------------
+// Free Advent nights (one per night), the morning blessing (one per day) and the six "Pray now"
+// moments (one per week), for each language, tradition and voice. Saved in storage under shared/.
+const sharedInFlight = new Map<string, Promise<{ script: string; audioUrl: string }>>();
+async function sharedPrayer(
+  name: string,
+  lang: string,
+  tradition: string,
+  choice: VoiceChoice,
+  premiumVoice: boolean,
+  write: () => Promise<string>,
+  log: FastifyRequest['log'],
+) {
+  const pathFor = (provider: 'elevenlabs' | 'edge') => `shared/${name}-${lang}-${tradition}-${provider}-${choice}`;
+  const want = premiumVoice && premiumVoiceConfigured ? 'elevenlabs' : 'edge';
+  const base = pathFor(want);
+  const running = sharedInFlight.get(base);
+  if (running) return running;
+  const job = (async () => {
+    const url = (path: string) => db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    const { data: txt } = await db.storage.from(BUCKET).download(`${base}.txt`);
+    if (txt) return { script: await txt.text(), audioUrl: url(`${base}.mp3`) };
+    const script = await write();
+    const spoken = await speak(script, want === 'elevenlabs', (err) => log.error({ err }, 'Premium voice failed for a shared prayer'), lang, choice);
+    // Saved under the voice it was really read in (the premium voice can fall back to the free one).
+    const path = pathFor(spoken.voice);
+    await db.storage.from(BUCKET).upload(`${path}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
+    // The text goes last: a shared prayer counts as ready only once its audio is there.
+    if (spoken.voice === want) await db.storage.from(BUCKET).upload(`${path}.txt`, Buffer.from(script), { contentType: 'text/plain; charset=utf-8', upsert: true });
+    return { script, audioUrl: url(`${path}.mp3`) };
+  })();
+  sharedInFlight.set(base, job);
+  job.finally(() => sharedInFlight.delete(base)).catch(() => {});
+  return job;
+}
+
+/** Monday of this week, YYYY-MM-DD: the "Pray now" moments get a new prayer each week. */
+function weekOf(d = new Date()) {
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+  return t.toISOString().slice(0, 10);
+}
+
+app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: string; premium?: boolean; shared?: boolean; context: PrayerContext } }>(
   '/api/prayers',
   { config: { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
   async (req, reply) => {
@@ -104,7 +147,9 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     const { kind, situation, context, day } = req.body ?? ({} as never);
     if (!['night', 'morning', 'now', 'sleep', 'kids'].includes(kind) || !context) return reply.code(400).send({ error: 'Bad request' });
     if (kind === 'kids' && !context.child?.name?.trim()) return reply.code(400).send({ error: 'Choose a child to pray for' });
-    const choice = voiceChoice(req.body?.voice);
+    // Only subscribers hear the premium voice. Older app versions don't say, so they keep it.
+    const subscriber = req.body?.premium !== false;
+    const choice = subscriber ? voiceChoice(req.body?.voice) : 'joanna';
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
     const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
@@ -114,6 +159,36 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
       .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null, choice === 'joanna' ? null : choice]))
       .digest('hex')
       .slice(0, 32);
+
+    // Prayers that are the same for everyone: recorded once and reused.
+    const night = typeof day === 'string' ? day.slice(0, 10) : guessNight();
+    const lang = languageOf(context);
+    const tradition = ['catholic', 'protestant', 'christian'].includes(context.tradition) ? context.tradition : 'christian';
+    const common = sharedContext({ tradition, language: lang });
+    const moment = kind === 'now' && MOMENTS.includes((situation ?? '').trim()) ? (situation ?? '').trim() : null;
+    let premiumVoice = premiumVoiceConfigured && subscriber;
+    if (premiumVoice) {
+      const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+      const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
+      premiumVoice = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
+    }
+    try {
+      if (kind === 'night' && advent && req.body?.shared === true && !subscriber) {
+        const p = await sharedPrayer(`advent-${night}`, lang, tradition, choice, premiumVoice, async () => (await writePrayer('night', common, undefined, advent)).script, req.log);
+        return { kind, ...p, shared: true };
+      }
+      if (kind === 'morning') {
+        const p = await sharedPrayer(`morning-${night}`, lang, tradition, choice, premiumVoice, async () => (await writePrayer('morning', common)).script, req.log);
+        return { kind, ...p, shared: true };
+      }
+      if (moment) {
+        const slug = moment.toLowerCase().replace(/[^a-z]+/g, '-');
+        const p = await sharedPrayer(`now-${slug}-${weekOf()}`, lang, tradition, choice, premiumVoice, async () => (await writePrayer('now', common, moment)).script, req.log);
+        return { kind, ...p, shared: true };
+      }
+    } catch (err) {
+      req.log.error({ err }, 'Shared prayer failed; making a personal one instead');
+    }
 
     // Tonight's prayer (or this morning's) was already made: play it again instantly.
     if (kind !== 'now') {
@@ -157,16 +232,10 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
       let audioUrl: string | null = null;
       let fullScript = script;
       try {
-        let premium = premiumVoiceConfigured;
-        if (premium) {
-          const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
-          premium = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
-        }
-        const lang = languageOf(context);
+        const premium = premiumVoice;
         let spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), lang, choice);
         if (kind === 'sleep') {
           // The personal opening, then tonight's shared scripture reading, as one recording in one voice.
-          const night = typeof day === 'string' ? day.slice(0, 10) : guessNight();
           let reading = await sleepReading(night, lang, spoken.voice, choice, req.log);
           if ('voice' in reading && reading.voice !== spoken.voice) {
             spoken = await speak(script, false, undefined, lang, choice);
@@ -200,6 +269,24 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     return job;
   },
 );
+
+// ---- Cleaning up -------------------------------------------------------------
+// Personal recordings are deleted after 60 days (the phone keeps its own copy of any prayer it
+// played). Shared recordings and circle prayers are not touched here.
+const KEEP_DAYS = Number(process.env.KEEP_AUDIO_DAYS ?? 60);
+async function cleanOldAudio() {
+  const before = new Date(Date.now() - KEEP_DAYS * 24 * 3600_000).toISOString();
+  for (let round = 0; round < 20; round++) {
+    const { data: old, error } = await db.from('prayer_audio').select('id, audio_path').lt('created_at', before).order('created_at').limit(200);
+    if (error || !old?.length) return;
+    const paths = old.map((r) => r.audio_path as string | null).filter((p): p is string => !!p && !p.startsWith('shared/') && !p.startsWith('circles/'));
+    if (paths.length) await db.storage.from(BUCKET).remove(paths);
+    await db.from('prayer_audio').delete().in('id', old.map((r) => r.id));
+    if (old.length < 200) return;
+  }
+}
+setTimeout(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 60_000);
+setInterval(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 6 * 3600_000).unref();
 
 // ---- Accounts ---------------------------------------------------------------
 
