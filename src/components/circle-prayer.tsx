@@ -5,13 +5,24 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Txt } from '@/components/ui';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 import { formatTime } from '@/lib/audio';
-import { circlePrayer, markPrayed } from '@/lib/circles';
+import { circlePrayer, markPrayed, sendPresence } from '@/lib/circles';
 
 /**
  * Tonight's circle prayer: one short spoken prayer for the whole circle, the same for everyone in it.
  * Playing it counts you among the people praying tonight.
  */
-export function CirclePrayer({ circleId, title, onPrayed }: { circleId: string; title: string; onPrayed?: () => void }) {
+export function CirclePrayer({
+  circleId,
+  title,
+  onPrayed,
+  onLive,
+}: {
+  circleId: string;
+  title: string;
+  onPrayed?: () => void;
+  /** How many people are playing this prayer right now, while this phone is playing it. */
+  onLive?: (now: number) => void;
+}) {
   const voice = useAudioPlayer(null, { updateInterval: 500 });
   const status = useAudioPlayerStatus(voice);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -46,6 +57,21 @@ export function CirclePrayer({ circleId, title, onPrayed }: { circleId: string; 
       }
     }
   }, [status.isLoaded, voice, circleId, onPrayed]);
+
+  // While playing, check in every 30 seconds so others see "praying now"; check out when it stops.
+  useEffect(() => {
+    if (!status.playing) return;
+    const ping = () =>
+      sendPresence(circleId, true)
+        .then((r) => onLive?.(r.now))
+        .catch(() => {});
+    ping();
+    const t = setInterval(ping, 30_000);
+    return () => {
+      clearInterval(t);
+      sendPresence(circleId, false).catch(() => {});
+    };
+  }, [status.playing, circleId, onLive]);
 
   // Back to the start when it finishes.
   useEffect(() => {

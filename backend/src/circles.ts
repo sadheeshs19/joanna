@@ -109,20 +109,29 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   }
   const country = (req: FastifyRequest) => (typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined);
 
-  async function counts(ids: string[], day: string) {
-    if (!ids.length) return new Map<string, { tonight: number; week: number; members: number }>();
-    const [{ data: c }, { data: m }] = await Promise.all([
+  type Counts = { tonight: number; week: number; members: number; now: number; prayedTonight: boolean };
+  // Someone is "praying now" while their phone is playing the circle's prayer (it checks in every 30 s).
+  const LIVE_SECONDS = 75;
+
+  async function counts(ids: string[], day: string, device?: string | null) {
+    if (!ids.length) return new Map<string, Counts>();
+    const liveSince = new Date(Date.now() - LIVE_SECONDS * 1000).toISOString();
+    const [{ data: c }, { data: m }, { data: live }, { data: mine }] = await Promise.all([
       db.rpc('circle_counts', { p_day: day, p_ids: ids }),
       db.rpc('circle_member_counts', { p_ids: ids }),
+      db.from('circle_presence').select('circle_id').in('circle_id', ids).gte('seen_at', liveSince),
+      device ? db.from('circle_prayers').select('circle_id').in('circle_id', ids).eq('device_id', device).eq('day', day) : Promise.resolve({ data: [] }),
     ]);
-    const out = new Map<string, { tonight: number; week: number; members: number }>();
-    for (const id of ids) out.set(id, { tonight: 0, week: 0, members: 0 });
+    const out = new Map<string, Counts>();
+    for (const id of ids) out.set(id, { tonight: 0, week: 0, members: 0, now: 0, prayedTonight: false });
     for (const r of (c ?? []) as { circle_id: string; tonight: number; week: number }[]) Object.assign(out.get(r.circle_id)!, { tonight: Number(r.tonight), week: Number(r.week) });
     for (const r of (m ?? []) as { circle_id: string; members: number }[]) out.get(r.circle_id)!.members = Number(r.members);
+    for (const r of (live ?? []) as { circle_id: string }[]) out.get(r.circle_id)!.now += 1;
+    for (const r of (mine ?? []) as { circle_id: string }[]) out.get(r.circle_id)!.prayedTonight = true;
     return out;
   }
 
-  const summary = (c: Record<string, unknown>, n?: { tonight: number; week: number; members: number }) => ({
+  const summary = (c: Record<string, unknown>, n?: Counts) => ({
     id: c.id,
     kind: c.kind,
     slug: c.slug ?? null,
@@ -134,6 +143,9 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     tonight: n?.tonight ?? 0,
     week: n?.week ?? 0,
     members: n?.members ?? 0,
+    // Only shown when at least 2 are praying, so a circle never says "0 praying now".
+    now: (n?.now ?? 0) >= 2 ? n!.now : 0,
+    prayedTonight: n?.prayedTonight ?? false,
   });
 
   const COLS = 'id, kind, slug, title, description, icon, owner_id, owner_name, invite_code, verse_ref, verse_text, update_text, update_at, sort, active_from, active_to, hidden';
@@ -153,12 +165,36 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       }
     }
     const visible = (official ?? []).filter((c) => inSeason(c, day));
-    const n = await counts([...visible, ...mine].map((c) => c.id as string), day);
+    const n = await counts([...visible, ...mine].map((c) => c.id as string), day, deviceOf(req));
     return {
       official: visible.map((c) => ({ ...summary(c, n.get(c.id as string)), featured: Boolean(c.active_from) })),
       mine: mine.map((c) => ({ ...summary(c, n.get(c.id as string)), isOwner: c.owner_id === user?.id })),
     };
   });
+
+  // ---- Praying now ---------------------------------------------------------------------
+  // While a phone plays a circle's prayer it checks in every 30 seconds; it stops counting
+  // a little after it stops checking in. Old check-ins are cleared out as new ones arrive.
+  app.post<{ Params: { id: string }; Body: { playing?: boolean } }>(
+    '/api/circles/:id/presence',
+    { config: { rateLimit: { max: 240, timeWindow: '1 hour' } } },
+    async (req, reply) => {
+      const device = deviceOf(req);
+      if (!device || !/^[0-9a-f-]{36}$/i.test(req.params.id)) return reply.code(400).send({ error: 'Bad request' });
+      if (req.body?.playing === false) {
+        await db.from('circle_presence').delete().eq('circle_id', req.params.id).eq('device_id', device);
+      } else {
+        await db.from('circle_presence').upsert({ circle_id: req.params.id, device_id: device, seen_at: new Date().toISOString() }, { onConflict: 'circle_id,device_id' });
+        if (Math.random() < 0.05) await db.from('circle_presence').delete().lt('seen_at', new Date(Date.now() - 3600_000).toISOString());
+      }
+      const { count } = await db
+        .from('circle_presence')
+        .select('device_id', { count: 'exact', head: true })
+        .eq('circle_id', req.params.id)
+        .gte('seen_at', new Date(Date.now() - LIVE_SECONDS * 1000).toISOString());
+      return { now: count ?? 0 };
+    },
+  );
 
   // ---- Tonight's circle prayer --------------------------------------------------------
   // One spoken prayer per circle per night, made the first time someone plays it and shared by

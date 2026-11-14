@@ -26,9 +26,9 @@ export function CircleIcon({ icon, size = 44, dark }: { icon: string; size?: num
 export function countLine(c: { tonight: number; week: number; members: number; kind: string }) {
   const parts: string[] = [];
   if (c.kind === 'private') parts.push(`${c.members} ${c.members === 1 ? 'member' : 'members'}`);
-  if (c.tonight) parts.push(`${c.tonight} praying tonight`);
+  if (c.tonight) parts.push(`${c.tonight} prayed today`);
   else if (c.week) parts.push(`${c.week} prayed this week`);
-  else if (c.kind === 'official') parts.push('Be the first tonight');
+  else if (c.kind === 'official') parts.push('Be the first today');
   return parts.join(' · ');
 }
 

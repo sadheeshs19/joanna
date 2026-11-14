@@ -20,6 +20,10 @@ export type CircleSummary = {
   members: number;
   featured?: boolean;
   isOwner?: boolean;
+  /** People playing this circle's prayer right now (0 unless at least 2). */
+  now?: number;
+  /** This phone prayed with the circle tonight. */
+  prayedTonight?: boolean;
 };
 
 export type CircleComment = {
@@ -83,6 +87,8 @@ export const deleteCircle = (id: string) => call<{ ok: true }>(`/api/circles/${i
 export const leaveCircle = (id: string) => call<{ ok: true }>(`/api/circles/${id}/leave`, {});
 /** Tonight's spoken prayer for a circle (made the first time anyone plays it). */
 export const circlePrayer = (id: string) => call<{ audioUrl: string; script: string }>(`/api/circles/${id}/prayer?day=${day()}`);
+/** Tell the server this phone is (or stopped) playing the circle's prayer. */
+export const sendPresence = (id: string, playing: boolean) => call<{ now: number }>(`/api/circles/${id}/presence`, { playing });
 export const markPrayed = (ids: string[]) => call<{ ok: true }>('/api/circles/prayed', { ids, day: day() });
 
 // ---- Prayer requests ------------------------------------------------------------------

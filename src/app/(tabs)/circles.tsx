@@ -1,18 +1,24 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CircleIcon, countLine } from '@/components/circle-bits';
+import { CirclePrayer } from '@/components/circle-prayer';
 import { Button, Card, Txt } from '@/components/ui';
 import { Colors, Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
-import { listCircles, prayingWith, rememberJoined, type CircleSummary } from '@/lib/circles';
+import { listCircles, prayingWith, rememberJoined, setPrayingWith, type CircleSummary } from '@/lib/circles';
 
+/**
+ * Prayer circles. Tapping a circle unfolds it in place: its verse, tonight's circle prayer,
+ * how many have prayed (and how many are praying right now), and whether you prayed today.
+ */
 export default function Circles() {
   const { session } = useAuth();
   const [data, setData] = useState<{ official: CircleSummary[]; mine: CircleSummary[] } | null>(null);
   const [praying, setPraying] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -35,18 +41,63 @@ export default function Circles() {
     }, [load, session?.user.id]),
   );
 
-  const open = (c: CircleSummary) => router.push({ pathname: '/circle/[id]', params: { id: c.id } });
+  const toggle = (id: string) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setOpen((o) => (o === id ? null : id));
+  };
+
+  const toggleBedtime = async (c: CircleSummary) => {
+    const on = !praying.has(c.id);
+    await setPrayingWith(c, on);
+    setPraying((p) => {
+      const n = new Set(p);
+      if (on) n.add(c.id);
+      else n.delete(c.id);
+      return n;
+    });
+  };
+
+  // After someone plays a circle's prayer, mark it prayed here and refresh the counts.
+  const prayed = (id: string) => {
+    const mark = (list: CircleSummary[]) => list.map((c) => (c.id === id ? { ...c, prayedTonight: true } : c));
+    setData((d) => (d ? { official: mark(d.official), mine: mark(d.mine) } : d));
+    load();
+  };
+
   const featured = data?.official.filter((c) => c.featured) ?? [];
   const official = data?.official.filter((c) => !c.featured) ?? [];
+
+  const row = (c: CircleSummary, opts: { tag?: string; dark?: boolean } = {}) => (
+    <CircleRow
+      key={c.id}
+      c={c}
+      open={open === c.id}
+      onToggle={() => toggle(c.id)}
+      tag={opts.tag}
+      dark={opts.dark}
+      inBedtime={praying.has(c.id)}
+      onToggleBedtime={() => toggleBedtime(c)}
+      onPrayed={() => prayed(c.id)}
+    />
+  );
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: Colors.parchment }}>
       <ScrollView
         contentContainerStyle={styles.inner}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await load();
+              setRefreshing(false);
+            }}
+          />
+        }>
         <View style={{ paddingTop: 8, gap: 4 }}>
           <Txt variant="title">Prayer circles</Txt>
-          <Txt variant="small" color={Colors.brown}>Pray together with others. Circles you join are remembered in your bedtime prayer.</Txt>
+          <Txt variant="small" color={Colors.brown}>Pray together with others. Tap a circle to hear tonight&apos;s prayer.</Txt>
         </View>
 
         {!data && !error ? <ActivityIndicator color={Colors.night} style={{ marginTop: 40 }} /> : null}
@@ -57,32 +108,25 @@ export default function Circles() {
           </Card>
         ) : null}
 
-        {featured.map((c) => (
-          <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`${c.title}. ${countLine(c)}`} onPress={() => open(c)} style={({ pressed }) => [styles.featured, pressed && { opacity: 0.9 }]}>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <CircleIcon icon={c.icon} dark />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>THIS SEASON</Txt>
-                <Txt variant="subheading" color={Colors.moon}>{c.title}</Txt>
-              </View>
-            </View>
-            <Txt variant="small" color={Colors.moonMuted}>{c.description}</Txt>
-            <Txt variant="caption" color={Colors.moonSoft}>{countLine(c)}</Txt>
-          </Pressable>
-        ))}
+        {featured.map((c) => row(c, { dark: true }))}
+
+        {official.length ? (
+          <View style={{ gap: 10 }}>
+            <Txt variant="label">Pray with everyone</Txt>
+            {official.map((c) => row(c, { tag: praying.has(c.id) ? 'Bedtime' : undefined }))}
+          </View>
+        ) : null}
 
         <View style={{ gap: 10 }}>
-          <View style={styles.sectionHead}>
-            <Txt variant="label">Your circles</Txt>
-          </View>
+          <Txt variant="label">Your circles</Txt>
           {data && data.mine.length === 0 ? (
             <Card>
               <Txt variant="small" color={Colors.inkSoft}>
-                Start a private circle for your family, small group or church, and share the link. Members pray each night and can leave words of encouragement.
+                Start a private circle for your family, small group or church, and share the link. Members pray each night with the circle&apos;s own prayer.
               </Txt>
             </Card>
           ) : null}
-          {data?.mine.map((c) => <Row key={c.id} c={c} onPress={() => open(c)} tag={c.isOwner ? 'Yours' : undefined} />)}
+          {data?.mine.map((c) => row(c, { tag: c.isOwner ? 'Yours' : undefined }))}
           <Button
             title="Start a circle"
             kind="secondary"
@@ -91,41 +135,148 @@ export default function Circles() {
           />
           {!session ? <Txt variant="caption" color={Colors.brown}>You&apos;ll be asked to sign in, so your circle stays safe.</Txt> : null}
         </View>
-
-        {official.length ? (
-          <View style={{ gap: 10 }}>
-            <Txt variant="label">Pray with everyone</Txt>
-            {official.map((c) => <Row key={c.id} c={c} onPress={() => open(c)} tag={praying.has(c.id) ? 'Praying' : undefined} />)}
-          </View>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Row({ c, onPress, tag }: { c: CircleSummary; onPress: () => void; tag?: string }) {
-  const line = countLine(c);
+function LiveDot({ n, light }: { n: number; light?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${c.title}${tag ? `, ${tag}` : ''}. ${line}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
-      <CircleIcon icon={c.icon} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Txt style={{ fontFamily: Fonts.sansBold }} numberOfLines={1}>{c.title}</Txt>
-        {line ? <Txt variant="caption" color={Colors.brown}>{line}</Txt> : null}
-      </View>
-      {tag ? (
-        <View style={styles.tag}>
-          <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>{tag}</Txt>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={styles.dot} />
+      <Txt variant="caption" color={light ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold }}>
+        {n} praying now
+      </Txt>
+    </View>
+  );
+}
+
+function CircleRow({
+  c,
+  open,
+  onToggle,
+  tag,
+  dark,
+  inBedtime,
+  onToggleBedtime,
+  onPrayed,
+}: {
+  c: CircleSummary;
+  open: boolean;
+  onToggle: () => void;
+  tag?: string;
+  dark?: boolean;
+  inBedtime: boolean;
+  onToggleBedtime: () => void;
+  onPrayed: () => void;
+}) {
+  // While you are playing the prayer, the live count comes straight from the server's answer.
+  const [liveNow, setLiveNow] = useState(0);
+  const now = Math.max(c.now ?? 0, liveNow >= 2 ? liveNow : 0);
+  const line = countLine(c);
+  const fg = dark ? Colors.moon : Colors.ink;
+  const soft = dark ? Colors.moonSoft : Colors.brown;
+  const isPrivate = c.kind === 'private';
+
+  return (
+    <View style={[styles.row, dark && styles.rowDark, open && styles.rowOpen]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${c.title}${c.prayedTonight ? ', you prayed today' : ''}. ${now ? `${now} praying now. ` : ''}${line}`}
+        onPress={onToggle}
+        style={styles.rowHead}>
+        <CircleIcon icon={c.icon} dark={dark} />
+        <View style={{ flex: 1, gap: 3 }}>
+          {dark ? (
+            <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>THIS SEASON</Txt>
+          ) : null}
+          <Txt style={{ fontFamily: Fonts.sansBold }} color={fg} numberOfLines={1}>
+            {c.title}
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {now ? <LiveDot n={now} light={dark} /> : null}
+            {line ? <Txt variant="caption" color={soft}>{now ? `· ${line}` : line}</Txt> : null}
+          </View>
+        </View>
+        {c.prayedTonight ? (
+          <View style={[styles.tag, styles.tagDone]}>
+            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed</Txt>
+          </View>
+        ) : tag ? (
+          <View style={styles.tag}>
+            <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>{tag}</Txt>
+          </View>
+        ) : null}
+        <Txt color={soft} style={{ fontSize: 18, transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</Txt>
+      </Pressable>
+
+      {open ? (
+        <View style={styles.body}>
+          {c.description ? <Txt variant="small" color={dark ? Colors.moonMuted : Colors.inkSoft}>{c.description}</Txt> : null}
+
+          {c.verse ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Share this verse"
+              onPress={() => router.push({ pathname: '/share-verse', params: { text: c.verse!.text, ref: c.verse!.ref } })}
+              style={[styles.verse, dark && styles.verseDark]}>
+              <Txt style={{ fontFamily: Fonts.serif, fontSize: 15, lineHeight: 22 }} color={fg}>
+                &ldquo;{c.verse.text}&rdquo;
+              </Txt>
+              <Txt variant="caption" color={soft}>{c.verse.ref} (KJV) · Share</Txt>
+            </Pressable>
+          ) : null}
+
+          {c.prayedTonight ? (
+            <View style={styles.done}>
+              <Txt variant="small" style={{ fontFamily: Fonts.sansBold }}>✓ You prayed with this circle today</Txt>
+              <Txt variant="caption" color={Colors.brown}>You can listen again any time tonight.</Txt>
+            </View>
+          ) : null}
+
+          <CirclePrayer circleId={c.id} title={c.title} onPrayed={onPrayed} onLive={setLiveNow} />
+
+          <Txt variant="caption" color={soft} style={{ textAlign: 'center' }}>
+            {[c.tonight ? `${c.tonight} prayed today` : null, c.week ? `${c.week} this week` : null].filter(Boolean).join(' · ') || 'Be the first to pray with this circle today'}
+          </Txt>
+
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {isPrivate ? (
+              <Button
+                title="Open circle ›"
+                kind={dark ? 'ghostLight' : 'secondary'}
+                small
+                onPress={() => router.push({ pathname: '/circle/[id]', params: { id: c.id } })}
+                style={{ flex: 1 }}
+              />
+            ) : (
+              <Button
+                title={inBedtime ? 'In my bedtime prayer ✓' : 'Add to my bedtime prayer'}
+                kind={dark ? 'ghostLight' : 'secondary'}
+                small
+                onPress={onToggleBedtime}
+                style={{ flex: 1 }}
+              />
+            )}
+          </View>
         </View>
       ) : null}
-      <Txt color={Colors.brown} style={{ fontSize: 20 }}>›</Txt>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: Space.xl, paddingTop: Space.lg, paddingBottom: Space.huge * 3, gap: Space.xl },
-  featured: { backgroundColor: Colors.night, borderRadius: 22, padding: 20, gap: 10 },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 18, padding: 12, minHeight: 64 },
+  row: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
+  rowDark: { backgroundColor: Colors.night, borderColor: Colors.night, borderRadius: 22 },
+  rowOpen: { borderColor: Colors.borderStrong },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 64 },
+  body: { paddingHorizontal: 14, paddingBottom: 14, gap: 12 },
+  verse: { backgroundColor: Colors.parchment, borderRadius: 14, padding: 12, gap: 4 },
+  verseDark: { backgroundColor: Colors.nightRaised },
+  done: { backgroundColor: Colors.selectedBg, borderRadius: 12, padding: 10, gap: 2 },
   tag: { backgroundColor: Colors.selectedBg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  tagDone: { backgroundColor: '#3E7D5A' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D93A3A' },
 });
