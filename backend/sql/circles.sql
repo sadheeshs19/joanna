@@ -165,3 +165,13 @@ language sql stable as $$
   select rp.request_id, count(*) from request_prayers rp where rp.request_id = any (p_ids) group by rp.request_id
 $$;
 revoke execute on function request_prayer_counts(uuid[]) from public, anon, authenticated;
+
+-- Who is playing a circle's prayer right now (phones check in every 30 seconds).
+create table if not exists circle_presence (
+  circle_id uuid not null references circles (id) on delete cascade,
+  device_id text not null,
+  seen_at timestamptz not null default now(),
+  primary key (circle_id, device_id)
+);
+create index if not exists circle_presence_seen on circle_presence (circle_id, seen_at);
+alter table circle_presence enable row level security;
