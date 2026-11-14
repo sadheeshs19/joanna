@@ -2,6 +2,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { Sheen } from '@/components/sheen';
 import { Txt } from '@/components/ui';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 import { formatTime } from '@/lib/audio';
@@ -90,6 +91,7 @@ export function CirclePrayer({
 
   return (
     <View style={styles.card}>
+      <Sheen dark sweep={false} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Pressable
           accessibilityRole="button"
@@ -128,7 +130,7 @@ export function CirclePrayer({
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.lg, gap: 12 },
+  card: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.lg, gap: 12, overflow: 'hidden' },
   play: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
   track: { height: 4, borderRadius: 2, backgroundColor: Colors.nightBorder, overflow: 'hidden' },
   fill: { height: 4, backgroundColor: Colors.moon },

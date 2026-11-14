@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CircleIcon, countLine } from '@/components/circle-bits';
 import { CirclePrayer } from '@/components/circle-prayer';
+import { Sheen } from '@/components/sheen';
 import { Button, Card, Txt } from '@/components/ui';
 import { Colors, Fonts, Space } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -67,7 +68,7 @@ export default function Circles() {
   const featured = data?.official.filter((c) => c.featured) ?? [];
   const official = data?.official.filter((c) => !c.featured) ?? [];
 
-  const row = (c: CircleSummary, opts: { tag?: string; dark?: boolean } = {}) => (
+  const row = (c: CircleSummary, opts: { tag?: string; dark?: boolean } = {}, i = 0) => (
     <CircleRow
       key={c.id}
       c={c}
@@ -78,6 +79,7 @@ export default function Circles() {
       inBedtime={praying.has(c.id)}
       onToggleBedtime={() => toggleBedtime(c)}
       onPrayed={() => prayed(c.id)}
+      index={i}
     />
   );
 
@@ -113,7 +115,7 @@ export default function Circles() {
         {official.length ? (
           <View style={{ gap: 10 }}>
             <Txt variant="label">Pray with everyone</Txt>
-            {official.map((c) => row(c, { tag: praying.has(c.id) ? 'Bedtime' : undefined }))}
+            {official.map((c, i) => row(c, { tag: praying.has(c.id) ? 'Bedtime' : undefined }, i + 1))}
           </View>
         ) : null}
 
@@ -126,7 +128,7 @@ export default function Circles() {
               </Txt>
             </Card>
           ) : null}
-          {data?.mine.map((c) => row(c, { tag: c.isOwner ? 'Yours' : undefined }))}
+          {data?.mine.map((c, i) => row(c, { tag: c.isOwner ? 'Yours' : undefined }, i + 1))}
           <Button
             title="Start a circle"
             kind="secondary"
@@ -160,7 +162,9 @@ function CircleRow({
   inBedtime,
   onToggleBedtime,
   onPrayed,
+  index = 0,
 }: {
+  index?: number;
   c: CircleSummary;
   open: boolean;
   onToggle: () => void;
@@ -179,7 +183,10 @@ function CircleRow({
   const isPrivate = c.kind === 'private';
 
   return (
+    <View style={[styles.lift, dark && { borderRadius: 22 }]}>
     <View style={[styles.row, dark && styles.rowDark, open && styles.rowOpen]}>
+      {/* the light passes down the list one card after another */}
+      <Sheen dark={dark} delay={index * 450} />
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -263,11 +270,14 @@ function CircleRow({
         </View>
       ) : null}
     </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: Space.xl, paddingTop: Space.lg, paddingBottom: Space.huge * 3, gap: Space.xl },
+  // A soft shadow so the glossy cards lift off the page (on an outer view, since the card clips).
+  lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   row: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
   rowDark: { backgroundColor: Colors.night, borderColor: Colors.night, borderRadius: 22 },
   rowOpen: { borderColor: Colors.borderStrong },
