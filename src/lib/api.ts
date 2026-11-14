@@ -84,14 +84,21 @@ export function nightKey(d?: Date) {
 // already being prepared (or was prepared earlier today) is not requested twice.
 const prepared = new Map<string, Promise<GeneratedPrayer>>();
 
-export function generatePrayer(kind: PrayerKind, profile: Profile, requests: PrayerRequest[], situation?: string) {
-  const context = prayerContext(profile, requests);
+export function generatePrayer(
+  kind: PrayerKind,
+  profile: Profile,
+  requests: PrayerRequest[],
+  situation?: string,
+  child?: { name: string; relation: string },
+) {
+  const context = { ...prayerContext(profile, requests), ...(kind === 'kids' && child ? { child } : {}) };
   const day = nightKey();
-  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context });
-  const key = JSON.stringify([kind, day, context]);
+  const voice = profile.voice && profile.voice !== 'joanna' ? profile.voice : undefined;
+  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context, voice });
+  const key = JSON.stringify([kind, day, context, voice]);
   const existing = prepared.get(key);
   if (existing) return existing;
-  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context });
+  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice });
   prepared.set(key, job);
   job.catch(() => prepared.delete(key)); // let a failed one be tried again
   return job;

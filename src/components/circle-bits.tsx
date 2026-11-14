@@ -1,4 +1,5 @@
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Alert, Animated, Easing, Linking, StyleSheet, View } from 'react-native';
 
 import { Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -9,15 +10,80 @@ const GLYPHS: Record<string, string> = {
   star: '✦', heart: '♥', book: '❡', house: '⌂', briefcase: '◆', leaf: '❦', cloud: '☁', sparkles: '✧', airplane: '✈', globe: '◎', people: '❖',
 };
 
-export function CircleIcon({ icon, size = 44, dark }: { icon: string; size?: number; dark?: boolean }) {
+/** Whether the phone asks for less motion; pulses stay still then. */
+function useReduceMotion() {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setStill).catch(() => {});
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
+    return () => sub.remove();
+  }, []);
+  return still;
+}
+
+/** A 0 → 1 loop, about every 2 seconds, while `on`. */
+function usePulse(on: boolean, period = 2000) {
+  const still = useReduceMotion();
+  const t = useMemo(() => new Animated.Value(0), []);
+  useEffect(() => {
+    if (!on || still) {
+      t.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: period, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [on, still, t, period]);
+  return { t, moving: on && !still };
+}
+
+/**
+ * A circle's icon. While people are praying in the circle (`live`), it breathes gently and a soft
+ * halo ripples out from it, like a candle flame.
+ */
+export function CircleIcon({ icon, size = 44, dark, live }: { icon: string; size?: number; dark?: boolean; live?: boolean }) {
+  const { t, moving } = usePulse(Boolean(live), 2200);
+  const scale = t.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.07, 1] });
+  const ring = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] });
+  const ringOpacity = t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.55, 0] });
+  const halo = dark ? Colors.moon : '#D93A3A';
   return (
-    <View
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      style={[styles.icon, { width: size, height: size, borderRadius: size / 2, backgroundColor: dark ? Colors.nightRaised : Colors.selectedBg }]}>
-      <Txt style={{ fontSize: size * 0.45, lineHeight: size * 0.6, fontFamily: Fonts.serif }} color={dark ? Colors.moon : Colors.night}>
-        {(GLYPHS[icon] ?? GLYPHS.people) + '︎'}
-      </Txt>
+    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: size, height: size }}>
+      {moving ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: 2, borderColor: halo, opacity: ringOpacity, transform: [{ scale: ring }] }]}
+        />
+      ) : null}
+      <Animated.View
+        style={[
+          styles.icon,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: dark ? Colors.nightRaised : Colors.selectedBg },
+          live && { borderWidth: 1.5, borderColor: halo },
+          moving && { transform: [{ scale }] },
+        ]}>
+        <Txt style={{ fontSize: size * 0.45, lineHeight: size * 0.6, fontFamily: Fonts.serif }} color={dark ? Colors.moon : Colors.night}>
+          {(GLYPHS[icon] ?? GLYPHS.people) + '︎'}
+        </Txt>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** The red "praying now" dot, with a ripple that grows and fades. */
+export function LivePulseDot({ size = 8, color = '#D93A3A' }: { size?: number; color?: string }) {
+  const { t, moving } = usePulse(true, 1600);
+  const ring = t.interpolate({ inputRange: [0, 1], outputRange: [1, 2.6] });
+  const ringOpacity = t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] });
+  return (
+    <View style={{ width: size, height: size }} accessible={false}>
+      {moving ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderRadius: size / 2, backgroundColor: color, opacity: ringOpacity, transform: [{ scale: ring }] }]}
+        />
+      ) : null}
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
     </View>
   );
 }

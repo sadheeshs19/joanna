@@ -239,7 +239,7 @@ export default function CircleScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', gap: 10 }}>
-            <CircleIcon icon={c.icon} size={64} />
+            <CircleIcon icon={c.icon} size={64} live={(c.now ?? 0) > 0} />
             <Txt variant="title" style={{ textAlign: 'center' }}>{c.title}</Txt>
             {c.description ? <Txt color={Colors.inkSoft} style={{ textAlign: 'center' }}>{c.description}</Txt> : null}
             <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>

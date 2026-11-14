@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CircleIcon, countLine } from '@/components/circle-bits';
+import { CircleIcon, countLine, LivePulseDot } from '@/components/circle-bits';
 import { CirclePrayer } from '@/components/circle-prayer';
 import { Sheen } from '@/components/sheen';
 import { Button, Card, Txt } from '@/components/ui';
@@ -154,7 +154,7 @@ export default function Circles() {
 function LiveDot({ n, light }: { n: number; light?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-      <View style={styles.dot} />
+      <LivePulseDot />
       <Txt variant="caption" color={light ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold }}>
         {n} praying now
       </Txt>
@@ -202,7 +202,7 @@ function CircleRow({
         accessibilityLabel={`${c.title}${c.prayedTonight ? ', you prayed today' : ''}. ${now ? `${now} praying now. ` : ''}${line}`}
         onPress={onToggle}
         style={styles.rowHead}>
-        <CircleIcon icon={c.icon} dark={dark} />
+        <CircleIcon icon={c.icon} dark={dark} live={now > 0} />
         <View style={{ flex: 1, gap: 3 }}>
           {dark ? (
             <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>THIS SEASON</Txt>
@@ -297,5 +297,4 @@ const styles = StyleSheet.create({
   done: { backgroundColor: Colors.selectedBg, borderRadius: 12, padding: 10, gap: 2 },
   tag: { backgroundColor: Colors.selectedBg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   tagDone: { backgroundColor: '#3E7D5A' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D93A3A' },
 });

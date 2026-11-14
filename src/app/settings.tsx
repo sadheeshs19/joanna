@@ -15,8 +15,14 @@ import { freeSeasonTonight } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
+import type { VoiceChoice } from '@/lib/types';
 
 const HOURS = [5, 6, 7, 8, 9];
+const VOICES: { id: VoiceChoice; label: string; about: string }[] = [
+  { id: 'joanna', label: 'Joanna', about: 'warm' },
+  { id: 'samuel', label: 'Samuel', about: 'calm' },
+  { id: 'grace', label: 'Grace', about: 'gentle' },
+];
 
 export default function Settings() {
   const { profile, updateProfile, reset } = useStore();
@@ -122,6 +128,24 @@ export default function Settings() {
           })}
         </View>
         <Txt variant="caption" color={Colors.brown}>Your prayers are written and spoken in this language. The app&apos;s screens stay in English.</Txt>
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <Txt variant="label">Voice{isPremium ? '' : ' · Premium'}</Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {VOICES.map((v) => (
+            <Chip
+              key={v.id}
+              label={`${v.label} · ${v.about}`}
+              selected={(profile.voice ?? 'joanna') === v.id}
+              onPress={() => {
+                if (v.id === 'joanna' || isPremium) updateProfile({ voice: v.id });
+                else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
+              }}
+            />
+          ))}
+        </View>
+        <Txt variant="caption" color={Colors.brown}>Tonight&apos;s prayer is read in this voice from the next prayer on.</Txt>
       </View>
 
       {auth.configured ? (

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -16,6 +16,8 @@ import { useStore } from '@/lib/store';
 import { streak } from '@/lib/streak';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
+// Relations that mean a child, for the kids' bedtime prayer.
+const CHILD = /\b(?:(?:grand|god|step)?(?:son|daughter|child|kid)s?|baby|boy|girl|niece|nephew)\b|बेटा|बेटी|மகன்|மகள்/i;
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -82,6 +84,21 @@ export default function Home() {
   const premiumOr = (go: () => void) => {
     if (isPremium || __DEV__) go();
     else router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } });
+  };
+
+  // A bedtime prayer for a child in the family, said by name.
+  const kidsPrayer = () => {
+    const kids = profile.family.filter((f) => CHILD.test(f.relation));
+    const play = (name: string, relation: string) => router.push({ pathname: '/player', params: { kind: 'kids', child: name, childRelation: relation } });
+    if (kids.length === 1) return play(kids[0].name, kids[0].relation);
+    if (kids.length > 1) {
+      Alert.alert('Who is it for?', undefined, [...kids.slice(0, 6).map((k) => ({ text: k.name, onPress: () => play(k.name, k.relation) })), { text: 'Cancel', style: 'cancel' as const }]);
+      return;
+    }
+    Alert.alert('Add a child first', 'Add your child in the Family tab, with a relation like Son, Daughter or Grandchild, and Joanna will pray for them by name.', [
+      { text: 'Not now', style: 'cancel' },
+      { text: 'Go to Family', onPress: () => router.push('/family' as never) },
+    ]);
   };
 
   // One "Pray now" a day is free; the player notes it as used once it starts.
@@ -206,6 +223,19 @@ export default function Home() {
           />
           <Button title="Morning blessing" kind="ghostLight" small onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'morning' } }))} style={{ minHeight: 52 }} />
         </View>
+        <View style={styles.extras}>
+          <Pressable accessibilityRole="button" onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'sleep' } }))} style={styles.extra}>
+            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>☾  Sleep prayer</Txt>
+            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 25 min{isPremium ? '' : ' · Premium'}</Txt>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => premiumOr(kidsPrayer)} style={styles.extra}>
+            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✶  For a child</Txt>
+            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 2 min{isPremium ? '' : ' · Premium'}</Txt>
+          </Pressable>
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/history' as never)} style={{ minHeight: 36, justifyContent: 'center' }}>
+          <Txt variant="small" color={festive ? Xmas.creamSoft : Colors.moonSoft}>Past prayers ›</Txt>
+        </Pressable>
       </Card>
 
       <Card glossy sheenDelay={450}>
@@ -254,6 +284,19 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  extras: { flexDirection: 'row', gap: 10 },
+  extra: {
+    flex: 1,
+    minHeight: 56,
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   avatar: {
     width: 44,

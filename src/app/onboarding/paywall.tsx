@@ -16,6 +16,15 @@ import { useStore } from '@/lib/store';
 
 const SAMPLE_SECONDS = 30;
 
+const PERKS: [string, string][] = [
+  ['A new prayer every night', 'Written for you, naming each person you love and everything in your journal.'],
+  ['Sleep prayers, about 25 minutes', 'A slow prayer that drifts into scripture and soft sound as you fall asleep.'],
+  ['Bedtime prayers for your children', 'A gentle prayer that says your child\u2019s name as you tuck them in.'],
+  ['Pray now, whenever you need', 'Type what is happening and hear a prayer for it, as often as you like.'],
+  ['Choose your voice', 'Joanna, Samuel or Grace, and a morning blessing to start each day.'],
+  ['Every prayer, kept', 'Listen again to any prayer that meant something to you.'],
+];
+
 const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 function perPeriod(pkg: PurchasesPackage) {
@@ -143,10 +152,14 @@ export default function Paywall() {
           </View>
         </View>
 
-        <View style={{ gap: 8 }}>
-          <Text style={styles.heading}>{profile.freeNightUsed ? 'A new prayer like this, every night' : 'Hear the full prayer every night'}</Text>
-          {['A personal bedtime prayer every night, with your family by name', 'Pray now, as often as you need, for any moment you type', 'A morning blessing to start the day', 'Your journal and prayer circles woven into every prayer'].map((b) => (
-            <Txt key={b} color={Colors.moonMuted}>•  {b}</Txt>
+        <View style={{ gap: 10 }}>
+          <Txt variant="caption" color={Colors.moonSoft} style={{ letterSpacing: 0.6, fontFamily: Fonts.sansBold }}>JOANNA PREMIUM</Txt>
+          <Text style={styles.heading}>The only prayer app that prays for your family by name, every night</Text>
+          {PERKS.map(([title, about]) => (
+            <View key={title} style={styles.perk}>
+              <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>{title}</Txt>
+              <Txt variant="small" color={Colors.moonMuted}>{about}</Txt>
+            </View>
           ))}
           <Txt variant="small" color={Colors.moonSoft} style={{ marginTop: 6 }}>
             {freeSeasonTonight()
@@ -217,6 +230,7 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#5A6288' },
   fill: { height: 4, borderRadius: 2, backgroundColor: Colors.moon },
   heading: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon },
+  perk: { gap: 2, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: '#5A6288' },
   plan: { flexDirection: 'row', alignItems: 'center', padding: 16, borderRadius: 16 },
   planOn: { borderWidth: 2, borderColor: Colors.moon, backgroundColor: Colors.nightRaised },
   planOff: { borderWidth: 1, borderColor: '#5A6288' },

@@ -21,6 +21,8 @@ export type Profile = {
   prayedNights?: string[];
   /** The day (YYYY-MM-DD) the one free "Pray now" of the day was used. */
   freeNowUsed?: string;
+  /** The voice prayers are read in (Premium). */
+  voice?: VoiceChoice;
 };
 
 export type Visibility = 'private' | 'family' | 'public';
@@ -42,7 +44,10 @@ export type PrayerRequest = {
   prayedNames: string[];
 };
 
-export type PrayerKind = 'night' | 'morning' | 'now';
+export type PrayerKind = 'night' | 'morning' | 'now' | 'sleep' | 'kids';
+
+/** Voices a Premium listener can choose; 'joanna' is the default. */
+export type VoiceChoice = 'joanna' | 'samuel' | 'grace';
 
 export type GeneratedPrayer = {
   kind: PrayerKind;
