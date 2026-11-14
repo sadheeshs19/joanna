@@ -57,26 +57,16 @@ export function PrayingTogether() {
           <View key={c.id} style={[styles.lift, i === 0 && { marginLeft: 4 }]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${c.title}${c.prayedTonight ? ', you prayed today' : ''}. ${c.now ? `${c.now} praying now` : `${c.tonight} prayed today`}`}
+              accessibilityLabel={`${c.title}${c.now ? `. ${c.now} praying now` : ''}`}
               onPress={() => open(c)}
               style={({ pressed }) => [styles.tile, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
               <Sheen dark={c.featured} delay={i * 350} />
               <CircleIcon icon={c.icon} size={30} dark={c.featured} />
-              <View style={{ flex: 1, gap: 1 }}>
-                <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : Colors.ink} numberOfLines={1}>
-                  {c.title}
-                </Txt>
-                {c.now ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <View style={styles.dotSmall} />
-                    <Txt variant="caption" color={c.featured ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold, fontSize: 11 }}>{c.now} now</Txt>
-                  </View>
-                ) : (
-                  <Txt variant="caption" color={c.featured ? Colors.moonSoft : Colors.brown} style={{ fontSize: 11 }} numberOfLines={1}>
-                    {c.prayedTonight ? '✓ You prayed' : c.tonight ? `${c.tonight} today` : 'Be the first'}
-                  </Txt>
-                )}
-              </View>
+              <Txt style={{ flex: 1, fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : Colors.ink} numberOfLines={2}>
+                {c.title}
+              </Txt>
+              {/* just a red dot while people are praying in this circle */}
+              {c.now ? <View style={styles.dot} /> : null}
             </Pressable>
           </View>
         ))}
@@ -90,8 +80,7 @@ const styles = StyleSheet.create({
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D93A3A' },
   lift: { borderRadius: 16, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  // Small for now: a compact chip with the icon, name and today's count.
-  tile: { width: 148, height: 56, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
+  // Small for now: a compact chip with the icon and name, and a red dot when people are praying.
+  tile: { width: 148, height: 52, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
   tileDark: { backgroundColor: Colors.night, borderColor: Colors.night },
-  dotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D93A3A' },
 });
