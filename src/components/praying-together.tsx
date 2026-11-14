@@ -61,27 +61,22 @@ export function PrayingTogether() {
               onPress={() => open(c)}
               style={({ pressed }) => [styles.tile, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
               <Sheen dark={c.featured} delay={i * 350} />
-              <View style={styles.tileTop}>
-                <CircleIcon icon={c.icon} size={36} dark={c.featured} />
-                {c.prayedTonight ? (
-                  <View style={styles.done}>
-                    <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓</Txt>
-                  </View>
-                ) : null}
-              </View>
-              <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 14, lineHeight: 18 }} color={c.featured ? Colors.moon : Colors.ink} numberOfLines={2}>
-                {c.title}
-              </Txt>
-              {c.now ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                  <View style={styles.dot} />
-                  <Txt variant="caption" color={c.featured ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold }}>{c.now} now</Txt>
-                </View>
-              ) : (
-                <Txt variant="caption" color={c.featured ? Colors.moonSoft : Colors.brown}>
-                  {c.tonight ? `${c.tonight} prayed today` : 'Be the first today'}
+              <CircleIcon icon={c.icon} size={30} dark={c.featured} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : Colors.ink} numberOfLines={1}>
+                  {c.title}
                 </Txt>
-              )}
+                {c.now ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <View style={styles.dotSmall} />
+                    <Txt variant="caption" color={c.featured ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold, fontSize: 11 }}>{c.now} now</Txt>
+                  </View>
+                ) : (
+                  <Txt variant="caption" color={c.featured ? Colors.moonSoft : Colors.brown} style={{ fontSize: 11 }} numberOfLines={1}>
+                    {c.prayedTonight ? '✓ You prayed' : c.tonight ? `${c.tonight} today` : 'Be the first'}
+                  </Txt>
+                )}
+              </View>
             </Pressable>
           </View>
         ))}
@@ -94,9 +89,9 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#D93A3A' },
-  lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  tile: { width: 140, minHeight: 132, borderRadius: 18, padding: 12, gap: 6, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
+  lift: { borderRadius: 16, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  // Small for now: a compact chip with the icon, name and today's count.
+  tile: { width: 148, height: 56, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
   tileDark: { backgroundColor: Colors.night, borderColor: Colors.night },
-  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 2 },
-  done: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#3E7D5A', alignItems: 'center', justifyContent: 'center' },
+  dotSmall: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D93A3A' },
 });
