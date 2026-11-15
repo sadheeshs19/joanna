@@ -154,17 +154,26 @@ function SkyScreen({
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const flat = StyleSheet.flatten(inner) ?? {};
   return (
     <View style={{ flex: 1, backgroundColor: bg }}>
       <LinearGradient pointerEvents="none" colors={sky} locations={[0, 0.45, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 440 }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
         {skyDecor}
       </View>
-      <SafeAreaView edges={edges} style={{ flex: 1 }}>
-        <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      </SafeAreaView>
+      {/* No safe-area band at the top: the page scrolls right up under the clock, over the still sky. */}
+      <ScrollView
+        style={{ flex: 1, backgroundColor: 'transparent' }}
+        contentContainerStyle={[
+          flat,
+          {
+            paddingTop: (Number(flat.paddingTop ?? flat.paddingVertical ?? flat.padding) || 0) + (edges.includes('top') ? insets.top : 0),
+            paddingBottom: (Number(flat.paddingBottom ?? flat.paddingVertical ?? flat.padding) || 0) + (edges.includes('bottom') ? insets.bottom : 0),
+          },
+        ]}
+        keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
     </View>
   );
 }
