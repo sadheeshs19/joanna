@@ -130,7 +130,7 @@ export default function Home() {
   return (
     <Screen sky={sky.top} skyDecor={<SkyBody sky={sky} />}>
       {/* room in the sky for the sun or moon */}
-      <View style={{ height: 34 }} />
+      <View style={{ height: 14 }} />
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="small" color={sky.textSoft}>{today}</Txt>
@@ -212,26 +212,24 @@ export default function Home() {
             </View>
           </Pressable>
         ) : null}
-        <View style={styles.rowBetween}>
-          <Txt variant="caption" color={festive ? Xmas.creamSoft : sky.cardSoft}>☾  Tonight&apos;s prayer · about 8 min</Txt>
-          {prayedTonight ? (
-            <View style={styles.prayedBadge}>
-              <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed tonight</Txt>
-            </View>
-          ) : null}
-        </View>
+        {prayedTonight ? (
+          <View style={[styles.prayedBadge, styles.prayedCorner, festive && { top: 18 }]}>
+            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed</Txt>
+          </View>
+        ) : null}
         <Text style={styles.tonight} numberOfLines={2}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
         {/* one short line: streak, what's free, and journal requests */}
         <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft} numberOfLines={1}>
           {[
+            '☾ About 8 min',
             nights >= 2 ? `🕯 ${nights} nights in a row` : null,
             access === 'season' ? '✦ Free until Christmas' : access === 'first' && !profile.freeNightUsed ? 'First prayer free' : null,
             open.length ? `${open.length} request${open.length > 1 ? 's' : ''} included` : null,
           ]
             .filter(Boolean)
-            .join('  ·  ') || 'Add a request in your journal to include it tonight'}
+            .join('  ·  ')}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button
@@ -266,9 +264,9 @@ export default function Home() {
             <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>Share ›</Txt>
           </Pressable>
         </View>
-        {/* at most three lines; tap to read it all */}
+        {/* two lines; tap to read it all */}
         <Pressable accessibilityRole="button" accessibilityHint={verseOpen ? 'Shows less' : 'Shows the whole verse'} onPress={() => setVerseOpen((v) => !v)}>
-          <Txt style={styles.verseText} numberOfLines={verseOpen ? undefined : 3}>“{verse.text}”</Txt>
+          <Txt style={styles.verseText} numberOfLines={verseOpen ? undefined : 2}>“{verse.text}”</Txt>
         </Pressable>
         <Txt variant="caption" color={Colors.brown}>{verse.ref}{advent ? ' (KJV)' : ''}</Txt>
       </Card>
@@ -339,6 +337,7 @@ const styles = StyleSheet.create({
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 26, color: Colors.moon },
+  prayedCorner: { position: 'absolute', top: 14, right: 14, zIndex: 2 },
   prayedBadge: { backgroundColor: '#3E7D5A', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
   pills: { flexDirection: 'row', gap: 8 },
   pill: { borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, minHeight: 34, justifyContent: 'center' },

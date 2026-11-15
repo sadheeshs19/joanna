@@ -74,10 +74,10 @@ const BOX = 120;
 // [diameter, colour] for each glow ring, largest first.
 const BODIES: Record<Sky['name'], { size: number; color: string; glow: [number, string][]; top: number; right: number }> = {
   // Placed in the band above the greeting (Home leaves room for it), clear of the text.
-  dawn: { size: 40, color: '#FFD27A', glow: [[118, 'rgba(255,190,120,0.18)'], [84, 'rgba(255,200,130,0.28)'], [58, 'rgba(255,215,150,0.45)']], top: -34, right: 70 },
-  day: { size: 36, color: '#FFF3C4', glow: [[110, 'rgba(255,255,255,0.22)'], [78, 'rgba(255,250,220,0.35)'], [54, 'rgba(255,245,200,0.55)']], top: -40, right: 76 },
-  evening: { size: 48, color: '#F6A27A', glow: [[120, 'rgba(246,140,120,0.16)'], [92, 'rgba(246,160,130,0.26)'], [66, 'rgba(250,180,140,0.4)']], top: -32, right: 66 },
-  night: { size: 34, color: '#F4EBD0', glow: [[92, 'rgba(244,235,208,0.08)'], [64, 'rgba(244,235,208,0.14)']], top: -38, right: 74 },
+  dawn: { size: 40, color: '#FFD27A', glow: [[118, 'rgba(255,190,120,0.18)'], [84, 'rgba(255,200,130,0.28)'], [58, 'rgba(255,215,150,0.45)']], top: -54, right: 70 },
+  day: { size: 36, color: '#FFF3C4', glow: [[110, 'rgba(255,255,255,0.22)'], [78, 'rgba(255,250,220,0.35)'], [54, 'rgba(255,245,200,0.55)']], top: -60, right: 76 },
+  evening: { size: 48, color: '#F6A27A', glow: [[120, 'rgba(246,140,120,0.16)'], [92, 'rgba(246,160,130,0.26)'], [66, 'rgba(250,180,140,0.4)']], top: -52, right: 66 },
+  night: { size: 34, color: '#F4EBD0', glow: [[92, 'rgba(244,235,208,0.08)'], [64, 'rgba(244,235,208,0.14)']], top: -58, right: 74 },
 };
 
 // Little stars around the moon: [left, top, size] inside the box.
