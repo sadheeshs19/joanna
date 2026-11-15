@@ -102,14 +102,14 @@ export function CirclePrayer({
           {state === 'loading' ? (
             <ActivityIndicator color={Colors.night} />
           ) : (
-            <Txt style={{ fontSize: 20, lineHeight: 24 }} color={Colors.night}>
+            <Txt style={{ fontSize: 24, lineHeight: 28 }} color={Colors.night}>
               {status.playing ? '❚❚' : '▶'}
             </Txt>
           )}
         </Pressable>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>Tonight&apos;s circle prayer</Txt>
-          <Txt variant="caption" color={Colors.moonSoft}>
+          <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold, fontSize: 17, lineHeight: 23 }}>Tonight&apos;s circle prayer</Txt>
+          <Txt color={Colors.moonSoft} style={{ fontSize: 14, lineHeight: 20 }}>
             {state === 'loading'
               ? 'Preparing it for everyone in the circle. This takes about half a minute the first time.'
               : state === 'error'
@@ -131,7 +131,7 @@ export function CirclePrayer({
 
 const styles = StyleSheet.create({
   card: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.lg, gap: 12, overflow: 'hidden' },
-  play: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 4, borderRadius: 2, backgroundColor: Colors.nightBorder, overflow: 'hidden' },
-  fill: { height: 4, backgroundColor: Colors.moon },
+  play: { width: 64, height: 64, borderRadius: 32, backgroundColor: Colors.moon, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 6, borderRadius: 3, backgroundColor: Colors.nightBorder, overflow: 'hidden' },
+  fill: { height: 6, backgroundColor: Colors.moon },
 });

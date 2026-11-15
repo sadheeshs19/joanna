@@ -111,14 +111,14 @@ export default function Circles() {
         }>
         <View style={{ paddingTop: 8, gap: 4 }}>
           <Txt variant="title">Prayer circles</Txt>
-          <Txt variant="small" color={Colors.brown}>Pray together with others. Tap a circle to hear tonight&apos;s prayer.</Txt>
+          <Txt color={Colors.brown} style={big.body}>Pray together with others. Tap a circle to hear tonight&apos;s prayer.</Txt>
         </View>
 
         {/* Start your own circle, or join one with the code a friend sent */}
         <View style={{ gap: 8 }}>
           <Button title="＋ Start a circle" small onPress={startCircle} />
           <Pressable accessibilityRole="button" onPress={() => router.push('/circle/code' as never)} hitSlop={8} style={styles.codeLink}>
-            <Txt variant="small" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>🎟  Have an invite code?</Txt>
+            <Txt color={Colors.night} style={[big.body, { fontFamily: Fonts.sansBold }]}>🎟  Have an invite code?</Txt>
           </Pressable>
           {!session ? <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>Starting or joining a private circle asks you to sign in, so circles stay safe.</Txt> : null}
         </View>
@@ -135,13 +135,13 @@ export default function Circles() {
 
         {official.length ? (
           <View style={{ gap: 10 }}>
-            <Txt variant="label">Pray with everyone</Txt>
+            <Txt variant="label" style={big.meta}>Pray with everyone</Txt>
             {official.map((c, i) => row(c, { tag: praying.has(c.id) ? 'Bedtime' : undefined }, i + 1))}
           </View>
         ) : null}
 
         <View style={{ gap: 10 }}>
-          <Txt variant="label">Your circles</Txt>
+          <Txt variant="label" style={big.meta}>Your circles</Txt>
           {data && data.mine.length === 0 ? (
             <Card>
               <Txt variant="small" color={Colors.inkSoft}>
@@ -160,7 +160,7 @@ function LiveDot({ n, light }: { n: number; light?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
       <LivePulseDot />
-      <Txt variant="caption" color={light ? '#FFB4AA' : '#A3222B'} style={{ fontFamily: Fonts.sansBold }}>
+      <Txt color={light ? '#FFB4AA' : '#A3222B'} style={[big.meta, { fontFamily: Fonts.sansBold }]}>
         {n} praying now
       </Txt>
     </View>
@@ -208,34 +208,34 @@ function CircleRow({
         accessibilityLabel={`${c.title}${c.prayedTonight ? ', you prayed today' : ''}. ${now ? `${now} praying now. ` : ''}${line}`}
         onPress={onToggle}
         style={styles.rowHead}>
-        <CircleIcon icon={c.icon} dark={dark} live={now > 0} color={tint} />
+        <CircleIcon icon={c.icon} size={54} dark={dark} live={now > 0} color={tint} />
         <View style={{ flex: 1, gap: 3 }}>
           {dark ? (
-            <Txt variant="caption" color={Colors.moonSoft} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>THIS SEASON</Txt>
+            <Txt color={Colors.moonSoft} style={[big.meta, { fontFamily: Fonts.sansBold, letterSpacing: 0.6 }]}>THIS SEASON</Txt>
           ) : null}
-          <Txt style={{ fontFamily: Fonts.sansBold }} color={dark ? fg : tint.text} numberOfLines={1}>
+          <Txt style={[big.title, { fontFamily: Fonts.sansBold }]} color={dark ? fg : tint.text} numberOfLines={2}>
             {c.title}
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {now ? <LiveDot n={now} light={dark} /> : null}
-            {line ? <Txt variant="caption" color={soft}>{now ? `· ${line}` : line}</Txt> : null}
+            {line ? <Txt color={soft} style={big.meta}>{now ? `· ${line}` : line}</Txt> : null}
           </View>
         </View>
         {c.prayedTonight ? (
           <View style={[styles.tag, styles.tagDone]}>
-            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✓ Prayed</Txt>
+            <Txt color={Colors.moon} style={[big.tag, { fontFamily: Fonts.sansBold }]}>✓ Prayed</Txt>
           </View>
         ) : tag ? (
           <View style={styles.tag}>
-            <Txt variant="caption" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>{tag}</Txt>
+            <Txt color={Colors.night} style={[big.tag, { fontFamily: Fonts.sansBold }]}>{tag}</Txt>
           </View>
         ) : null}
-        <Txt color={soft} style={{ fontSize: 18, transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</Txt>
+        <Txt color={soft} style={{ fontSize: 26, lineHeight: 30, transform: [{ rotate: open ? '90deg' : '0deg' }] }}>›</Txt>
       </Pressable>
 
       {open ? (
         <View style={styles.body}>
-          {c.description ? <Txt variant="small" color={dark ? Colors.moonMuted : Colors.inkSoft}>{c.description}</Txt> : null}
+          {c.description ? <Txt color={dark ? Colors.moonMuted : Colors.inkSoft} style={big.body}>{c.description}</Txt> : null}
 
           {c.verse ? (
             <Pressable
@@ -243,23 +243,23 @@ function CircleRow({
               accessibilityHint="Share this verse"
               onPress={() => router.push({ pathname: '/share-verse', params: { text: c.verse!.text, ref: c.verse!.ref } })}
               style={[styles.verse, dark && styles.verseDark]}>
-              <Txt style={{ fontFamily: Fonts.serif, fontSize: 15, lineHeight: 22 }} color={fg}>
+              <Txt style={{ fontFamily: Fonts.serif, fontSize: 18, lineHeight: 27 }} color={fg}>
                 &ldquo;{c.verse.text}&rdquo;
               </Txt>
-              <Txt variant="caption" color={soft}>{c.verse.ref} (KJV) · Share</Txt>
+              <Txt color={soft} style={big.meta}>{c.verse.ref} (KJV) · Share</Txt>
             </Pressable>
           ) : null}
 
           {c.prayedTonight ? (
             <View style={styles.done}>
-              <Txt variant="small" style={{ fontFamily: Fonts.sansBold }}>✓ You prayed with this circle today</Txt>
-              <Txt variant="caption" color={Colors.brown}>You can listen again any time tonight.</Txt>
+              <Txt style={[big.body, { fontFamily: Fonts.sansBold }]}>✓ You prayed with this circle today</Txt>
+              <Txt color={Colors.brown} style={big.meta}>You can listen again any time tonight.</Txt>
             </View>
           ) : null}
 
           <CirclePrayer circleId={c.id} title={c.title} onPrayed={onPrayed} onLive={setLiveNow} />
 
-          <Txt variant="caption" color={soft} style={{ textAlign: 'center' }}>
+          <Txt color={soft} style={[big.meta, { textAlign: 'center' }]}>
             {[c.tonight ? `${c.tonight} prayed today` : null, c.week ? `${c.week} this week` : null].filter(Boolean).join(' · ') || 'Be the first to pray with this circle today'}
           </Txt>
 
@@ -268,7 +268,6 @@ function CircleRow({
               <Button
                 title="Open circle ›"
                 kind={dark ? 'ghostLight' : 'secondary'}
-                small
                 onPress={() => router.push({ pathname: '/circle/[id]', params: { id: c.id } })}
                 style={{ flex: 1 }}
               />
@@ -276,7 +275,6 @@ function CircleRow({
               <Button
                 title={inBedtime ? 'In my bedtime prayer ✓' : 'Add to my bedtime prayer'}
                 kind={dark ? 'ghostLight' : 'secondary'}
-                small
                 onPress={onToggleBedtime}
                 style={{ flex: 1 }}
               />
@@ -289,19 +287,27 @@ function CircleRow({
   );
 }
 
+// Larger text on the circle cards so they're easy to read for older eyes.
+const big = StyleSheet.create({
+  title: { fontSize: 18, lineHeight: 24 },
+  meta: { fontSize: 14, lineHeight: 20 },
+  body: { fontSize: 16, lineHeight: 24 },
+  tag: { fontSize: 13, lineHeight: 17 },
+});
+
 const styles = StyleSheet.create({
-  codeLink: { alignSelf: 'center', minHeight: 36, justifyContent: 'center' },
+  codeLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   inner: { paddingHorizontal: Space.xl, paddingTop: Space.lg, paddingBottom: Space.huge * 3, gap: Space.xl },
   // A soft shadow so the glossy cards lift off the page (on an outer view, since the card clips).
   lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   row: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
   rowDark: { backgroundColor: Colors.night, borderColor: Colors.night, borderRadius: 22 },
   rowOpen: { borderColor: Colors.borderStrong },
-  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 64 },
-  body: { paddingHorizontal: 14, paddingBottom: 14, gap: 12 },
-  verse: { backgroundColor: Colors.parchment, borderRadius: 14, padding: 12, gap: 4 },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: 14, minHeight: 84 },
+  body: { paddingHorizontal: 16, paddingBottom: 18, gap: 14 },
+  verse: { backgroundColor: Colors.parchment, borderRadius: 14, padding: 14, gap: 6 },
   verseDark: { backgroundColor: Colors.nightRaised },
-  done: { backgroundColor: Colors.selectedBg, borderRadius: 12, padding: 10, gap: 2 },
-  tag: { backgroundColor: Colors.selectedBg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  done: { backgroundColor: Colors.selectedBg, borderRadius: 12, padding: 12, gap: 4 },
+  tag: { backgroundColor: Colors.selectedBg, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5 },
   tagDone: { backgroundColor: '#3E7D5A' },
 });
