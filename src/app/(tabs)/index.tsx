@@ -24,9 +24,11 @@ const CHILD = /\b(?:(?:grand|god|step)?(?:son|daughter|child|kid)s?|baby|boy|gir
 
 function greeting(d = new Date()) {
   const h = d.getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+  // after midnight it is still night, not morning, for someone up late
+  if (h >= 4 && h < 12) return 'Good morning';
+  if (h >= 12 && h < 17) return 'Good afternoon';
+  if (h >= 17 && h < 21) return 'Good evening';
+  return 'Good night';
 }
 
 export default function Home() {
