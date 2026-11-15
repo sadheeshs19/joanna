@@ -49,10 +49,11 @@ export function VerseCard({ verse, cardStyle, shape = 'square', heading, width =
 
 // Gold stars and soft snow, drawn with plain views so the card captures cleanly as an image.
 const STARS = [
-  [0.62, 0.06, 0.04], [0.08, 0.86, 0.035], [0.93, 0.62, 0.03],
+  // kept in the margins, clear of the words and the Joanna name at the bottom
+  [0.62, 0.06, 0.04], [0.03, 0.55, 0.035], [0.93, 0.62, 0.03],
 ] as const;
 const SNOW = [
-  [0.15, 0.1], [0.35, 0.05], [0.55, 0.16], [0.62, 0.04], [0.25, 0.22], [0.86, 0.36], [0.05, 0.42], [0.96, 0.85], [0.45, 0.93], [0.72, 0.9], [0.18, 0.68],
+  [0.15, 0.1], [0.35, 0.05], [0.55, 0.16], [0.62, 0.04], [0.25, 0.22], [0.86, 0.36], [0.05, 0.42], [0.965, 0.8], [0.3, 0.965], [0.7, 0.965], [0.025, 0.72],
 ] as const;
 
 function ChristmasDecor({ width, height }: { width: number; height: number; red: boolean }) {
