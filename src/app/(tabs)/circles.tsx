@@ -186,7 +186,7 @@ function CircleRow({
 }) {
   // While you are playing the prayer, the live count comes straight from the server's answer.
   const [liveNow, setLiveNow] = useState(0);
-  const now = Math.max(c.now ?? 0, liveNow >= 2 ? liveNow : 0);
+  const now = Math.max(c.now ?? 0, liveNow);
   const line = countLine(c);
   const fg = dark ? Colors.moon : Colors.ink;
   const soft = dark ? Colors.moonSoft : Colors.brown;

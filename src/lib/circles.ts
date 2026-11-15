@@ -20,7 +20,7 @@ export type CircleSummary = {
   members: number;
   featured?: boolean;
   isOwner?: boolean;
-  /** People playing this circle's prayer right now (0 unless at least 2). */
+  /** People playing this circle's prayer right now. */
   now?: number;
   /** This phone prayed with the circle tonight. */
   prayedTonight?: boolean;
