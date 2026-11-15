@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors, Fonts, Space } from '@/constants/theme';
 import { PrayingTogether } from '@/components/praying-together';
 import { SkyBody } from '@/components/sky-body';
 import { skyAt } from '@/lib/sky';
@@ -257,6 +257,8 @@ export default function Home() {
         </View>
       </Card>
 
+      {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
+      <View style={styles.sheet}>
       <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
@@ -303,6 +305,7 @@ export default function Home() {
           ))}
         </View>
       </View>
+      </View>
     </Screen>
   );
 }
@@ -339,6 +342,16 @@ const styles = StyleSheet.create({
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 26, color: Colors.moon },
   prayedCorner: { position: 'absolute', top: 14, right: 14, zIndex: 2 },
   prayedBadge: { backgroundColor: '#3E7D5A', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  sheet: {
+    backgroundColor: Colors.parchment,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginHorizontal: -Space.xl,
+    paddingHorizontal: Space.xl,
+    paddingTop: Space.lg,
+    paddingBottom: Space.lg,
+    gap: Space.lg,
+  },
   pills: { flexDirection: 'row', gap: 8 },
   pill: { borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, minHeight: 34, justifyContent: 'center' },
   pillFestive: { borderColor: Xmas.pineBorder, backgroundColor: 'rgba(255,255,255,0.06)' },
