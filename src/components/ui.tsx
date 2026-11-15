@@ -14,7 +14,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -65,16 +65,8 @@ export function Screen({
   const bg = dark ? Colors.night : Colors.parchment;
   const inner = [styles.inner, style];
   if (sky && scroll) {
-    return (
-      <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: sky[0] }}>
-        <ScrollView style={{ backgroundColor: sky[0] }} contentContainerStyle={[inner, { flexGrow: 1, backgroundColor: bg }]} keyboardShouldPersistTaps="handled">
-          {/* solid sky above the top (for pull-down), then sky → page over the first ~420 points */}
-          <LinearGradient pointerEvents="none" colors={[sky[0], sky[0], sky[1], sky[2]]} locations={[0, 0.59, 0.8, 1]} style={styles.sky} />
-          {skyDecor}
-          {children}
-        </ScrollView>
-      </SafeAreaView>
-    );
+    // The sky stays still behind the page; the content scrolls over it.
+    return <SkyScreen sky={sky} skyDecor={skyDecor} edges={edges} inner={inner} bg={bg}>{children}</SkyScreen>;
   }
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg }}>
@@ -145,6 +137,37 @@ const buttonKinds: Record<ButtonKind, { bg: string; fg: string; border: string }
   ghostLight: { bg: 'transparent', fg: Colors.moon, border: '#5A6288' },
   answered: { bg: Colors.answeredBg, fg: Colors.answeredInk, border: Colors.answeredBg },
 };
+
+function SkyScreen({
+  sky,
+  skyDecor,
+  edges,
+  inner,
+  bg,
+  children,
+}: {
+  sky: [string, string, string];
+  skyDecor?: ReactNode;
+  edges: ('top' | 'bottom')[];
+  inner: StyleProp<ViewStyle>;
+  bg: string;
+  children: ReactNode;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor: bg }}>
+      <LinearGradient pointerEvents="none" colors={sky} locations={[0, 0.45, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 440 }} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
+        {skyDecor}
+      </View>
+      <SafeAreaView edges={edges} style={{ flex: 1 }}>
+        <ScrollView style={{ backgroundColor: 'transparent' }} contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}
 
 /**
  * A card. `glossy` gives it a glass-like reflection with a slow sweep of light (start it a little
@@ -259,7 +282,6 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
   buttonText: { fontFamily: Fonts.sansBold, fontSize: 16 },
-  sky: { position: 'absolute', top: -600, left: 0, right: 0, height: 600 + 420 },
   lift: { shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   card: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: Radius.lg, padding: Space.lg, gap: Space.sm },
   cardDark: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.xl, gap: Space.md },
