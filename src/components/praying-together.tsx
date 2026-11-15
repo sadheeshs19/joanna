@@ -3,7 +3,6 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CircleIcon, LivePulseDot } from '@/components/circle-bits';
-import { Sheen } from '@/components/sheen';
 import { Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { circleColor } from '@/lib/circle-colors';
@@ -61,7 +60,6 @@ export function PrayingTogether() {
               accessibilityLabel={`${c.title}${c.now ? `. ${c.now} praying now` : ''}`}
               onPress={() => open(c)}
               style={({ pressed }) => [styles.tile, !c.featured && { backgroundColor: circleColor(c).bg, borderColor: circleColor(c).icon }, c.featured && styles.tileDark, pressed && { opacity: 0.9 }]}>
-              <Sheen dark={c.featured} delay={i * 350} />
               <CircleIcon icon={c.icon} size={30} dark={c.featured} live={(c.now ?? 0) > 0} color={circleColor(c)} />
               <Txt style={{ flex: 1, fontFamily: Fonts.sansBold, fontSize: 13, lineHeight: 17 }} color={c.featured ? Colors.moon : circleColor(c).text} numberOfLines={2}>
                 {c.title}

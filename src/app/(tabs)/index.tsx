@@ -181,7 +181,7 @@ export default function Home() {
         </View>
       ) : null}
 
-      <Card dark glossy gradient={festive ? undefined : sky.card} style={festive ? styles.festive : undefined}>
+      <Card dark glossy shine={false} gradient={festive ? undefined : sky.card} style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {!festive && sky.stars ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -259,7 +259,7 @@ export default function Home() {
 
       {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
       <View style={styles.sheet}>
-      <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
+      <Card glossy sheenDelay={0} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })}>
@@ -280,7 +280,7 @@ export default function Home() {
           <Txt variant="subheading">Pray now</Txt>
           <Txt variant="caption" color={Colors.brown}>{isPremium ? '2 to 3 min · plays once' : freeNow ? '2 to 3 min · 1 free today' : '2 to 3 min · Premium'}</Txt>
         </View>
-        <Card glossy sheenDelay={900}>
+        <Card glossy sheenDelay={450}>
           <Txt variant="label">What&apos;s happening right now?</Txt>
           <TextInput
             value={situation}

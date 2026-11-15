@@ -180,12 +180,15 @@ export function Card({
   glossy,
   sheenDelay = 0,
   gradient,
+  shine = true,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   dark?: boolean;
   glossy?: boolean;
   sheenDelay?: number;
+  /** The glass reflection and sweep of light (on by default for glossy cards). */
+  shine?: boolean;
   /** Two colours to fill the card with, top-left to bottom-right (needs `glossy`). */
   gradient?: [string, string];
 }) {
@@ -195,7 +198,7 @@ export function Card({
     <View style={[styles.lift, { borderRadius: dark ? Radius.xl : Radius.lg, backgroundColor: dark ? Colors.night : Colors.paper }]}>
       <View style={[dark ? styles.cardDark : styles.card, style, { overflow: 'hidden' }]}>
         {gradient ? <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} /> : null}
-        <Sheen dark={dark} delay={sheenDelay} />
+        {shine ? <Sheen dark={dark} delay={sheenDelay} /> : null}
         {children}
       </View>
     </View>
