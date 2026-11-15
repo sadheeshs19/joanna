@@ -26,3 +26,9 @@ test('joined circles reach the night prayer only', () => {
   assert.ok(night.includes('Praying for Grandpa') && night.includes('Psalm 23:1'));
   assert.ok(!JSON.stringify(buildPrompt('morning', ctx)).includes('Praying for Grandpa'));
 });
+
+import { codeVariants, newInviteCode } from '../src/circles.js';
+test('invite codes are easy to type', () => {
+  for (let i = 0; i < 50; i++) assert.match(newInviteCode(), /^[A-HJKMNP-Z2-9]{6}$/);
+  assert.deepEqual(codeVariants(' k7pm 3x '), ['k7pm3x', 'K7PM3X']);
+});

@@ -71,6 +71,19 @@ export async function seedOfficial(db: SupabaseClient) {
   if (error) throw error;
 }
 
+// Invite codes people can read out and type: 6 characters, capitals and numbers, without
+// look-alikes (no O/0, I/1/L).
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function newInviteCode() {
+  const bytes = randomBytes(6);
+  return Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+}
+/** The ways a typed code might be stored: as typed (older codes are mixed case) and in capitals. */
+export function codeVariants(code: unknown) {
+  const typed = String(code ?? '').trim().replace(/\s+/g, '').slice(0, 40);
+  return [...new Set([typed, typed.toUpperCase()])].filter(Boolean);
+}
+
 /** Remove the saved circle prayers (audio files) of circles that are being deleted. */
 export async function removeCircleAudio(db: SupabaseClient, circleIds: string[]) {
   for (const id of circleIds) {
@@ -347,7 +360,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
 
   // ---- Invite links ------------------------------------------------------------------
   app.get<{ Params: { code: string } }>('/api/circles/invite/:code', async (req, reply) => {
-    const { data: c } = await db.from('circles').select(COLS).eq('invite_code', req.params.code).eq('kind', 'private').maybeSingle();
+    const { data: c } = await db.from('circles').select(COLS).in('invite_code', codeVariants(req.params.code)).eq('kind', 'private').maybeSingle();
     if (!c || c.hidden) return reply.code(404).send({ error: 'This invite link is no longer valid.' });
     const n = (await counts([c.id], guessNight())).get(c.id);
     return summary(c, n);
@@ -359,7 +372,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     async (req, reply) => {
       const user = await needUser(req, reply);
       if (!user) return;
-      const { data: c } = await db.from('circles').select('id, hidden').eq('invite_code', cleanText(req.body?.code, 40)).eq('kind', 'private').maybeSingle();
+      const { data: c } = await db.from('circles').select('id, hidden').in('invite_code', codeVariants(req.body?.code)).eq('kind', 'private').maybeSingle();
       if (!c || c.hidden) return reply.code(404).send({ error: 'This invite link is no longer valid.' });
       const { count } = await db.from('circle_members').select('user_id', { count: 'exact', head: true }).eq('circle_id', c.id);
       if ((count ?? 0) >= MAX_MEMBERS) return reply.code(409).send({ error: 'This circle is full.' });
@@ -395,7 +408,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
           icon: 'heart',
           owner_id: user.id,
           owner_name: name,
-          invite_code: randomBytes(6).toString('base64url'),
+          invite_code: newInviteCode(),
           verse_ref: firstVerse?.ref ?? null,
           verse_text: firstVerse?.text ?? null,
         })
@@ -757,7 +770,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
 
   // ---- Invite page (opens the app, or the store) --------------------------------------------
   app.get<{ Params: { code: string } }>('/c/:code', async (req, reply) => {
-    const { data: c } = await db.from('circles').select('id, title, description, owner_name, verse_ref, verse_text, hidden').eq('invite_code', req.params.code).eq('kind', 'private').maybeSingle();
+    const { data: c } = await db.from('circles').select('id, title, description, owner_name, verse_ref, verse_text, hidden, invite_code').in('invite_code', codeVariants(req.params.code)).eq('kind', 'private').maybeSingle();
     reply.type('text/html; charset=utf-8');
     if (!c || c.hidden) {
       return reply.code(404).send(layout('Joanna', 'Prayer circle', `<div class="doc"><h1>This invite link is no longer valid</h1><p class="muted">Ask the person who shared it for a new link.</p></div>`));
@@ -776,7 +789,8 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   ${c.description ? `<p>${escapeHtml(c.description as string)}</p>` : ''}
   ${c.verse_text ? `<p class="quote">“${escapeHtml(c.verse_text as string)}”<br><span class="soon">${escapeHtml(c.verse_ref as string)}</span></p>` : ''}
   <a class="cta" href="joanna://join/${code}">Open in Joanna</a>
-  <p class="soon">Don't have Joanna yet? <a style="color:var(--moon)" href="${escapeHtml(store)}">Get it free</a>, then open this link again.</p>
+  <p class="soon">Don't have Joanna yet? <a style="color:var(--moon)" href="${escapeHtml(store)}">Get it free</a>, then open this link again, or tap <b>Join with code</b> on the Circles tab and enter:</p>
+  <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:4px 0">${escapeHtml(String(c.invite_code ?? code))}</p>
 </section>`,
       ),
     );
