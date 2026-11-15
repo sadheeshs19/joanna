@@ -123,6 +123,9 @@ export function renderPrivacy() {
 <h2>Prayer circles</h2>
 <p>If you join or start a prayer circle, we save that you are a member, the name you show in the circle, and anything you post there (comments, an update, the circle’s name and description and its pinned verse). Other members of a private circle can see your name and posts. Each night, a short spoken prayer for each circle is written by Anthropic’s Claude from the circle’s name, description, verse and update, and saved so everyone in the circle hears the same prayer. To keep circles safe, what you write is checked by an automated filter, which uses Anthropic’s Claude, before it appears; reports and blocks are saved so we can review them. When you pray with a circle, we count it against your random device identifier, without your name. Leaving a circle or deleting a comment removes it; deleting your account removes your memberships, posts and circles you started.</p>
 
+<h2>Your age range (optional)</h2>
+<p>When you set up Joanna, or later in Settings, you can choose an age range such as 25–34. It is saved with your random device identifier, never with your name, and we only look at it as a total (for example, how many people are 25–34), to understand who uses Joanna. You can change it or remove it in Settings at any time.</p>
+
 <h2>A random device identifier</h2>
 <p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
 

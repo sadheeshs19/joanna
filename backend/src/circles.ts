@@ -185,6 +185,26 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     };
   });
 
+  // ---- Who uses Joanna (optional age range) ----------------------------------------------
+  // Only counted in total, by phone, never shown to anyone else.
+  const AGE_RANGES = ['under-18', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'] as const;
+  app.post<{ Body: { ageRange?: string | null } }>(
+    '/api/about-me',
+    { config: { rateLimit: { max: 30, timeWindow: '1 hour' } } },
+    async (req, reply) => {
+      const device = deviceOf(req);
+      if (!device) return reply.code(400).send({ error: 'Missing device id' });
+      const age = req.body?.ageRange;
+      if (age === null || age === undefined || age === '') {
+        await db.from('device_profiles').delete().eq('device_id', device);
+        return { ok: true };
+      }
+      if (!(AGE_RANGES as readonly string[]).includes(age)) return reply.code(400).send({ error: 'Unknown age range' });
+      await db.from('device_profiles').upsert({ device_id: device, age_range: age, updated_at: new Date().toISOString() });
+      return { ok: true };
+    },
+  );
+
   // ---- Praying now ---------------------------------------------------------------------
   // While a phone plays a circle's prayer it checks in every 30 seconds; it stops counting
   // a little after it stops checking in. Old check-ins are cleared out as new ones arrive.
@@ -864,6 +884,17 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       db.from('broadcasts').select('id, sent_at, recipients'),
     ]);
     const sentBy = new Map((sent ?? []).map((b) => [b.id as string, b]));
+    // Age ranges people chose (optional), as totals only.
+    const { data: ages } = await db.from('device_profiles').select('age_range');
+    const ageCounts = new Map<string, number>();
+    for (const a of ages ?? []) ageCounts.set(a.age_range as string, (ageCounts.get(a.age_range as string) ?? 0) + 1);
+    const ageTotal = ages?.length ?? 0;
+    const ageRows = AGE_RANGES.map((r) => {
+      const n = ageCounts.get(r) ?? 0;
+      const pct = ageTotal ? Math.round((n / ageTotal) * 100) : 0;
+      return `<tr><td>${r === 'under-18' ? 'Under 18' : r}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${pct}%"></div></td><td style="text-align:right">${pct}%</td></tr>`;
+    }).join('');
+    const ageTable = `<h2>Who uses Joanna</h2><p class="muted">${ageTotal} people chose an age range (it's optional).</p><table style="width:100%;border-collapse:collapse">${ageRows}</table>`;
     const announce = ANNOUNCEMENTS.map((a) => {
       const done = sentBy.get(a.id);
       const button = done
@@ -875,7 +906,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       layout(
         'Reports · Joanna',
         'Reports',
-        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
       ),
     );
   });
