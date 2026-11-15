@@ -6,6 +6,7 @@ import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'reac
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { PrayingTogether } from '@/components/praying-together';
+import { SkyBody } from '@/components/sky-body';
 import { skyAt } from '@/lib/sky';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
@@ -126,7 +127,9 @@ export default function Home() {
   const today = (preview ? new Date(`${preview}T21:00:00`) : new Date()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <Screen sky={sky.top}>
+    <Screen sky={sky.top} skyDecor={<SkyBody sky={sky} />}>
+      {/* room in the sky for the sun or moon */}
+      <View style={{ height: 34 }} />
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="small" color={sky.textSoft}>{today}</Txt>

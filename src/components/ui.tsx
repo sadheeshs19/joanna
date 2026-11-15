@@ -50,6 +50,7 @@ export function Screen({
   style,
   edges = ['top'],
   sky,
+  skyDecor,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -58,6 +59,8 @@ export function Screen({
   edges?: ('top' | 'bottom')[];
   /** A sky at the top of the page (three colours, fading into the page). Scrolls with the content. */
   sky?: [string, string, string];
+  /** Something drawn in the sky, behind the content (the sun or moon). */
+  skyDecor?: ReactNode;
 }) {
   const bg = dark ? Colors.night : Colors.parchment;
   const inner = [styles.inner, style];
@@ -67,6 +70,7 @@ export function Screen({
         <ScrollView style={{ backgroundColor: sky[0] }} contentContainerStyle={[inner, { flexGrow: 1, backgroundColor: bg }]} keyboardShouldPersistTaps="handled">
           {/* solid sky above the top (for pull-down), then sky → page over the first ~420 points */}
           <LinearGradient pointerEvents="none" colors={[sky[0], sky[0], sky[1], sky[2]]} locations={[0, 0.59, 0.8, 1]} style={styles.sky} />
+          {skyDecor}
           {children}
         </ScrollView>
       </SafeAreaView>
