@@ -136,11 +136,14 @@ export default function Home() {
           <Txt variant="small" color={sky.textSoft}>{today}</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Txt variant="title" color={sky.text} style={{ flexShrink: 1 }}>{greeting()}, {profile.name}</Txt>
-            {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessible={false} /> : null}
           </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.avatar}>
-          <Txt variant="label">{profile.name.slice(0, 1).toUpperCase()}</Txt>
+        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} style={styles.avatarSpot}>
+          {/* At Christmas the profile circle hangs inside a wreath, like one on a front door. */}
+          <View style={[styles.avatar, festive && styles.avatarFestive]}>
+            <Txt variant="label" color={festive ? Xmas.cream : undefined}>{profile.name.slice(0, 1).toUpperCase()}</Txt>
+          </View>
+          {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessible={false} pointerEvents="none" /> : null}
         </Pressable>
       </View>
 
@@ -320,6 +323,8 @@ const STARS = [
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
+  avatarSpot: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  avatarFestive: { width: 36, height: 36, borderRadius: 18, backgroundColor: Xmas.redDeep, borderColor: Xmas.gold },
   avatar: {
     width: 44,
     height: 44,
@@ -336,7 +341,8 @@ const styles = StyleSheet.create({
   markDone: { backgroundColor: Xmas.goldSoft },
   markNow: { backgroundColor: Xmas.red, borderWidth: 1, borderColor: Xmas.gold },
   festive: { backgroundColor: Xmas.pine, overflow: 'hidden', paddingTop: 26 },
-  wreath: { width: 44, height: 44, marginTop: -4 },
+  // the wreath's opening sits a little above its middle, with the bow hanging below
+  wreath: { position: 'absolute', width: 84, height: 84, top: -18, left: -20 },
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
   tonight: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 26, color: Colors.moon },
