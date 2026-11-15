@@ -100,7 +100,7 @@ export default function CircleScreen() {
   const invite = () =>
     inviteUrl &&
     Share.share({
-      message: `Join our prayer circle "${c.title}" on Joanna. We pray for this every night 🙏 ${inviteUrl}\n\nOr open Joanna, tap Join with code on the Circles tab, and enter ${c.inviteCode}`,
+      message: `Join our prayer circle "${c.title}" on Joanna. We pray for this every night 🙏 ${inviteUrl}\n\nOr open Joanna, tap "Have an invite code?" on the Circles tab, and enter ${c.inviteCode}`,
     });
 
   const prayNow = () => {

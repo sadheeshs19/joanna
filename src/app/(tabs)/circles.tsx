@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CircleIcon, countLine, LivePulseDot } from '@/components/circle-bits';
@@ -24,17 +24,8 @@ export default function Circles() {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [codeOpen, setCodeOpen] = useState(false);
-  const [code, setCode] = useState('');
 
   const startCircle = () => router.push(session ? '/circle/new' : { pathname: '/onboarding/account', params: { from: 'circles' } });
-  const joinWithCode = () => {
-    const c = code.replace(/\s+/g, '').trim();
-    if (c.length < 4) return;
-    setCode('');
-    setCodeOpen(false);
-    router.push({ pathname: '/join/[code]', params: { code: c } });
-  };
 
   const load = useCallback(async () => {
     try {
@@ -124,43 +115,12 @@ export default function Circles() {
         </View>
 
         {/* Start your own circle, or join one with the code a friend sent */}
-        <View style={{ gap: 10 }}>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button title="＋ Start a circle" small onPress={startCircle} style={{ flex: 1 }} />
-            <Button
-              title="Join with code"
-              kind="secondary"
-              small
-              onPress={() => {
-                LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-                setCodeOpen((o) => !o);
-              }}
-              style={{ flex: 1 }}
-            />
-          </View>
-          {codeOpen ? (
-            <View style={styles.codeBox}>
-              <Txt variant="small" color={Colors.inkSoft}>Enter the invite code a friend shared with you.</Txt>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput
-                  value={code}
-                  onChangeText={(t) => setCode(t.toUpperCase())}
-                  placeholder="K7PM3X"
-                  placeholderTextColor="#B0A08A"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  autoFocus
-                  maxLength={12}
-                  returnKeyType="go"
-                  onSubmitEditing={joinWithCode}
-                  style={styles.codeInput}
-                  accessibilityLabel="Invite code"
-                />
-                <Button title="Join" small disabled={code.replace(/\s+/g, '').length < 4} onPress={joinWithCode} />
-              </View>
-            </View>
-          ) : null}
-          {!session ? <Txt variant="caption" color={Colors.brown}>Starting or joining a private circle asks you to sign in, so circles stay safe.</Txt> : null}
+        <View style={{ gap: 8 }}>
+          <Button title="＋ Start a circle" small onPress={startCircle} />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/circle/code' as never)} hitSlop={8} style={styles.codeLink}>
+            <Txt variant="small" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>🎟  Have an invite code?</Txt>
+          </Pressable>
+          {!session ? <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>Starting or joining a private circle asks you to sign in, so circles stay safe.</Txt> : null}
         </View>
 
         {!data && !error ? <ActivityIndicator color={Colors.night} style={{ marginTop: 40 }} /> : null}
@@ -330,20 +290,7 @@ function CircleRow({
 }
 
 const styles = StyleSheet.create({
-  codeBox: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 16, padding: 12, gap: 8 },
-  codeInput: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.borderStrong,
-    backgroundColor: Colors.parchment,
-    paddingHorizontal: 14,
-    fontFamily: Fonts.sansBold,
-    fontSize: 18,
-    letterSpacing: 3,
-    color: Colors.ink,
-  },
+  codeLink: { alignSelf: 'center', minHeight: 36, justifyContent: 'center' },
   inner: { paddingHorizontal: Space.xl, paddingTop: Space.lg, paddingBottom: Space.huge * 3, gap: Space.xl },
   // A soft shadow so the glossy cards lift off the page (on an outer view, since the card clips).
   lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },

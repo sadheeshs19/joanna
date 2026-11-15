@@ -77,6 +77,10 @@ function Root() {
         <Stack.Screen name="circle/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/ask" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="circle/code"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.45], sheetGrabberVisible: true, sheetCornerRadius: 24 }}
+        />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
         <Stack.Screen name="christmas" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
