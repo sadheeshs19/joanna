@@ -116,6 +116,7 @@ export default function Home() {
 
   // The sky follows the time of day (the Christmas look takes over the tonight card in the season).
   const sky = skyAt();
+  const [verseOpen, setVerseOpen] = useState(false);
   // White clock and battery over the night sky, only while Home is showing.
   useFocusEffect(
     useCallback(() => {
@@ -197,19 +198,18 @@ export default function Home() {
         ) : null}
         {advent ? (
           <Pressable
-            style={{ gap: 8 }}
+            style={{ gap: 6 }}
             accessibilityRole="button"
             accessibilityLabel={`24 Nights to Christmas. Night ${advent.night} of 24: ${advent.theme}. About the 24 nights`}
             onPress={() => router.push('/christmas' as never)}>
-            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>
-              ✦  24 NIGHTS TO CHRISTMAS · NIGHT {advent.night}
+            <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.5 }} numberOfLines={1}>
+              ✦  NIGHT {advent.night} OF 24 · {advent.theme.toUpperCase()}
             </Txt>
             <View style={styles.marks}>
               {Array.from({ length: 24 }, (_, i) => (
                 <View key={i} style={[styles.mark, i < advent.night - 1 && styles.markDone, i === advent.night - 1 && styles.markNow]} />
               ))}
             </View>
-            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Tonight: {advent.theme}</Txt>
           </Pressable>
         ) : null}
         <View style={styles.rowBetween}>
@@ -220,19 +220,18 @@ export default function Home() {
             </View>
           ) : null}
         </View>
-        <Text style={styles.tonight}>
+        <Text style={styles.tonight} numberOfLines={2}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
-        {nights >= 2 ? (
-          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>🕯  {nights} nights of prayer in a row</Txt>
-        ) : null}
-        {access === 'season' ? (
-          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>✦  Free for everyone until Christmas</Txt>
-        ) : access === 'first' && !profile.freeNightUsed ? (
-          <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansMedium }}>Your first prayer is free</Txt>
-        ) : null}
-        <Txt variant="small" color={Colors.moonSoft}>
-          {open.length ? `Includes ${open.length} open request${open.length > 1 ? 's' : ''} from your journal` : 'Add a request in your journal to include it tonight'}
+        {/* one short line: streak, what's free, and journal requests */}
+        <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft} numberOfLines={1}>
+          {[
+            nights >= 2 ? `🕯 ${nights} nights in a row` : null,
+            access === 'season' ? '✦ Free until Christmas' : access === 'first' && !profile.freeNightUsed ? 'First prayer free' : null,
+            open.length ? `${open.length} request${open.length > 1 ? 's' : ''} included` : null,
+          ]
+            .filter(Boolean)
+            .join('  ·  ') || 'Add a request in your journal to include it tonight'}
         </Txt>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button
@@ -246,28 +245,32 @@ export default function Home() {
           />
           <Button title="Morning blessing" kind="ghostLight" small onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'morning' } }))} style={{ minHeight: 52 }} />
         </View>
-        <View style={styles.extras}>
-          <Pressable accessibilityRole="button" onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'sleep' } }))} style={styles.extra}>
-            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>☾  Sleep prayer</Txt>
-            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 25 min{isPremium ? '' : ' · Premium'}</Txt>
+        {/* more prayers, as small pills on one row */}
+        <View style={styles.pills}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Sleep prayer, about 25 minutes${isPremium ? '' : ', Premium'}`} onPress={() => premiumOr(() => router.push({ pathname: '/player', params: { kind: 'sleep' } }))} style={[styles.pill, festive && styles.pillFestive]}>
+            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>☾ Sleep</Txt>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => premiumOr(kidsPrayer)} style={styles.extra}>
-            <Txt variant="small" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✶  For a child</Txt>
-            <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft}>About 2 min{isPremium ? '' : ' · Premium'}</Txt>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Prayer for a child, about 2 minutes${isPremium ? '' : ', Premium'}`} onPress={() => premiumOr(kidsPrayer)} style={[styles.pill, festive && styles.pillFestive]}>
+            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>✶ For a child</Txt>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Past prayers" onPress={() => router.push('/history' as never)} style={[styles.pill, festive && styles.pillFestive]}>
+            <Txt variant="caption" color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>Past ›</Txt>
           </Pressable>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/history' as never)} style={{ minHeight: 36, justifyContent: 'center' }}>
-          <Txt variant="small" color={festive ? Xmas.creamSoft : Colors.moonSoft}>Past prayers ›</Txt>
-        </Pressable>
       </Card>
 
-      <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg }}>
+      <Card glossy sheenDelay={450} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
-          <Button title="Share" kind="secondary" small onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })} style={{ minHeight: 36 }} />
+          <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })}>
+            <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>Share ›</Txt>
+          </Pressable>
         </View>
-        <Txt variant="verse">“{verse.text}”</Txt>
-        <Txt variant="small" color={Colors.brown}>{verse.ref}{advent ? ' (KJV)' : ''}</Txt>
+        {/* at most three lines; tap to read it all */}
+        <Pressable accessibilityRole="button" accessibilityHint={verseOpen ? 'Shows less' : 'Shows the whole verse'} onPress={() => setVerseOpen((v) => !v)}>
+          <Txt style={styles.verseText} numberOfLines={verseOpen ? undefined : 3}>“{verse.text}”</Txt>
+        </Pressable>
+        <Txt variant="caption" color={Colors.brown}>{verse.ref}{advent ? ' (KJV)' : ''}</Txt>
       </Card>
 
       <PrayingTogether />
@@ -315,19 +318,6 @@ const STARS = [
 ] as const;
 
 const styles = StyleSheet.create({
-  extras: { flexDirection: 'row', gap: 10 },
-  extra: {
-    flex: 1,
-    minHeight: 56,
-    justifyContent: 'center',
-    gap: 2,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   avatar: {
     width: 44,
@@ -341,15 +331,19 @@ const styles = StyleSheet.create({
   },
   soon: { backgroundColor: Colors.selectedBg, borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: Colors.night },
   marks: { flexDirection: 'row', gap: 3 },
-  mark: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.16)' },
+  mark: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
   markDone: { backgroundColor: Xmas.goldSoft },
   markNow: { backgroundColor: Xmas.red, borderWidth: 1, borderColor: Xmas.gold },
   festive: { backgroundColor: Xmas.pine, overflow: 'hidden', paddingTop: 26 },
   wreath: { width: 44, height: 44, marginTop: -4 },
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
-  tonight: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30, color: Colors.moon },
+  tonight: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 26, color: Colors.moon },
   prayedBadge: { backgroundColor: '#3E7D5A', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  pills: { flexDirection: 'row', gap: 8 },
+  pill: { borderRadius: 999, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)', backgroundColor: 'rgba(255,255,255,0.08)', paddingHorizontal: 12, minHeight: 34, justifyContent: 'center' },
+  pillFestive: { borderColor: Xmas.pineBorder, backgroundColor: 'rgba(255,255,255,0.06)' },
+  verseText: { fontFamily: Fonts.serif, fontSize: 16, lineHeight: 23, color: Colors.ink },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   situation: {
     minHeight: 64,
