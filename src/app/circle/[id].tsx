@@ -99,7 +99,9 @@ export default function CircleScreen() {
 
   const invite = () =>
     inviteUrl &&
-    Share.share({ message: `Join our prayer circle "${c.title}" on Joanna. We pray for this every night 🙏 ${inviteUrl}` });
+    Share.share({
+      message: `Join our prayer circle "${c.title}" on Joanna. We pray for this every night 🙏 ${inviteUrl}\n\nOr open Joanna, tap Join with code on the Circles tab, and enter ${c.inviteCode}`,
+    });
 
   const prayNow = () => {
     const situation = `Praying together with the "${c.title}" prayer circle: ${c.description}${c.verse ? ` (${c.verse.ref})` : ''}`;
@@ -312,7 +314,14 @@ export default function CircleScreen() {
               />
             )}
             <Button title="Pray for this now" kind="secondary" onPress={prayNow} />
-            {c.isOwner && inviteUrl ? <Button title="Invite people" kind="secondary" onPress={invite} /> : null}
+            {c.isOwner && inviteUrl ? (
+              <View style={{ gap: 6 }}>
+                <Button title="Invite people" kind="secondary" onPress={invite} />
+                <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center' }} selectable>
+                  Invite code: <Txt variant="small" style={{ fontFamily: Fonts.sansBold, letterSpacing: 2 }} selectable>{c.inviteCode}</Txt>
+                </Txt>
+              </View>
+            ) : null}
           </View>
 
           {/* Comments, in private circles */}

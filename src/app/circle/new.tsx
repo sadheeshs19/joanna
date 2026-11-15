@@ -29,7 +29,9 @@ export default function NewCircle() {
       router.replace({ pathname: '/circle/[id]', params: { id: res.id } });
       // Offer the invite link straight away.
       setTimeout(() => {
-        Share.share({ message: `Join our prayer circle "${title.trim()}" on Joanna. We pray for this every night 🙏 ${url}` }).catch(() => {});
+        Share.share({
+          message: `Join our prayer circle "${title.trim()}" on Joanna. We pray for this every night 🙏 ${url}\n\nOr open Joanna, tap Join with code on the Circles tab, and enter ${res.inviteCode}`,
+        }).catch(() => {});
       }, 600);
     } catch (e) {
       showCircleError(e);
