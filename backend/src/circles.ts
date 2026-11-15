@@ -143,8 +143,8 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     tonight: n?.tonight ?? 0,
     week: n?.week ?? 0,
     members: n?.members ?? 0,
-    // Only shown when at least 2 are praying, so a circle never says "0 praying now".
-    now: (n?.now ?? 0) >= 2 ? n!.now : 0,
+    // People playing the circle's prayer right now (including you); the app shows the red dot from 1.
+    now: n?.now ?? 0,
     prayedTonight: n?.prayedTonight ?? false,
   });
 
