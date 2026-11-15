@@ -32,6 +32,11 @@ async function call<T>(path: string, body?: unknown, method = body ? 'POST' : 'G
   return (await res.json()) as T;
 }
 
+/** Save (or clear, with null) the optional age range. Best effort. */
+export async function saveAgeRange(ageRange: string | null) {
+  await call('/api/about-me', { ageRange }).catch(() => {});
+}
+
 // Prayer circles to remember in tonight's prayer (set from lib/circles, kept here to avoid a loop of imports).
 let circlesTonight: { id: string; title: string; verse?: string }[] = [];
 export function setTonightCircles(list: { id: string; title: string; verse?: string }[]) {

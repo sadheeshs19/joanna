@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { AgePicker } from '@/components/age-picker';
 import { Button, Card, Chip, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
@@ -86,6 +87,8 @@ export default function Settings() {
       </View>
 
       <Field label="Your name" value={profile.name} onChangeText={(name) => updateProfile({ name })} autoCapitalize="words" />
+
+      <AgePicker />
 
       <View style={{ gap: 10 }}>
         <Txt variant="label">What&apos;s on your heart</Txt>

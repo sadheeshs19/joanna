@@ -175,3 +175,11 @@ create table if not exists circle_presence (
 );
 create index if not exists circle_presence_seen on circle_presence (circle_id, seen_at);
 alter table circle_presence enable row level security;
+
+-- The age range someone chose (optional), by phone; only counted in total.
+create table if not exists device_profiles (
+  device_id text primary key,
+  age_range text not null,
+  updated_at timestamptz not null default now()
+);
+alter table device_profiles enable row level security;

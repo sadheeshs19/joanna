@@ -23,6 +23,8 @@ export type Profile = {
   freeNowUsed?: string;
   /** The voice prayers are read in (Premium). */
   voice?: VoiceChoice;
+  /** Optional, e.g. '25-34'. Only counted in total on our side, never shown to anyone. */
+  ageRange?: string;
 };
 
 export type Visibility = 'private' | 'family' | 'public';

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { AgePicker } from '@/components/age-picker';
 import { Button, Card, Field, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { useStore } from '@/lib/store';
@@ -35,6 +36,8 @@ export default function NameAndFamily() {
       </View>
 
       <Field label="Your first name" value={name} onChangeText={setName} placeholder="Misa" autoCapitalize="words" returnKeyType="next" />
+
+      <AgePicker />
 
       <View style={{ gap: 10 }}>
         <Txt variant="label">Your family and friends</Txt>
