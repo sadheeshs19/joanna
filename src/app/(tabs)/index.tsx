@@ -8,6 +8,7 @@ import { Colors, Fonts, Space } from '@/constants/theme';
 import { AdventCandles } from '@/components/advent-candles';
 import { PrayingTogether } from '@/components/praying-together';
 import { SkyBody } from '@/components/sky-body';
+import { SnowCap } from '@/components/snow-cap';
 import { skyAt } from '@/lib/sky';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
@@ -195,6 +196,7 @@ export default function Home() {
         </View>
       ) : null}
 
+      <View>
       <Card dark glossy shine={false} gradient={festive ? undefined : sky.card} style={festive ? styles.festive : undefined}>
         {festive ? <View style={styles.ribbon} /> : null}
         {!festive && sky.stars ? (
@@ -268,6 +270,8 @@ export default function Home() {
           </Pressable>
         </View>
       </Card>
+        {festive ? <SnowCap /> : null}
+      </View>
 
       {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
       <View style={styles.sheet}>

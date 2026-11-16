@@ -2,7 +2,7 @@
   "expo": {
     "name": "Joanna",
     "slug": "joanna",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "joanna",
@@ -71,6 +71,12 @@
             }
           }
         ]
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Joanna uses motion so you can shake the snow off the Christmas card."
+        }
       ]
     ],
     "experiments": {
