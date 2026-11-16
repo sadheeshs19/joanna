@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { CandleField } from '@/components/candle-field';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
@@ -19,6 +21,9 @@ export default function Streak() {
   const milestone = celebrate ? Number(celebrate) : 0;
   const verse = milestone ? MILESTONE_VERSES[milestone] : null;
   const next = MILESTONES.find((m) => m > info.count);
+  const { width } = useWindowDimensions();
+  // one candle for each night up to the next milestone (past 100, the field grows in fifties)
+  const fieldSize = milestone || next || Math.ceil((info.count + 1) / 50) * 50;
 
   const share = () =>
     Share.share({
@@ -48,6 +53,16 @@ export default function Streak() {
           </Txt>
         </View>
       )}
+
+      {/* a field of candles: one lights for every night in a row */}
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <CandleField size={fieldSize} lit={Math.min(info.count, fieldSize)} width={width - 48} lightLast={info.prayedTonight} />
+        <Txt color={Colors.moonSoft} style={{ fontSize: 14, textAlign: 'center' }}>
+          {milestone
+            ? `Every candle lit, ${milestone} nights in a row`
+            : `${Math.min(info.count, fieldSize)} of ${fieldSize} candles lit · ${fieldSize - info.count} more to ${fieldSize} nights`}
+        </Txt>
+      </View>
 
       {/* the last seven nights, as candles */}
       <View style={styles.week} accessibilityLabel={`Last seven nights: ${info.week.filter((w) => w.state === 'lit').length} prayed`}>
