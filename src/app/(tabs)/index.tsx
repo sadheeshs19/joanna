@@ -16,7 +16,7 @@ import { nightAccess, nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
-import { streak } from '@/lib/streak';
+import { MILESTONES, streakInfo } from '@/lib/streak';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
 // Relations that mean a child, for the kids' bedtime prayer.
@@ -32,7 +32,7 @@ function greeting(d = new Date()) {
 }
 
 export default function Home() {
-  const { profile, requests } = useStore();
+  const { profile, requests, updateProfile } = useStore();
   const { isPremium } = usePurchases();
   const [situation, setSituation] = useState('');
   const advent = adventTonight();
@@ -70,7 +70,19 @@ export default function Home() {
   const access = nightAccess(profile, isPremium);
   const freeTonight = access !== 'locked';
   const freeNow = nowAccess(profile, isPremium) !== 'locked';
-  const nights = streak(profile.prayedNights);
+  const streakNow = streakInfo(profile.prayedNights);
+  const nights = streakNow.count;
+  useFocusEffect(
+    useCallback(() => {
+      const hit = MILESTONES.find((m) => m === nights);
+      if (hit && streakNow.prayedTonight && !(profile.celebrated ?? []).includes(hit)) {
+        updateProfile({ celebrated: [...(profile.celebrated ?? []), hit] });
+        const t = setTimeout(() => router.push({ pathname: '/streak', params: { celebrate: String(hit) } }), 600);
+        return () => clearTimeout(t);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [nights, streakNow.prayedTonight]),
+  );
   // Whether tonight's bedtime prayer has been played (by the real date, not a preview date).
   const prayedTonight = (profile.prayedNights ?? []).includes(nightKey(new Date()));
 
@@ -221,17 +233,19 @@ export default function Home() {
         <Text style={styles.tonight} numberOfLines={2}>
           Lord, watch over {profile.name} tonight{firstFamily ? `, and give ${firstFamily} your peace` : ''}.
         </Text>
-        {/* one short line: streak, what's free, and journal requests */}
+        {/* one short line: streak, what's free, and journal requests (tap for the streak) */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Your prayer streak" onPress={() => router.push('/streak')} hitSlop={8}>
         <Txt variant="caption" color={festive ? Xmas.creamSoft : Colors.moonSoft} numberOfLines={1}>
           {[
-            '☾ About 8 min',
-            nights >= 2 ? `🕯 ${nights} nights in a row` : null,
+            nights >= 1 ? `🕯 ${nights} ${nights === 1 ? 'night' : 'nights'}` : streakNow.welcomeBack ? '🕯 Welcome back' : '☾ About 8 min',
+            nights >= 1 ? '☾ About 8 min' : null,
             access === 'season' ? '✦ Free until Christmas' : access === 'first' && !profile.freeNightUsed ? 'First prayer free' : null,
             open.length ? `${open.length} request${open.length > 1 ? 's' : ''} included` : null,
           ]
             .filter(Boolean)
             .join('  ·  ')}
         </Txt>
+        </Pressable>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Button
             title={prayedTonight ? 'Listen again' : 'Begin prayer'}

@@ -7,6 +7,8 @@ import { Txt } from '@/components/ui';
 import { Colors, Fonts, Radius, Space } from '@/constants/theme';
 import { formatTime } from '@/lib/audio';
 import { circlePrayer, markPrayed, sendPresence } from '@/lib/circles';
+import { useStore } from '@/lib/store';
+import { withTonight } from '@/lib/streak';
 
 /**
  * Tonight's circle prayer: one short spoken prayer for the whole circle, the same for everyone in it.
@@ -24,6 +26,7 @@ export function CirclePrayer({
   /** How many people are playing this prayer right now, while this phone is playing it. */
   onLive?: (now: number) => void;
 }) {
+  const { profile, updateProfile } = useStore();
   const voice = useAudioPlayer(null, { updateInterval: 500 });
   const status = useAudioPlayerStatus(voice);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -52,11 +55,14 @@ export function CirclePrayer({
       voice.play();
       if (!counted.current) {
         counted.current = true;
+        // praying with a circle keeps the streak going too
+        updateProfile({ prayedNights: withTonight(profile.prayedNights) });
         markPrayed([circleId])
           .then(() => onPrayed?.())
           .catch(() => {});
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.isLoaded, voice, circleId, onPrayed]);
 
   // While playing, check in every 30 seconds so others see "praying now"; check out when it stops.

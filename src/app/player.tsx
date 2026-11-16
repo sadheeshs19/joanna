@@ -123,8 +123,9 @@ export default function Player() {
         prayedNights: withTonight(profile.prayedNights),
         ...(!isPremium && !profile.freeNightUsed && !freeSeasonTonight() ? { freeNightUsed: nightKey() } : {}),
       });
-    } else if (kind === 'now' && !isPremium) {
-      updateProfile({ freeNowUsed: dayKey() });
+    } else if (kind === 'now') {
+      // every prayer keeps the candle lit, a quick "Pray now" too
+      updateProfile({ prayedNights: withTonight(profile.prayedNights), ...(!isPremium ? { freeNowUsed: dayKey() } : {}) });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, status.playing, isPremium, profile.prayedNights, profile.freeNightUsed, updateProfile]);
