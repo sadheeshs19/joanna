@@ -8,11 +8,11 @@ const LIT = require('@/assets/images/streak/streak-candle-lit.png');
 const FLAME = require('@/assets/images/streak/streak-flame.png');
 const HALO = require('@/assets/images/streak/streak-halo.png');
 
-const CW = 16; // candle width
-const CH = 40; // candle height
+const CW = 10; // candle width
+const CH = 25; // candle height
 
 /**
- * The 24 nights of Advent as two shelves of twelve candles on the Tonight card:
+ * The 24 nights of Advent as a shelf of 24 candles on the Tonight card:
  * a flickering flame for every night prayed, tonight's candle glowing gold, nights to come faint.
  */
 export function AdventCandles({ night, prayedNights }: { night: number; prayedNights?: string[] }) {
@@ -31,17 +31,13 @@ export function AdventCandles({ night, prayedNights }: { night: number; prayedNi
 
   return (
     <View style={styles.wrap} accessible accessibilityLabel={`${count} of 24 Advent candles lit`}>
-      {[0, 1].map((r) => (
-        <View key={r} style={styles.shelfWrap}>
-          <View style={styles.row}>
-            {Array.from({ length: 12 }, (_, i) => {
-              const n = r * 12 + i + 1;
-              return <AdventCandle key={n} n={n} lit={isLit(n)} tonight={n === night} future={n > night} clock={clock} />;
-            })}
-          </View>
-          <View style={styles.shelf} />
-        </View>
-      ))}
+      <View style={styles.row}>
+        {Array.from({ length: 24 }, (_, i) => {
+          const n = i + 1;
+          return <AdventCandle key={n} n={n} lit={isLit(n)} tonight={n === night} future={n > night} clock={clock} />;
+        })}
+      </View>
+      <View style={styles.shelf} />
     </View>
   );
 }
@@ -60,7 +56,7 @@ function AdventCandle({ n, lit, tonight, future, clock }: { n: number; lit: bool
   }, [n]);
   const input = pts.map((_, i) => i / 8);
   const flick = clock.interpolate({ inputRange: input, outputRange: pts });
-  const sway = clock.interpolate({ inputRange: input, outputRange: pts.map((p) => (p - 0.98) * 6) });
+  const sway = clock.interpolate({ inputRange: input, outputRange: pts.map((p) => (p - 0.98) * 4) });
 
   return (
     <View style={styles.slot}>
@@ -69,7 +65,7 @@ function AdventCandle({ n, lit, tonight, future, clock }: { n: number; lit: bool
           <Animated.Image source={HALO} style={[styles.halo, { opacity: Animated.multiply(flick, 0.75) }]} />
           <Animated.Image
             source={FLAME}
-            style={[styles.flame, { transform: [{ translateY: 14 }, { translateX: sway }, { scaleY: flick }, { translateY: -14 }] }]}
+            style={[styles.flame, { transform: [{ translateY: 9 }, { translateX: sway }, { scaleY: flick }, { translateY: -9 }] }]}
           />
         </>
       ) : null}
@@ -80,21 +76,20 @@ function AdventCandle({ n, lit, tonight, future, clock }: { n: number; lit: bool
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 4, marginBottom: 6 },
-  shelfWrap: { paddingTop: 18 },
+  wrap: { paddingTop: 12, marginBottom: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
-  slot: { width: 22, height: CH, alignItems: 'center', justifyContent: 'flex-end' },
+  slot: { width: 11, height: CH, alignItems: 'center', justifyContent: 'flex-end' },
   // the brass shelf the candles stand on
   shelf: { height: 3, borderRadius: 2, backgroundColor: '#B08A45', opacity: 0.9 },
-  flame: { position: 'absolute', width: 14, height: 28, top: -18, left: 4 },
-  halo: { position: 'absolute', width: 40, height: 40, top: -26, left: -9 },
+  flame: { position: 'absolute', width: 9, height: 18, top: -11, left: 1 },
+  halo: { position: 'absolute', width: 26, height: 26, top: -16, left: -7.5 },
   tonightGlow: {
     position: 'absolute',
-    width: CW + 4,
-    height: CH + 4,
-    bottom: -2,
-    borderRadius: 4,
-    borderWidth: 1.5,
+    width: CW + 3,
+    height: CH + 3,
+    bottom: -1.5,
+    borderRadius: 3,
+    borderWidth: 1,
     borderColor: '#E9C46A',
     shadowColor: '#E9C46A',
     shadowOpacity: 0.9,
