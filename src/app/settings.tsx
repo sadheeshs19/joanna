@@ -243,6 +243,12 @@ export default function Settings() {
             ))}
             <Chip label="Off (today)" selected={!preview} onPress={() => choosePreview(null)} />
           </View>
+          <Txt variant="label">See the streak page with</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {[3, 5, 7, 12, 21, 40].map((n) => (
+              <Chip key={n} label={`${n} nights`} onPress={() => router.push({ pathname: '/streak', params: { demo: String(n) } })} />
+            ))}
+          </View>
         </Card>
       ) : null}
 

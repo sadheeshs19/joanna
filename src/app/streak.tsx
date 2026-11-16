@@ -6,6 +6,7 @@ import { CandleTable } from '@/components/candle-table';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { useStore } from '@/lib/store';
+import { nightKey, nightNow } from '@/lib/api';
 import { MILESTONES, MILESTONE_VERSES, streakInfo, type NightState } from '@/lib/streak';
 
 // candlelight colours for this page: a dark wood room
@@ -16,11 +17,18 @@ const STORE_LINK =
     ? 'https://play.google.com/store/apps/details?id=com.joannaprayer.app'
     : 'https://apps.apple.com/app/id6833011607';
 
+function demoNights(n: number) {
+  const now = nightNow();
+  return Array.from({ length: n }, (_, i) => nightKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 21))).reverse();
+}
+
 /** Your nights of prayer: the week in candles, grace, milestones. Opened from Home, or to celebrate a milestone. */
 export default function Streak() {
   const { profile } = useStore();
-  const { celebrate } = useLocalSearchParams<{ celebrate?: string }>();
-  const info = streakInfo(profile.prayedNights);
+  const { celebrate, demo } = useLocalSearchParams<{ celebrate?: string; demo?: string }>();
+  // testing: "See the streak page with N nights" in Settings shows N nights in a row, without saving anything
+  const nights = demo ? demoNights(Number(demo)) : profile.prayedNights;
+  const info = streakInfo(nights);
   const milestone = celebrate ? Number(celebrate) : 0;
   const verse = milestone ? MILESTONE_VERSES[milestone] : null;
   const next = MILESTONES.find((m) => m > info.count);
