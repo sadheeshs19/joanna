@@ -117,8 +117,10 @@ function Candle({ state }: { state: NightState }) {
     <View style={{ alignItems: 'center', height: 64, justifyContent: 'flex-end' }}>
       {lit ? (
         <>
-          <View style={[styles.glow, state === 'grace' && { opacity: 0.35 }]} />
-          <View style={[styles.flame, state === 'grace' && { backgroundColor: '#D8C08A' }]} />
+          <View style={styles.flameWrap}>
+            <View style={[styles.flame, state === 'grace' && { backgroundColor: '#D8C08A' }]} />
+          </View>
+          <View style={styles.wickLit} />
         </>
       ) : (
         <View style={styles.wick} />
@@ -139,8 +141,10 @@ const styles = StyleSheet.create({
   kicker: { fontFamily: Fonts.sansBold, letterSpacing: 1.2, fontSize: 13 },
   big: { fontFamily: Fonts.serifMedium, fontSize: 34, lineHeight: 42, color: Colors.moon, textAlign: 'center' },
   week: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  glow: { position: 'absolute', top: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: '#F4B860', opacity: 0.22 },
-  flame: { width: 12, height: 12, marginBottom: 4, backgroundColor: '#F4B860', borderTopLeftRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, transform: [{ rotate: '45deg' }] },
+  // a teardrop: a rotated square with one sharp corner, stretched tall
+  flameWrap: { transform: [{ scaleY: 1.5 }], marginBottom: 5, shadowColor: '#F4B860', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  flame: { width: 9, height: 9, backgroundColor: '#F4B860', borderTopLeftRadius: 9, borderBottomLeftRadius: 9, borderBottomRightRadius: 9, transform: [{ rotate: '45deg' }] },
+  wickLit: { width: 2, height: 4, backgroundColor: '#3B2A1A' },
   wick: { width: 2, height: 6, backgroundColor: Colors.moonSoft, marginBottom: 2, opacity: 0.6 },
   body: { width: 18, height: 34, borderRadius: 4, backgroundColor: '#F4F1EA' },
   verse: { backgroundColor: Colors.nightRaised, borderRadius: 18, padding: 18, gap: 8 },
