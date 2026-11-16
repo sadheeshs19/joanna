@@ -13,6 +13,8 @@ import {
   type TextProps,
   type TextStyle,
   type ViewStyle,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,9 +53,12 @@ export function Screen({
   edges = ['top'],
   sky,
   skyDecor,
+  onScroll,
 }: {
   children: ReactNode;
   scroll?: boolean;
+  /** Called as the page scrolls (Home uses it to shake the snow off the Christmas card). */
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
   dark?: boolean;
   style?: StyleProp<ViewStyle>;
   edges?: ('top' | 'bottom')[];
@@ -66,12 +71,12 @@ export function Screen({
   const inner = [styles.inner, style];
   if (sky && scroll) {
     // The sky stays still behind the page; the content scrolls over it.
-    return <SkyScreen sky={sky} skyDecor={skyDecor} edges={edges} inner={inner} bg={bg}>{children}</SkyScreen>;
+    return <SkyScreen sky={sky} skyDecor={skyDecor} edges={edges} inner={inner} bg={bg} onScroll={onScroll}>{children}</SkyScreen>;
   }
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: bg }}>
       {scroll ? (
-        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32}>
           {children}
         </ScrollView>
       ) : (
@@ -145,6 +150,7 @@ function SkyScreen({
   inner,
   bg,
   children,
+  onScroll,
 }: {
   sky: [string, string, string];
   skyDecor?: ReactNode;
@@ -152,6 +158,7 @@ function SkyScreen({
   inner: StyleProp<ViewStyle>;
   bg: string;
   children: ReactNode;
+  onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
   const insets = useSafeAreaInsets();
   const flat = StyleSheet.flatten(inner) ?? {};
@@ -171,7 +178,9 @@ function SkyScreen({
             paddingBottom: (Number(flat.paddingBottom ?? flat.paddingVertical ?? flat.padding) || 0) + (edges.includes('bottom') ? insets.bottom : 0),
           },
         ]}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={32}>
         {children}
       </ScrollView>
     </View>

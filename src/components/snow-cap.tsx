@@ -16,6 +16,12 @@ const MAX_FLAKES = 140;
 const HINT_KEY = 'joanna.snowcap.hinted';
 let kept: Flake[] = []; // survives leaving Home and coming back
 let nextId = 1;
+// anything can knock the snow off: a shake, or a quick swipe of the page
+const knockers = new Set<(fraction: number) => void>();
+/** Knock some of the settled snow off the card: 1 = all of it. */
+export function knockSnow(fraction: number) {
+  knockers.forEach((k) => k(fraction));
+}
 
 /** Place this absolutely over the card: it draws the snow on the card's top edge and lets it tumble over the card. */
 export function SnowCap() {
@@ -70,6 +76,27 @@ export function SnowCap() {
       })
       .catch(() => {});
   }, [pile.length, hint]);
+
+  // a swipe knocks off some of the snow, a hard one all of it
+  useEffect(() => {
+    const k = (fraction: number) => {
+      const p = pileRef.current;
+      if (!p.length) return;
+      const falling = fraction >= 1 ? p : p.filter(() => Math.random() < fraction);
+      if (!falling.length) return;
+      const ids = new Set(falling.map((f) => f.id));
+      setTumbling((t) => [...t, ...falling]);
+      setPile((cur) => {
+        const left = cur.filter((f) => !ids.has(f.id));
+        kept = left;
+        return left;
+      });
+    };
+    knockers.add(k);
+    return () => {
+      knockers.delete(k);
+    };
+  }, []);
 
   // shake the phone: all the settled snow comes down
   useEffect(() => {

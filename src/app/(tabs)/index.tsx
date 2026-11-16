@@ -1,14 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts, Space } from '@/constants/theme';
 import { AdventCandles } from '@/components/advent-candles';
 import { PrayingTogether } from '@/components/praying-together';
 import { SkyBody } from '@/components/sky-body';
-import { SnowCap } from '@/components/snow-cap';
+import { SnowCap, knockSnow } from '@/components/snow-cap';
 import { skyAt } from '@/lib/sky';
 import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
@@ -143,8 +143,22 @@ export default function Home() {
   const preview = getPreviewDay();
   const today = (preview ? new Date(`${preview}T21:00:00`) : new Date()).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // swiping the page up or down shakes snow off the Christmas card: the faster the swipe, the more falls
+  const lastScroll = useRef({ y: 0, t: 0, knocked: 0 });
+  const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y;
+    const now = Date.now();
+    const l = lastScroll.current;
+    const speed = l.t ? Math.abs(y - l.y) / Math.max(1, now - l.t) : 0; // points per millisecond
+    lastScroll.current = { y, t: now, knocked: l.knocked };
+    if (speed > 0.8 && now - l.knocked > 250) {
+      lastScroll.current.knocked = now;
+      knockSnow(Math.min(1, (speed - 0.5) / 2.5));
+    }
+  };
+
   return (
-    <Screen sky={sky.top} skyDecor={<SkyBody sky={sky} />}>
+    <Screen sky={sky.top} skyDecor={<SkyBody sky={sky} />} onScroll={festive ? onSwipe : undefined}>
       {/* room in the sky for the sun or moon */}
       <View style={{ height: 14 }} />
       <View style={styles.header}>
