@@ -77,6 +77,13 @@ export function setPreviewDay(day: string | null) {
   previewDay = day;
 }
 
+/** The moment to count prayers from: now, or the preview night (at 9 pm) while previewing another date. */
+export function nightNow(): Date {
+  if (!previewDay) return new Date();
+  const [y, m, d] = previewDay.split('-').map(Number);
+  return new Date(y, m - 1, d, 21);
+}
+
 export function nightKey(d?: Date) {
   if (!d && previewDay) return previewDay;
   const t = new Date((d ?? new Date()).getTime() - 4 * 3600_000);

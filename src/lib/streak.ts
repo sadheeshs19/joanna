@@ -1,7 +1,7 @@
-import { nightKey } from './api';
+import { nightKey, nightNow } from './api';
 
 /** Add tonight to the list of nights prayed (kept to the last 400). */
-export function withTonight(nights: string[] | undefined, now = new Date()) {
+export function withTonight(nights: string[] | undefined, now = nightNow()) {
   const key = nightKey(now);
   const list = nights ?? [];
   if (list.includes(key)) return list;
@@ -39,16 +39,17 @@ function walk(set: Set<string>, from: Date) {
   return { count, graced };
 }
 
-export function streak(nights: string[] | undefined, now = new Date()) {
+export function streak(nights: string[] | undefined, now = nightNow()) {
   return streakInfo(nights, now).count;
 }
 
 export type NightState = 'lit' | 'grace' | 'tonight' | 'missed';
 
-export function streakInfo(nights: string[] | undefined, now = new Date()) {
-  const list = nights ?? [];
-  const set = new Set(list);
+export function streakInfo(nights: string[] | undefined, now = nightNow()) {
   const tonight = nightKey(now);
+  // nights from a date preview that are still ahead don't count yet
+  const list = (nights ?? []).filter((k) => k <= tonight);
+  const set = new Set(list);
   const prayedTonight = set.has(tonight);
   const start = prayedTonight ? now : back(now);
   const { count, graced } = walk(set, start);

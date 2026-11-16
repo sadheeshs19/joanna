@@ -14,7 +14,7 @@ export function AdventCandles({ night, prayedNights }: { night: number; prayedNi
     <View style={styles.row} accessibilityLabel={`${[...Array(24)].filter((_, i) => prayed.has(`${year}-12-${String(i + 1).padStart(2, '0')}`)).length} of 24 nights prayed`}>
       {Array.from({ length: 24 }, (_, i) => {
         const n = i + 1;
-        const lit = prayed.has(`${year}-12-${String(n).padStart(2, '0')}`);
+        const lit = n <= night && prayed.has(`${year}-12-${String(n).padStart(2, '0')}`);
         const now = n === night;
         const future = n > night;
         return (
