@@ -83,7 +83,7 @@ function Root() {
         />
         <Stack.Screen
           name="streak"
-          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: '#2E3550' } }}
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: '#140d09' } }}
         />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
