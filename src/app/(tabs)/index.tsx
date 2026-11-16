@@ -5,6 +5,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { Button, Card, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts, Space } from '@/constants/theme';
+import { AdventCandles } from '@/components/advent-candles';
 import { PrayingTogether } from '@/components/praying-together';
 import { SkyBody } from '@/components/sky-body';
 import { skyAt } from '@/lib/sky';
@@ -218,11 +219,7 @@ export default function Home() {
             <Txt variant="caption" color={Xmas.gold} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.5 }} numberOfLines={1}>
               ✦  NIGHT {advent.night} OF 24 · {advent.theme.toUpperCase()}
             </Txt>
-            <View style={styles.marks}>
-              {Array.from({ length: 24 }, (_, i) => (
-                <View key={i} style={[styles.mark, i < advent.night - 1 && styles.markDone, i === advent.night - 1 && styles.markNow]} />
-              ))}
-            </View>
+            <AdventCandles night={advent.night} prayedNights={profile.prayedNights} />
           </Pressable>
         ) : null}
         {prayedTonight ? (
@@ -346,10 +343,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   soon: { backgroundColor: Colors.selectedBg, borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: Colors.night },
-  marks: { flexDirection: 'row', gap: 3 },
-  mark: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.16)' },
-  markDone: { backgroundColor: Xmas.goldSoft },
-  markNow: { backgroundColor: Xmas.red, borderWidth: 1, borderColor: Xmas.gold },
   festive: { backgroundColor: Xmas.pine, overflow: 'hidden', paddingTop: 26 },
   ribbon: { position: 'absolute', top: 0, left: 0, right: 0, height: 8, backgroundColor: Xmas.red, borderBottomWidth: 2, borderBottomColor: Xmas.gold },
   iconOffer: { backgroundColor: Xmas.red, borderRadius: 18, padding: 16, gap: 10 },
