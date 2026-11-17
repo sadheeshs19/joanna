@@ -12,7 +12,7 @@ import { Xmas } from '@/lib/christmas';
 
 type Flake = { id: number; x: number; y: number; r: number };
 
-const MAX_FLAKES = 140;
+const MAX_FLAKES = 110;
 const HINT_KEY = 'joanna.snowcap.hinted';
 let kept: Flake[] = []; // survives leaving Home and coming back
 let nextId = 1;
@@ -23,11 +23,27 @@ export function knockSnow(fraction: number) {
   knockers.forEach((k) => k(fraction));
 }
 
+const PILE_MAX = 10; // how high the snow can heap on the edge
+
+/** Where a flake rests: on the line, or on top of the snow already beneath it. */
+function restOn(pile: Flake[], x: number) {
+  const near = pile.filter((o) => Math.abs(o.x - x) < 7);
+  const top = near.reduce((m, o) => Math.max(m, o.y + o.r * 0.9), 0);
+  return Math.min(top, PILE_MAX);
+}
+
+/** Settle what's left after some snow falls away, so no flake is left floating over a gap. */
+function restack(pile: Flake[]) {
+  const out: Flake[] = [];
+  for (const f of [...pile].sort((a, b) => a.id - b.id)) out.push({ ...f, y: restOn(out, f.x) });
+  return out;
+}
+
 /** Place this absolutely over the card: it draws the snow on the card's top edge and lets it tumble over the card. */
 export function SnowCap() {
   const [w, setW] = useState(0);
   const [h, setH] = useState(0);
-  const [pile, setPile] = useState<Flake[]>(kept);
+  const [pile, setPile] = useState<Flake[]>(() => (kept = restack(kept)));
   const [landing, setLanding] = useState<{ id: number; x: number; r: number }[]>([]);
   const [tumbling, setTumbling] = useState<Flake[]>([]);
   const [still, setStill] = useState(false);
@@ -47,7 +63,7 @@ export function SnowCap() {
     const t = setInterval(() => {
       if (pileRef.current.length >= MAX_FLAKES) return;
       const edge = 26; // stay off the rounded corners
-      setLanding((l) => [...l, { id: nextId++, x: edge + Math.random() * (w - edge * 2), r: 2.5 + Math.random() * 3 }]);
+      setLanding((l) => [...l, { id: nextId++, x: edge + Math.random() * (w - edge * 2), r: 2 + Math.random() * 2.5 }]);
     }, 650);
     return () => clearInterval(t);
   }, [w, still]);
@@ -56,9 +72,7 @@ export function SnowCap() {
     setLanding((l) => l.filter((o) => o.id !== f.id));
     setPile((p) => {
       // sit on top of whatever snow is already there
-      const near = p.filter((o) => Math.abs(o.x - f.x) < 7);
-      const top = near.reduce((m, o) => Math.max(m, o.y + o.r * 0.9), 0);
-      const next = [...p, { id: f.id, x: f.x, y: Math.min(top, 16), r: f.r }];
+      const next = [...p, { id: f.id, x: f.x, y: restOn(p, f.x), r: f.r }];
       kept = next;
       return next;
     });
@@ -87,7 +101,7 @@ export function SnowCap() {
       const ids = new Set(falling.map((f) => f.id));
       setTumbling((t) => [...t, ...falling]);
       setPile((cur) => {
-        const left = cur.filter((f) => !ids.has(f.id));
+        const left = restack(cur.filter((f) => !ids.has(f.id)));
         kept = left;
         return left;
       });
