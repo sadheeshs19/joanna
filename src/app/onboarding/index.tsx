@@ -32,7 +32,8 @@ export default function Welcome() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.night, paddingHorizontal: 28, paddingVertical: 40, justifyContent: 'space-between' },
   brand: { alignItems: 'center', gap: 10, marginTop: 40 },
-  candle: { width: 120, height: 120, marginBottom: -12 },
+  // the three-flame candle sits in the middle of a square image with room around it
+  candle: { width: 240, height: 240, marginTop: -50, marginBottom: -60 },
   name: { fontFamily: Fonts.serifMedium, fontSize: 40, color: Colors.moon },
   headline: { fontFamily: Fonts.serif, fontSize: 28, lineHeight: 38, color: Colors.moon, textAlign: 'center' },
 });
