@@ -3,17 +3,18 @@ import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 
 import { getPreviewDay, nightKey } from '@/lib/api';
 
-// the same candle artwork as the streak page
-const LIT = require('@/assets/images/streak/streak-candle-lit.png');
+// small taper candles in brass cups, drawn for this size; flame and glow shared with the streak page
+const LIT = require('@/assets/images/advent/advent-candle-lit.png');
+const UNLIT = require('@/assets/images/advent/advent-candle-unlit.png');
 const FLAME = require('@/assets/images/streak/streak-flame.png');
 const HALO = require('@/assets/images/streak/streak-halo.png');
 
-const CW = 10; // candle width
-const CH = 25; // candle height
+const CW = 12; // candle width
+const CH = 32; // candle height, cup included
 
 /**
- * The 24 nights of Advent as a shelf of 24 candles on the Tonight card:
- * a flickering flame for every night prayed, tonight's candle glowing gold, nights to come faint.
+ * The 24 nights of Advent as a row of 24 small candles in brass cups on the Tonight card:
+ * a flickering flame for every night prayed, a gold mark under tonight's candle, nights to come faint.
  */
 export function AdventCandles({ night, prayedNights }: { night: number; prayedNights?: string[] }) {
   const year = nightKey().slice(0, 4);
@@ -39,7 +40,6 @@ export function AdventCandles({ night, prayedNights }: { night: number; prayedNi
           return <AdventCandle key={n} n={n} lit={isLit(n)} tonight={n === night} future={n > night} clock={clock} />;
         })}
       </View>
-      <View style={styles.shelf} />
     </View>
   );
 }
@@ -64,38 +64,37 @@ function AdventCandle({ n, lit, tonight, future, clock }: { n: number; lit: bool
     <View style={styles.slot}>
       {lit ? (
         <>
-          <Animated.Image source={HALO} style={[styles.halo, { opacity: Animated.multiply(flick, 0.75) }]} />
+          <Animated.Image source={HALO} style={[styles.halo, { opacity: Animated.multiply(flick, 0.7) }]} />
           <Animated.Image
             source={FLAME}
-            style={[styles.flame, { transform: [{ translateY: 9 }, { translateX: sway }, { scaleY: flick }, { translateY: -9 }] }]}
+            style={[styles.flame, { transform: [{ translateY: 8 }, { translateX: sway }, { scaleY: flick }, { translateY: -8 }] }]}
           />
         </>
       ) : null}
-      {tonight && !lit ? <View style={styles.tonightGlow} /> : null}
-      <Image source={LIT} style={{ width: CW, height: CH, opacity: lit ? 1 : future ? 0.22 : tonight ? 0.7 : 0.45 }} />
+      <Image source={lit ? LIT : UNLIT} style={{ width: CW, height: CH, opacity: lit ? 1 : future ? 0.3 : tonight ? 0.95 : 0.6 }} />
+      {tonight && !lit ? <View style={styles.tonightMark} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: 12, marginBottom: 4 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
-  slot: { width: 11, height: CH, alignItems: 'center', justifyContent: 'flex-end' },
-  // the brass shelf the candles stand on
-  shelf: { height: 3, borderRadius: 2, backgroundColor: '#B08A45', opacity: 0.9 },
-  flame: { position: 'absolute', width: 9, height: 18, top: -11, left: 1 },
-  halo: { position: 'absolute', width: 26, height: 26, top: -16, left: -7.5 },
-  tonightGlow: {
+  wrap: { paddingTop: 14, paddingBottom: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  slot: { width: CW, height: CH },
+  flame: { position: 'absolute', width: 8, height: 16, top: -8, left: 2 },
+  halo: { position: 'absolute', width: 30, height: 30, top: -20, left: -9 },
+  // a small gold bar under tonight's candle until it's lit
+  tonightMark: {
     position: 'absolute',
-    width: CW + 3,
-    height: CH + 3,
-    bottom: -1.5,
-    borderRadius: 3,
-    borderWidth: 1,
-    borderColor: '#E9C46A',
+    left: -2,
+    right: -2,
+    bottom: -5,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: '#E9C46A',
     shadowColor: '#E9C46A',
     shadowOpacity: 0.9,
-    shadowRadius: 5,
+    shadowRadius: 4,
     shadowOffset: { width: 0, height: 0 },
   },
 });
