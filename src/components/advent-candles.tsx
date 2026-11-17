@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 
-import { nightKey } from '@/lib/api';
+import { getPreviewDay, nightKey } from '@/lib/api';
 
 // the same candle artwork as the streak page
 const LIT = require('@/assets/images/streak/streak-candle-lit.png');
@@ -18,7 +18,9 @@ const CH = 25; // candle height
 export function AdventCandles({ night, prayedNights }: { night: number; prayedNights?: string[] }) {
   const year = nightKey().slice(0, 4);
   const prayed = new Set(prayedNights ?? []);
-  const isLit = (n: number) => n <= night && prayed.has(`${year}-12-${String(n).padStart(2, '0')}`);
+  // testing: while previewing a date (Settings), every night before it shows lit, as if prayed; tonight lights when you pray
+  const previewing = !!getPreviewDay();
+  const isLit = (n: number) => n <= night && (prayed.has(`${year}-12-${String(n).padStart(2, '0')}`) || (previewing && n < night));
   const count = Array.from({ length: 24 }, (_, i) => i + 1).filter(isLit).length;
 
   // one clock for every flame's flicker
