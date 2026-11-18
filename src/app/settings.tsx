@@ -249,6 +249,10 @@ export default function Settings() {
               <Chip key={n} label={`${n} nights`} onPress={() => router.push({ pathname: '/streak', params: { demo: String(n) } })} />
             ))}
           </View>
+          <Txt variant="label">Kids</Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Slide to pray (Mia)" onPress={() => router.push({ pathname: '/kids-start', params: { child: 'Mia', childRelation: 'Daughter' } })} />
+          </View>
         </Card>
       ) : null}
 
