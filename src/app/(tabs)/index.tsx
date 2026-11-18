@@ -18,6 +18,8 @@ import { usePurchases } from '@/lib/purchases';
 import { verseOfDay } from '@/lib/scripture';
 import { useStore } from '@/lib/store';
 import { MILESTONES, streakInfo } from '@/lib/streak';
+import { maybeAskForReview } from '@/lib/review';
+import { WelcomeTour } from '@/components/welcome-tour';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
 // Relations that mean a child, for the kids' bedtime prayer.
@@ -79,6 +81,11 @@ export default function Home() {
       if (hit && streakNow.prayedTonight && !(profile.celebrated ?? []).includes(hit)) {
         updateProfile({ celebrated: [...(profile.celebrated ?? []), hit] });
         const t = setTimeout(() => router.push({ pathname: '/streak', params: { celebrate: String(hit) } }), 600);
+        return () => clearTimeout(t);
+      }
+      // after three nights in a row, ask once for a rating (the store's own sheet, easy to dismiss)
+      if (nights >= 3 && streakNow.prayedTonight) {
+        const t = setTimeout(() => maybeAskForReview(), 1500);
         return () => clearTimeout(t);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,6 +168,7 @@ export default function Home() {
     <Screen sky={sky.top} skyDecor={<SkyBody sky={sky} />} onScroll={festive ? onSwipe : undefined}>
       {/* room in the sky for the sun or moon */}
       <View style={{ height: 14 }} />
+      <WelcomeTour />
       <View style={styles.header}>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="small" color={sky.textSoft}>{today}</Txt>

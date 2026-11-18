@@ -14,6 +14,8 @@ import { useAuth } from '@/lib/auth';
 import { INTENTIONS, LANGUAGES, TRADITIONS } from '@/lib/options';
 import { freeSeasonTonight } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
+import { rateJoanna, shareJoanna } from '@/lib/review';
+import { replayTour } from '@/components/welcome-tour';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
 import type { VoiceChoice } from '@/lib/types';
@@ -223,6 +225,14 @@ export default function Settings() {
           <Button title="See plans" small onPress={() => router.push({ pathname: '/onboarding/paywall', params: { from: 'app' } })} />
         )}
         <Button title="Restore purchase" kind="secondary" small onPress={async () => Alert.alert((await restore()) ? 'Restored' : 'Nothing to restore')} />
+      </Card>
+
+      <Card>
+        <Txt variant="label">Love Joanna?</Txt>
+        <Txt variant="small" color={Colors.brown}>Share it with someone who'd like a prayer at bedtime, or leave a rating. It helps more people find it.</Txt>
+        <Button title="Share Joanna" small onPress={shareJoanna} />
+        <Button title={Platform.OS === 'android' ? 'Rate on Google Play' : 'Rate on the App Store'} kind="secondary" small onPress={rateJoanna} />
+        <Button title="Show the app tour again" kind="secondary" small onPress={() => { replayTour(); router.back(); }} />
       </Card>
 
       <Card>
