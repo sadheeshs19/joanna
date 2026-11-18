@@ -21,6 +21,7 @@ import { MILESTONES, streakInfo } from '@/lib/streak';
 import { maybeAskForReview } from '@/lib/review';
 import { WelcomeTour } from '@/components/welcome-tour';
 import { CHILD } from '@/lib/kids';
+import { KidsSummary } from '@/components/kids-summary';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
 
@@ -300,6 +301,7 @@ export default function Home() {
 
       {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
       <View style={styles.sheet}>
+      <KidsSummary />
       <Card glossy sheenDelay={0} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
         <View style={styles.rowBetween}>
           <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
