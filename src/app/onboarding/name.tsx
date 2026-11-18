@@ -24,7 +24,7 @@ export default function NameAndFamily() {
     // Don't lose someone typed in the box but not added yet.
     if (member.trim()) add();
     updateProfile({ name: name.trim() });
-    router.push('/onboarding/intentions');
+    router.push('/onboarding/kids' as never);
   };
 
   return (

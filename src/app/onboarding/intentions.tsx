@@ -18,7 +18,7 @@ export default function Intentions() {
 
   return (
     <Screen>
-      <StepHeader step={2} total={3} />
+      <StepHeader step={3} total={3} />
       <View style={{ gap: 8 }}>
         <Txt variant="title">What&apos;s on your heart?</Txt>
         <Txt color={Colors.brown}>Pick as many as you like.</Txt>
