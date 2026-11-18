@@ -26,6 +26,7 @@ export const Fonts = {
   serif: 'Lora_400Regular',
   serifMedium: 'Lora_500Medium',
   serifItalic: 'Lora_400Regular_Italic',
+  serifMediumItalic: 'Lora_500Medium_Italic',
   sans: 'Inter_400Regular',
   sansMedium: 'Inter_500Medium',
   sansBold: 'Inter_600SemiBold',

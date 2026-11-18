@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { Lora_400Regular, Lora_400Regular_Italic, Lora_500Medium } from '@expo-google-fonts/lora';
+import { Lora_400Regular, Lora_400Regular_Italic, Lora_500Medium, Lora_500Medium_Italic } from '@expo-google-fonts/lora';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
@@ -37,6 +37,7 @@ function Root() {
     Lora_400Regular,
     Lora_400Regular_Italic,
     Lora_500Medium,
+    Lora_500Medium_Italic,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
@@ -76,6 +77,7 @@ function Root() {
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
         <Stack.Screen name="history" options={{ presentation: 'modal' }} />
         <Stack.Screen name="kids-progress" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="recap" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#11152f' } }} />
         <Stack.Screen name="circle/[id]" />
         <Stack.Screen name="circle/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="circle/guidelines" options={{ presentation: 'modal' }} />

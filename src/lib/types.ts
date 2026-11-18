@@ -29,6 +29,12 @@ export type Profile = {
   ageRange?: string;
   /** Nights each child finished their bedtime prayer, by child (lower-case name), for parents to see. */
   kidsNights?: Record<string, string[]>;
+  /** The first day (YYYY-MM-DD) Joanna was opened; the first two weeks of verses start from here. */
+  startedOn?: string;
+  /** Bedtime prayers heard to the end, by night (YYYY-MM-DD): seconds listened. For the three-night recap. */
+  heardNights?: Record<string, number>;
+  /** Shown the three-night recap already. */
+  recapShown?: boolean;
 };
 
 export type Visibility = 'private' | 'family' | 'public';

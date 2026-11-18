@@ -111,7 +111,7 @@ function Welcome({ fade }: { fade: Animated.Value }) {
   const [icon, setIcon] = useState(christmasIconOn);
 
   const remind = async () => {
-    setReminded(await scheduleDailyReminders(profile.name, profile.morningReminderHour ?? 7));
+    setReminded(await scheduleDailyReminders(profile));
   };
 
   const invite = () =>

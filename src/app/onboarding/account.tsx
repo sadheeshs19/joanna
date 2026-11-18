@@ -32,7 +32,7 @@ export default function Account() {
     if (!waiting || !session || !synced) return;
     setWaiting(false);
     if (restoredProfile && profile.onboarded && !fromSettings) {
-      scheduleDailyReminders(profile.name, profile.morningReminderHour).catch(() => {});
+      scheduleDailyReminders(profile).catch(() => {});
       router.replace('/');
     } else next();
     // eslint-disable-next-line react-hooks/exhaustive-deps

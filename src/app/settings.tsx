@@ -75,7 +75,7 @@ export default function Settings() {
 
   const setHour = async (h: number) => {
     updateProfile({ morningReminderHour: h });
-    const ok = await scheduleDailyReminders(profile.name, h);
+    const ok = await scheduleDailyReminders({ ...profile, morningReminderHour: h });
     if (!ok) Alert.alert('Notifications are off', 'Turn them on in Settings to get your morning blessing.');
   };
 
@@ -259,9 +259,11 @@ export default function Settings() {
               <Chip key={n} label={`${n} nights`} onPress={() => router.push({ pathname: '/streak', params: { demo: String(n) } })} />
             ))}
           </View>
-          <Txt variant="label">Kids</Txt>
+          <Txt variant="label">Kids, recap and cards</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label="Slide to pray (Mia)" onPress={() => router.push({ pathname: '/kids-start', params: { child: 'Mia', childRelation: 'Daughter' } })} />
+            <Chip label="3-night recap" onPress={() => router.push('/recap' as never)} />
+            <Chip label="Who God says I am card" onPress={() => router.push({ pathname: '/share-verse', params: { ref: 'Psalm 139:14' } })} />
           </View>
         </Card>
       ) : null}

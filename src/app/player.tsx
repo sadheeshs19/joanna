@@ -20,6 +20,7 @@ import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
+import { withHeard } from '@/lib/recap';
 import type { GeneratedPrayer, PrayerKind } from '@/lib/types';
 
 const TITLES: Record<PrayerKind, string> = {
@@ -197,6 +198,16 @@ export default function Player() {
     if (kind === 'kids' && params.child && !savedId) updateProfile(withChildFinished(profile, params.child));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.didJustFinish]);
+  // A bedtime prayer heard to the end (or nearly): kept for the three-night recap, with how long it was.
+  const heard = useRef(false);
+  const nearEnd = !!status.duration && status.currentTime / status.duration >= 0.9;
+  useEffect(() => {
+    if (heard.current || savedId || !(nearEnd || status.didJustFinish)) return;
+    if (kind !== 'night' && kind !== 'sleep' && kind !== 'now') return;
+    heard.current = true;
+    updateProfile({ heardNights: withHeard(profile.heardNights, Math.round(status.duration || 0)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nearEnd, status.didJustFinish]);
   const invite = finished && !isPremium && !isFirst && !savedId && (kind === 'night' || kind === 'now');
   const inviteText =
     kind === 'now'

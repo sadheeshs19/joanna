@@ -86,7 +86,7 @@ export default function Paywall() {
       return;
     }
     updateProfile({ onboarded: true });
-    scheduleDailyReminders(profile.name, profile.morningReminderHour).catch(() => {});
+    scheduleDailyReminders(profile).catch(() => {});
     router.replace('/');
   };
 

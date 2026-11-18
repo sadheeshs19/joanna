@@ -1,6 +1,6 @@
 // King James Version (public domain).
 
-export type Verse = { text: string; ref: string };
+export type Verse = { text: string; ref: string; /** a short line drawn large on the card, e.g. "More than a conqueror" */ hook?: string };
 
 export const DAILY_VERSES: Verse[] = [
   { ref: 'Psalm 4:8', text: 'I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.' },
@@ -34,6 +34,52 @@ export const DAILY_VERSES: Verse[] = [
   { ref: '1 Thessalonians 5:16-18', text: 'Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.' },
   { ref: 'James 5:16', text: 'Confess your faults one to another, and pray one for another, that ye may be healed. The effectual fervent prayer of a righteous man availeth much.' },
 ];
+
+/**
+ * "Who God says I am": verses people are proud to share. The first two weeks with Joanna
+ * start here, one a day, before the daily list takes over.
+ */
+export const IAM_VERSES: Verse[] = [
+  { ref: 'Psalm 139:14', hook: 'Fearfully & wonderfully made', text: 'I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works.' },
+  { ref: '1 Peter 2:9', hook: 'Chosen. Royal. His.', text: 'But ye are a chosen generation, a royal priesthood, an holy nation, a peculiar people.' },
+  { ref: 'Romans 8:37', hook: 'More than a conqueror', text: 'Nay, in all these things we are more than conquerors through him that loved us.' },
+  { ref: 'Deuteronomy 28:13', hook: 'The head, and not the tail', text: 'And the LORD shall make thee the head, and not the tail; and thou shalt be above only, and thou shalt not be beneath.' },
+  { ref: 'Matthew 5:14', hook: 'The light of the world', text: 'Ye are the light of the world. A city that is set on an hill cannot be hid.' },
+  { ref: 'Isaiah 43:1', hook: 'Called by name. His.', text: 'Fear not: for I have redeemed thee, I have called thee by thy name; thou art mine.' },
+  { ref: 'Philippians 4:13', hook: 'I can do all things', text: 'I can do all things through Christ which strengtheneth me.' },
+  { ref: 'Proverbs 31:25', hook: 'Clothed in strength & honour', text: 'Strength and honour are her clothing; and she shall rejoice in time to come.' },
+  { ref: 'Jeremiah 1:5', hook: 'Known before I was born', text: 'Before I formed thee in the belly I knew thee; and before thou camest forth out of the womb I sanctified thee.' },
+  { ref: 'Isaiah 54:17', hook: 'No weapon shall prosper', text: 'No weapon that is formed against thee shall prosper.' },
+  { ref: 'Psalm 46:5', hook: 'She shall not be moved', text: 'God is in the midst of her; she shall not be moved: God shall help her, and that right early.' },
+  { ref: 'Ephesians 2:10', hook: 'His workmanship', text: 'For we are his workmanship, created in Christ Jesus unto good works.' },
+  { ref: 'Romans 8:31', hook: 'If God be for me', text: 'If God be for us, who can be against us?' },
+  { ref: 'Isaiah 60:1', hook: 'Arise, shine', text: 'Arise, shine; for thy light is come, and the glory of the LORD is risen upon thee.' },
+  { ref: 'Zephaniah 3:17', hook: 'He rejoices over me', text: 'The LORD thy God in the midst of thee is mighty; he will save, he will rejoice over thee with joy; he will joy over thee with singing.' },
+  { ref: '2 Timothy 1:7', hook: 'Power, love & a sound mind', text: 'For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.' },
+];
+
+/** Every verse a card can be made from, so a card opened by reference finds its hook. */
+export function findVerse(ref: string | undefined) {
+  if (!ref) return undefined;
+  return IAM_VERSES.find((v) => v.ref === ref) ?? DAILY_VERSES.find((v) => v.ref === ref);
+}
+
+function dayNumber(d: Date) {
+  return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000);
+}
+
+/**
+ * Today's verse. From the day someone started (YYYY-MM-DD), the first days are "Who God says I am"
+ * verses, one a day; after that, the daily list.
+ */
+export function verseFor(startedOn: string | undefined, date = new Date()): Verse {
+  if (startedOn) {
+    const [y, m, d] = startedOn.split('-').map(Number);
+    const n = dayNumber(date) - dayNumber(new Date(y, m - 1, d));
+    if (n >= 0 && n < IAM_VERSES.length) return IAM_VERSES[n];
+  }
+  return verseOfDay(date);
+}
 
 /** The same verse all day, a new one each day. */
 export function verseOfDay(date = new Date()): Verse {

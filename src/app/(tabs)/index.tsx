@@ -13,9 +13,12 @@ import { Snowfall } from '@/components/snowfall';
 import { adventStartsIn, adventTonight } from '@/lib/advent';
 import { christmasReady, christmasThemeOn, dismissIconSuggestion, isChristmasDay, isChristmasLook, setChristmasIcon, shouldSuggestIcon, shouldUnwrap, Xmas } from '@/lib/christmas';
 import { getPreviewDay, nightKey, prepareAhead } from '@/lib/api';
-import { nightAccess, nowAccess } from '@/lib/access';
+import { dayKey, nightAccess, nowAccess } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
-import { verseOfDay } from '@/lib/scripture';
+import { verseFor } from '@/lib/scripture';
+import { refreshReminders } from '@/lib/reminders';
+import { RequestFollowUp } from '@/components/request-followup';
+import { recapReady } from '@/lib/recap';
 import { useStore } from '@/lib/store';
 import { MILESTONES, streakInfo } from '@/lib/streak';
 import { maybeAskForReview } from '@/lib/review';
@@ -65,7 +68,16 @@ export default function Home() {
       })
       .catch(() => {});
   }, []);
-  const verse = advent ? { text: advent.text, ref: advent.ref } : verseOfDay();
+  // the first two weeks start with "Who God says I am" verses, counted from the first day
+  useEffect(() => {
+    if (!profile.startedOn) updateProfile({ startedOn: dayKey() });
+  }, [profile.startedOn, updateProfile]);
+  // keep the morning cards rolling forward and the evening reminder naming the family
+  useEffect(() => {
+    if (profile.startedOn) refreshReminders(profile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile.startedOn, profile.name, profile.morningReminderHour, profile.family.length]);
+  const verse: { text: string; ref: string; hook?: string } = advent ? { text: advent.text, ref: advent.ref } : verseFor(profile.startedOn);
   const open = requests.filter((r) => r.status === 'open' && r.includeTonight);
   const firstFamily = profile.family[0]?.name;
 
@@ -78,6 +90,12 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       const hit = MILESTONES.find((m) => m === nights);
+      // three nights in a row, each prayer heard to the end: the recap of what those nights held
+      if (!profile.recapShown && streakNow.prayedTonight && recapReady(profile)) {
+        updateProfile({ recapShown: true, celebrated: [...new Set([...(profile.celebrated ?? []), 3])] });
+        const t = setTimeout(() => router.push('/recap' as never), 600);
+        return () => clearTimeout(t);
+      }
       if (hit && streakNow.prayedTonight && !(profile.celebrated ?? []).includes(hit)) {
         updateProfile({ celebrated: [...(profile.celebrated ?? []), hit] });
         const t = setTimeout(() => router.push({ pathname: '/streak', params: { celebrate: String(hit) } }), 600);
@@ -302,13 +320,15 @@ export default function Home() {
       {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
       <View style={styles.sheet}>
       <KidsSummary />
+      <RequestFollowUp />
       <Card glossy sheenDelay={0} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
         <View style={styles.rowBetween}>
-          <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : 'Today\u2019s verse'}</Txt>
+          <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{advent ? `Night ${advent.night} verse` : verse.hook ? 'Who God says you are' : 'Today\u2019s verse'}</Txt>
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => router.push({ pathname: '/share-verse', params: { ref: verse.ref, text: verse.text } })}>
-            <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>Share ›</Txt>
+            <Txt variant="caption" color={sky.verseAccent} style={{ fontFamily: Fonts.sansBold }}>{verse.hook ? 'Make my card ›' : 'Share ›'}</Txt>
           </Pressable>
         </View>
+        {verse.hook ? <Txt style={styles.verseHook}>{verse.hook}</Txt> : null}
         {/* two lines; tap to read it all */}
         <Pressable accessibilityRole="button" accessibilityHint={verseOpen ? 'Shows less' : 'Shows the whole verse'} onPress={() => setVerseOpen((v) => !v)}>
           <Txt style={styles.verseText} numberOfLines={verseOpen ? undefined : 2}>“{verse.text}”</Txt>
@@ -362,6 +382,7 @@ const STARS = [
 ] as const;
 
 const styles = StyleSheet.create({
+  verseHook: { fontFamily: Fonts.serifMediumItalic, fontSize: 22, lineHeight: 28, color: Colors.ink },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 8 },
   avatar: {
     width: 44,
