@@ -4,9 +4,11 @@ import { readFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Two voices:
-// - ElevenLabs (premium, paid per character) when ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are set.
-// - edge-tts (free) otherwise, and as the fallback if ElevenLabs fails or the daily budget is used up.
+// Voices:
+// - Google Chirp 3 HD (premium, about 1/7 of ElevenLabs' price) when GOOGLE_TTS_API_KEY is set.
+// - ElevenLabs (premium) when ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are set and Google isn't,
+//   or when PREMIUM_VOICE=elevenlabs.
+// - edge-tts (free) otherwise, and as the fallback if the premium voice fails or the daily budget is used up.
 const XI_KEY = process.env.ELEVENLABS_API_KEY ?? '';
 const XI_VOICE = process.env.ELEVENLABS_VOICE_ID ?? '';
 const XI_MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2';
@@ -45,7 +47,32 @@ const EDGE_VOICES: Record<string, string> = {
 // Languages the ElevenLabs model above speaks well; the others always use the free voice.
 const XI_LANGUAGES = new Set((process.env.ELEVENLABS_LANGUAGES ?? 'en,es,pt,fil,hi,ta,fr').split(',').map((l) => l.trim()));
 
-export const premiumVoiceConfigured = XI_KEY.length > 0 && XI_VOICE.length > 0;
+const xiConfigured = XI_KEY.length > 0 && XI_VOICE.length > 0;
+
+// Google Cloud Text-to-Speech, Chirp 3 HD voices.
+const G_KEY = (process.env.GOOGLE_TTS_API_KEY ?? '').trim();
+const G_RATE = Number(process.env.GOOGLE_TTS_RATE ?? 0.92);
+const googleConfigured = G_KEY.length > 0;
+// Chirp 3 HD locale for each prayer language; languages not listed use the free voice.
+const G_LOCALES: Record<string, string> = (() => {
+  const all: Record<string, string> = { en: 'en-US', es: 'es-US', pt: 'pt-BR', fr: 'fr-FR', de: 'de-DE', it: 'it-IT', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', ml: 'ml-IN', kn: 'kn-IN', mr: 'mr-IN', bn: 'bn-IN', ko: 'ko-KR', id: 'id-ID', vi: 'vi-VN', nl: 'nl-NL', pl: 'pl-PL', ru: 'ru-RU', uk: 'uk-UA', zh: 'cmn-CN', sw: 'sw-KE' };
+  const want = (process.env.GOOGLE_TTS_LANGUAGES ?? 'en,es,pt,fr,de,it,hi,ta').split(',').map((l) => l.trim());
+  return Object.fromEntries(want.filter((l) => all[l]).map((l) => [l, all[l]]));
+})();
+// Voice names (Chirp 3 HD): calm, warm voices for bedtime. Override with GOOGLE_TTS_VOICES, e.g. {"joanna":"Achernar"}.
+const G_VOICES: Record<string, string> = (() => {
+  const base: Record<string, string> = { joanna: 'Sulafat', samuel: 'Algieba', grace: 'Vindemiatrix' };
+  try {
+    return { ...base, ...(JSON.parse(process.env.GOOGLE_TTS_VOICES ?? '{}') as Record<string, string>) };
+  } catch {
+    return base;
+  }
+})();
+
+const PREMIUM: 'google' | 'elevenlabs' | null =
+  process.env.PREMIUM_VOICE === 'elevenlabs' && xiConfigured ? 'elevenlabs' : googleConfigured ? 'google' : xiConfigured ? 'elevenlabs' : null;
+export const premiumVoiceConfigured = PREMIUM !== null;
+export const premiumProvider = PREMIUM;
 
 // Voices a Premium listener can choose. 'joanna' is the default everyone hears.
 // ElevenLabs voice ids come from ELEVENLABS_VOICE_IDS, for example {"samuel":"abc123","grace":"def456"};
@@ -69,7 +96,8 @@ export function voiceChoice(v: unknown): VoiceChoice {
   return VOICE_CHOICES.includes(v as VoiceChoice) ? (v as VoiceChoice) : 'joanna';
 }
 
-export type Spoken = { audio: Buffer; voice: 'elevenlabs' | 'edge' };
+export type Provider = 'elevenlabs' | 'google' | 'edge';
+export type Spoken = { audio: Buffer; voice: Provider };
 
 async function elevenLabs(text: string, choice: VoiceChoice): Promise<Buffer> {
   const id = (choice !== 'joanna' && XI_VOICES[choice]) || XI_VOICE;
@@ -84,6 +112,57 @@ async function elevenLabs(text: string, choice: VoiceChoice): Promise<Buffer> {
   });
   if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return Buffer.from(await res.arrayBuffer());
+}
+
+/** Split text into pieces Google accepts (under 5,000 bytes each), at paragraph or sentence breaks. */
+function pieces(text: string, max = 4200): string[] {
+  const out: string[] = [];
+  let cur = '';
+  const push = () => {
+    if (cur.trim()) out.push(cur.trim());
+    cur = '';
+  };
+  for (const para of text.split(/\n\s*\n/)) {
+    const add = (part: string, sep: string) => {
+      if (Buffer.byteLength(cur + sep + part) > max) push();
+      cur = cur ? cur + sep + part : part;
+    };
+    if (Buffer.byteLength(para) <= max) add(para, '\n\n');
+    else for (const sentence of para.split(/(?<=[.!?])\s+/)) add(sentence, ' ');
+  }
+  push();
+  return out;
+}
+
+async function googleOnce(text: string, locale: string, name: string, rate: boolean): Promise<Response> {
+  return fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(G_KEY)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      input: { text },
+      voice: { languageCode: locale, name: `${locale}-Chirp3-HD-${name}` },
+      audioConfig: { audioEncoding: 'MP3', ...(rate ? { speakingRate: G_RATE } : {}) },
+    }),
+  });
+}
+
+async function google(text: string, lang: string, choice: VoiceChoice): Promise<Buffer> {
+  // Grace is the British voice in English, as with the free voices.
+  const locale = lang === 'en' && choice === 'grace' ? 'en-GB' : G_LOCALES[lang];
+  const name = G_VOICES[choice] ?? G_VOICES.joanna;
+  const parts = await Promise.all(
+    pieces(text).map(async (part) => {
+      let res = await googleOnce(part, locale, name, true);
+      // If this voice doesn't take a speaking rate, read it at its natural pace.
+      if (res.status === 400) res = await googleOnce(part, locale, name, false);
+      if (!res.ok) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const data = (await res.json()) as { audioContent?: string };
+      if (!data.audioContent) throw new Error('Google TTS returned no audio');
+      return Buffer.from(data.audioContent, 'base64');
+    }),
+  );
+  // MP3 pieces play back to back when joined.
+  return Buffer.concat(parts);
 }
 
 async function edge(text: string, lang: string, choice: VoiceChoice): Promise<Buffer> {
@@ -105,7 +184,14 @@ async function edge(text: string, lang: string, choice: VoiceChoice): Promise<Bu
 
 /** Read the prayer aloud. `premium` asks for the paid voice; it quietly falls back to the free one. */
 export async function speak(text: string, premium = true, onFallback?: (err: unknown) => void, lang = 'en', choice: VoiceChoice = 'joanna'): Promise<Spoken> {
-  if (premium && premiumVoiceConfigured && XI_LANGUAGES.has(lang)) {
+  const provider = providerFor(premium, lang);
+  if (provider === 'google') {
+    try {
+      return { audio: await google(text, lang, choice), voice: 'google' };
+    } catch (err) {
+      onFallback?.(err);
+    }
+  } else if (provider === 'elevenlabs') {
     try {
       return { audio: await elevenLabs(text, choice), voice: 'elevenlabs' };
     } catch (err) {
@@ -116,6 +202,22 @@ export async function speak(text: string, premium = true, onFallback?: (err: unk
 }
 
 /** Which provider `speak` would use, so a shared recording can be matched to it. */
-export function providerFor(premium: boolean, lang: string): Spoken['voice'] {
-  return premium && premiumVoiceConfigured && XI_LANGUAGES.has(lang) ? 'elevenlabs' : 'edge';
+export function providerFor(premium: boolean, lang: string): Provider {
+  if (!premium) return 'edge';
+  if (PREMIUM === 'google' && G_LOCALES[lang]) return 'google';
+  if (PREMIUM === 'elevenlabs' && XI_LANGUAGES.has(lang)) return 'elevenlabs';
+  return 'edge';
+}
+
+/** For the admin page: one short passage read by a given provider and voice, to compare. */
+export async function sample(provider: Provider, text: string, choice: VoiceChoice): Promise<Buffer> {
+  if (provider === 'google') {
+    if (!googleConfigured) throw new Error('GOOGLE_TTS_API_KEY is not set');
+    return google(text, 'en', choice);
+  }
+  if (provider === 'elevenlabs') {
+    if (!xiConfigured) throw new Error('ElevenLabs is not set up');
+    return elevenLabs(text, choice);
+  }
+  return edge(text, 'en', choice);
 }

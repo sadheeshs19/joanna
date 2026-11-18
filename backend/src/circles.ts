@@ -11,8 +11,17 @@ import { ANNOUNCEMENTS, sendPush } from './notify.js';
 import { moderate } from './moderation.js';
 import { writeCirclePrayer } from './prayer.js';
 import { crisisResponse } from './safety.js';
-import { speak } from './tts.js';
+import { premiumProvider, sample, speak, voiceChoice, type Provider } from './tts.js';
 import { layout } from './site.js';
+
+// Voices on the admin page's comparison list: provider, voice choice, label.
+const VOICE_SAMPLES: [Provider, string, string][] = [
+  ['edge', 'joanna', 'Free voice (what most people hear now)'],
+  ['google', 'joanna', 'Google Chirp 3 HD: Joanna (warm female)'],
+  ['google', 'samuel', 'Google Chirp 3 HD: Samuel (smooth male)'],
+  ['google', 'grace', 'Google Chirp 3 HD: Grace (gentle British female)'],
+  ['elevenlabs', 'joanna', 'ElevenLabs: Joanna (if set up)'],
+];
 
 type Official = { slug: string; title: string; description: string; icon: string; verse: string; sort: number; from?: string; to?: string };
 
@@ -826,6 +835,29 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     return given.length === want.length && timingSafeEqual(given, want);
   };
 
+  // Voice samples for the admin page: made once per server start, then kept in memory.
+  const SAMPLE_TEXT =
+    'Lord, as this day comes to an end, we rest in you. Thank you for the people we love, and for every quiet mercy we did not notice. Watch over them tonight, wherever they are.\n\nQuiet our hearts, and give us your peace, the peace that passes all understanding. Amen.';
+  const sampleCache = new Map<string, Promise<Buffer>>();
+  app.get<{ Querystring: { key?: string; provider?: string; choice?: string } }>('/admin/voice-sample', async (req, reply) => {
+    if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
+    const provider = (['google', 'elevenlabs', 'edge'].includes(req.query.provider ?? '') ? req.query.provider : 'edge') as Provider;
+    const choice = voiceChoice(req.query.choice);
+    const k = `${provider}:${choice}`;
+    let job = sampleCache.get(k);
+    if (!job) {
+      job = sample(provider, SAMPLE_TEXT, choice);
+      sampleCache.set(k, job);
+      job.catch(() => sampleCache.delete(k));
+    }
+    try {
+      const audio = await job;
+      return reply.type('audio/mpeg').header('cache-control', 'no-store').send(audio);
+    } catch (err) {
+      return reply.code(503).type('text/plain').send(String((err as Error).message ?? err));
+    }
+  });
+
   app.get<{ Querystring: { key?: string } }>('/admin/reports', async (req, reply) => {
     reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').header('x-robots-tag', 'noindex');
     if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
@@ -906,7 +938,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       layout(
         'Reports · Joanna',
         'Reports',
-        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
       ),
     );
   });
