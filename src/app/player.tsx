@@ -2,13 +2,15 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
+import { takeKidsPrayer } from '@/lib/kids';
+import * as Haptics from 'expo-haptics';
 import { markPrayed } from '@/lib/circles';
 import { dayKey, freeSeasonTonight } from '@/lib/access';
 import { getSaved, localAudio, savePrayer, tonightsSaved, type SavedPrayer } from '@/lib/history';
@@ -69,7 +71,7 @@ export default function Player() {
         })
       : (kind === 'night' || kind === 'morning' || kind === 'sleep') && !isFirst
         ? tonightsSaved(kind, nightKey()).then((x) => (x ? fromPhone(x) : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst })))
-        : generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst });
+        : (kind === 'kids' && child && takeKidsPrayer(child)) || generatePrayer(kind, profile, requests, params.situation, child, { first: isFirst });
     load
       .then((p) => {
         if (cancelled) return;
@@ -199,6 +201,15 @@ export default function Player() {
         ? 'Tonight\u2019s prayer was shared by everyone praying with Joanna. Would you like Joanna to pray for your own family, by name, every night?'
         : 'Would you like a prayer like this every night, written for your family by name?';
 
+  // A child's prayer: the lit candle from "slide to pray" stays, and when the prayer ends the child says Amen.
+  const kids = kind === 'kids';
+  const sayAmen = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    voice.pause();
+    ambience.pause();
+    router.back();
+  };
+
   // When the first (free) prayer ends, move on to the plans.
   useEffect(() => {
     if (isFirst && status.didJustFinish) {
@@ -237,7 +248,7 @@ export default function Player() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, festive && { backgroundColor: Xmas.pineDeep }]}>
+    <SafeAreaView style={[styles.root, festive && { backgroundColor: Xmas.pineDeep }, kids && { backgroundColor: KIDS_SKY }]}>
       <StatusBar style="light" />
       {festive ? <Snowfall count={28} /> : null}
       <View style={styles.top}>
@@ -249,13 +260,14 @@ export default function Player() {
       </View>
 
       <View style={styles.center}>
-        <View style={[styles.orbOuter, festive && styles.orbWreath]}>
+        {kids ? <KidsCandle /> : null}
+        {kids ? null : <View style={[styles.orbOuter, festive && styles.orbWreath]}>
           {/* In December the moon becomes a gold star inside a Christmas wreath. */}
           {festive ? <Image source={require('@/assets/images/wreath.png')} style={styles.wreath} accessibilityIgnoresInvertColors /> : null}
           <View style={[styles.orbInner, festive && { backgroundColor: Xmas.pineRaised }, status.playing && { backgroundColor: festive ? '#36604A' : '#454E75' }]}>
             <Text style={{ fontSize: 52, color: festive ? Xmas.gold : Colors.moonMuted }}>{festive ? '✦' : '☾'}</Text>
           </View>
-        </View>
+        </View>}
 
         {error ? (
           <View style={{ gap: 14, alignItems: 'center' }}>
@@ -319,6 +331,7 @@ export default function Player() {
           </View>
         </View>
       ) : null}
+      {kids && finished ? <AmenButton onPress={sayAmen} /> : null}
       <View style={styles.options}>
         <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
           <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
@@ -333,7 +346,67 @@ export default function Player() {
   );
 }
 
+const KIDS_SKY = '#20264a';
+const FLAME = require('@/assets/images/streak/streak-flame.png');
+const HALO = require('@/assets/images/streak/streak-halo.png');
+
+/** The candle lit in "slide to pray", still burning while the child's prayer plays. */
+function KidsCandle() {
+  const flick = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(flick, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(flick, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [flick]);
+  return (
+    <View style={{ width: 240, height: 230, alignItems: 'center', justifyContent: 'flex-end' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.Image source={HALO} style={{ position: 'absolute', width: 260, height: 260, top: -70, opacity: flick.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }} />
+      <Animated.Image
+        source={FLAME}
+        style={{ position: 'absolute', width: 46, height: 92, bottom: 118, transform: [{ translateY: 46 }, { scaleY: flick.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.06] }) }, { translateY: -46 }] }}
+      />
+      <View style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: '#3a2716', marginBottom: -1 }} />
+      <View style={{ width: 66, height: 112, borderRadius: 11, backgroundColor: '#f6f1e6', overflow: 'hidden' }}>
+        <View style={{ height: 14, backgroundColor: '#efe5d1' }} />
+      </View>
+    </View>
+  );
+}
+
+/** At the end of a child's prayer: tap "Amen" to finish and go home. */
+function AmenButton({ onPress }: { onPress: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 600, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glow, { toValue: 0, duration: 1200, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [t, glow]);
+  return (
+    <Animated.View style={{ alignItems: 'center', marginBottom: 18, opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
+      <Animated.View style={[styles.amenGlow, { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }), transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }] }]} />
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Amen. Finish and go home" style={styles.amen}>
+        <Text style={styles.amenText}>Amen 🙏</Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  amen: { paddingHorizontal: 44, paddingVertical: 18, borderRadius: 34, backgroundColor: '#F4F1EA' },
+  amenText: { fontFamily: Fonts.serifMedium, fontSize: 24, color: '#20264a' },
+  amenGlow: { position: 'absolute', top: -8, bottom: -8, left: -8, right: -8, borderRadius: 42, backgroundColor: '#E9C46A' },
   root: { flex: 1, backgroundColor: Colors.nightDeep, paddingHorizontal: 24 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

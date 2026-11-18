@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { Fonts } from '@/constants/theme';
+import { startKidsPrayer } from '@/lib/kids';
+import { useStore } from '@/lib/store';
 
 // "Slide to pray" before a child's bedtime prayer: two open hands close together as the child
 // slides, the view moves forward to a candle that lights, and then the prayer begins.
@@ -56,8 +58,16 @@ export default function KidsStart() {
     return () => loop.stop();
   }, [sway]);
 
+  // start writing the prayer now, so it's ready when the candle is lit
+  const { profile, requests } = useStore();
+  useEffect(() => {
+    if (child) startKidsPrayer(profile, requests, { name: child, relation: params.childRelation || 'child' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // the player fades in over the lit candle (same night sky, same candle)
   const begin = () => {
-    router.replace({ pathname: '/player', params: { kind: 'kids', child, childRelation: params.childRelation ?? '' } });
+    router.replace({ pathname: '/kids-player', params: { kind: 'kids', child, childRelation: params.childRelation || 'child' } } as unknown as Parameters<typeof router.replace>[0]);
   };
 
   const complete = () => {

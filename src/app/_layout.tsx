@@ -70,6 +70,7 @@ function Root() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="player" options={{ presentation: 'fullScreenModal', contentStyle: { backgroundColor: Colors.nightDeep } }} />
         <Stack.Screen name="kids-start" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#20264a' } }} />
+        <Stack.Screen name="kids-player" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#20264a' } }} />
         <Stack.Screen name="request/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="share-verse" options={{ presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
