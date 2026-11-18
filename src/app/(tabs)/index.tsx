@@ -107,7 +107,8 @@ export default function Home() {
   // A bedtime prayer for a child in the family, said by name.
   const kidsPrayer = () => {
     const kids = profile.family.filter((f) => CHILD.test(f.relation));
-    const play = (name: string, relation: string) => router.push({ pathname: '/player', params: { kind: 'kids', child: name, childRelation: relation } });
+    // the child slides to pray first: hands together, a candle lights, then the prayer
+    const play = (name: string, relation: string) => router.push({ pathname: '/kids-start', params: { child: name, childRelation: relation } });
     if (kids.length === 1) return play(kids[0].name, kids[0].relation);
     if (kids.length > 1) {
       Alert.alert('Who is it for?', undefined, [...kids.slice(0, 6).map((k) => ({ text: k.name, onPress: () => play(k.name, k.relation) })), { text: 'Cancel', style: 'cancel' as const }]);
