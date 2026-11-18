@@ -146,10 +146,10 @@ async function googleOnce(text: string, locale: string, name: string, rate: bool
   });
 }
 
-async function google(text: string, lang: string, choice: VoiceChoice): Promise<Buffer> {
+async function google(text: string, lang: string, choice: VoiceChoice, nameOverride?: string): Promise<Buffer> {
   // Grace is the British voice in English, as with the free voices.
   const locale = lang === 'en' && choice === 'grace' ? 'en-GB' : G_LOCALES[lang];
-  const name = G_VOICES[choice] ?? G_VOICES.joanna;
+  const name = nameOverride ?? G_VOICES[choice] ?? G_VOICES.joanna;
   const parts = await Promise.all(
     pieces(text).map(async (part) => {
       let res = await googleOnce(part, locale, name, true);
@@ -210,10 +210,10 @@ export function providerFor(premium: boolean, lang: string): Provider {
 }
 
 /** For the admin page: one short passage read by a given provider and voice, to compare. */
-export async function sample(provider: Provider, text: string, choice: VoiceChoice): Promise<Buffer> {
+export async function sample(provider: Provider, text: string, choice: VoiceChoice, name?: string): Promise<Buffer> {
   if (provider === 'google') {
     if (!googleConfigured) throw new Error('GOOGLE_TTS_API_KEY is not set');
-    return google(text, 'en', choice);
+    return google(text, 'en', choice, name && /^[A-Za-z]{3,20}$/.test(name) ? name : undefined);
   }
   if (provider === 'elevenlabs') {
     if (!xiConfigured) throw new Error('ElevenLabs is not set up');
