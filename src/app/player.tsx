@@ -9,7 +9,7 @@ import { Snowfall } from '@/components/snowfall';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, nightKey, tonightCircleIds } from '@/lib/api';
-import { takeKidsPrayer } from '@/lib/kids';
+import { takeKidsPrayer, withChildFinished } from '@/lib/kids';
 import * as Haptics from 'expo-haptics';
 import { markPrayed } from '@/lib/circles';
 import { dayKey, freeSeasonTonight } from '@/lib/access';
@@ -191,7 +191,11 @@ export default function Player() {
   // a quiet invitation to Premium appears below the player. Never during the prayer.
   const [finished, setFinished] = useState(false);
   useEffect(() => {
-    if (status.didJustFinish) setFinished(true);
+    if (!status.didJustFinish) return;
+    setFinished(true);
+    // a child who heard their prayer to the end: their parents see it in the Family tab
+    if (kind === 'kids' && params.child && !savedId) updateProfile(withChildFinished(profile, params.child));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status.didJustFinish]);
   const invite = finished && !isPremium && !isFirst && !savedId && (kind === 'night' || kind === 'now');
   const inviteText =

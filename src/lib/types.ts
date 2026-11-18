@@ -27,6 +27,8 @@ export type Profile = {
   voice?: VoiceChoice;
   /** Optional, e.g. '25-34'. Only counted in total on our side, never shown to anyone. */
   ageRange?: string;
+  /** Nights each child finished their bedtime prayer, by child (lower-case name), for parents to see. */
+  kidsNights?: Record<string, string[]>;
 };
 
 export type Visibility = 'private' | 'family' | 'public';

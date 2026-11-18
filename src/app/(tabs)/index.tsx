@@ -20,10 +20,9 @@ import { useStore } from '@/lib/store';
 import { MILESTONES, streakInfo } from '@/lib/streak';
 import { maybeAskForReview } from '@/lib/review';
 import { WelcomeTour } from '@/components/welcome-tour';
+import { CHILD } from '@/lib/kids';
 
 const MOMENTS = ['Anxious', 'Healing', 'Big day', 'Thankful', "Can't sleep", 'Grieving'];
-// Relations that mean a child, for the kids' bedtime prayer.
-const CHILD = /\b(?:(?:grand|god|step)?(?:son|daughter|child|kid)s?|baby|boy|girl|niece|nephew)\b|बेटा|बेटी|மகன்|மகள்/i;
 
 function greeting(d = new Date()) {
   const h = d.getHours();
