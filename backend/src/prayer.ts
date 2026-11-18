@@ -82,8 +82,9 @@ function clean(s: string | undefined, max = 200) {
 
 export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: string, advent?: AdventNight | null) {
   const family = ctx.family.slice(0, 12).map((f) => `${clean(f.name, 40)} (${clean(f.relation, 30)})`).join(', ');
+  // up to 5 of their own, and up to 3 from Joanna Family
   const requests = ctx.openRequests
-    .slice(0, 5)
+    .slice(0, 8)
     .map((r) => `- ${clean(r.title, 80)}${r.details ? `: ${clean(r.details, 200)}` : ''}${r.forWhom.length ? ` (for ${r.forWhom.map((n) => clean(n, 40)).join(', ')})` : ''}`)
     .join('\n');
 

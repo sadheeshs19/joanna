@@ -91,6 +91,13 @@ function Root() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: '#140d09' } }}
         />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="family-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="family-request" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="family-join/[code]" options={{ presentation: 'modal' }} />
+        <Stack.Screen
+          name="family-code"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.45], sheetGrabberVisible: true, sheetCornerRadius: 24 }}
+        />
         <Stack.Screen name="verse-picker" options={{ presentation: 'modal' }} />
         <Stack.Screen name="christmas" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       </Stack>

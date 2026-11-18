@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
 import { registerCircles, removeCircleAudio, seedOfficial } from './circles.js';
+import { registerFamily } from './family.js';
 import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
@@ -47,6 +48,7 @@ function newToken() {
 app.get('/health', async () => ({ ok: true }));
 
 registerCircles(app, { db, deviceOf });
+registerFamily(app, { db, deviceOf });
 seedOfficial(db).catch((err) => app.log.error({ err }, 'Could not save the ready-made prayer circles'));
 
 // ---- Website ----------------------------------------------------------------

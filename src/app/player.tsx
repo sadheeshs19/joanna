@@ -21,6 +21,7 @@ import { usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
 import { withHeard } from '@/lib/recap';
+import { reportFamilyPrayed } from '@/lib/family';
 import type { GeneratedPrayer, PrayerKind } from '@/lib/types';
 
 const TITLES: Record<PrayerKind, string> = {
@@ -206,6 +207,8 @@ export default function Player() {
     if (kind !== 'night' && kind !== 'sleep' && kind !== 'now') return;
     heard.current = true;
     updateProfile({ heardNights: withHeard(profile.heardNights, Math.round(status.duration || 0)) });
+    // Joanna Family: the others hear "… prayed for you tonight"
+    if (kind !== 'now') reportFamilyPrayed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nearEnd, status.didJustFinish]);
   const invite = finished && !isPremium && !isFirst && !savedId && (kind === 'night' || kind === 'now');

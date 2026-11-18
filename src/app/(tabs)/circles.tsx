@@ -1,3 +1,4 @@
+import { FamilyCircleCard } from '@/components/family-section';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, LayoutAnimation, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -142,10 +143,11 @@ export default function Circles() {
 
         <View style={{ gap: 10 }}>
           <Txt variant="label" style={big.meta}>Your circles</Txt>
+          <FamilyCircleCard />
           {data && data.mine.length === 0 ? (
             <Card>
               <Txt variant="small" color={Colors.inkSoft}>
-                Start a private circle for your family, small group or church, and share the link. Members pray each night with the circle&apos;s own prayer.
+                Start a private circle for your small group, church or someone who needs prayer, and share the link. Members pray each night with the circle&apos;s own prayer.
               </Txt>
             </Card>
           ) : null}

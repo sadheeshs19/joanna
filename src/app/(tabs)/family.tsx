@@ -6,6 +6,7 @@ import { Button, Card, Field, Screen, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
 import { KidsPrayers } from '@/components/kids-prayers';
+import { FamilySection } from '@/components/family-section';
 import { useStore } from '@/lib/store';
 
 export default function Family() {
@@ -47,6 +48,8 @@ export default function Family() {
   return (
     <Screen>
       <Txt variant="title" style={{ paddingTop: 8 }}>Family</Txt>
+
+      <FamilySection />
 
       <View style={{ gap: 10 }}>
         <Txt variant="label">In your prayers</Txt>

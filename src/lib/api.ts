@@ -44,6 +44,17 @@ export function setTonightCircles(list: { id: string; title: string; verse?: str
 }
 export const tonightCircleIds = () => circlesTonight.map((c) => c.id);
 
+// Joanna Family: the others in the family and the family's requests, named in tonight's prayer
+// (set from lib/family, kept here to avoid a loop of imports).
+type FamilyTonight = {
+  members: { name: string; relation: string }[];
+  requests: { title: string; details?: string; forWhom: string[]; date?: string }[];
+};
+let familyTonight: FamilyTonight | null = null;
+export function setTonightFamily(f: FamilyTonight | null) {
+  familyTonight = f;
+}
+
 /** What the prayer writer needs to know, with ids turned into names. */
 function prayerContext(profile: Profile, requests: PrayerRequest[]) {
   return {
@@ -51,16 +62,23 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
     tradition: profile.tradition,
     language: profile.language ?? 'en',
     intentions: profile.intentions,
-    family: profile.family.map((f) => ({ name: f.name, relation: f.relation })),
-    openRequests: requests
-      .filter((r) => r.status === 'open' && r.includeTonight)
-      .slice(0, 5)
-      .map((r) => ({
-        title: r.title,
-        details: r.details,
-        forWhom: r.forWhom.map((id) => whoName(profile, id)).filter(Boolean),
-        date: r.date,
-      })),
+    family: [
+      ...profile.family.map((f) => ({ name: f.name, relation: f.relation })),
+      // family members on their own phones, unless already added by hand
+      ...(familyTonight?.members ?? []).filter((m) => !profile.family.some((f) => f.name.trim().toLowerCase() === m.name.trim().toLowerCase())),
+    ],
+    openRequests: [
+      ...requests
+        .filter((r) => r.status === 'open' && r.includeTonight)
+        .slice(0, 5)
+        .map((r) => ({
+          title: r.title,
+          details: r.details,
+          forWhom: r.forWhom.map((id) => whoName(profile, id)).filter(Boolean),
+          date: r.date,
+        })),
+      ...(familyTonight?.requests ?? []),
+    ],
     ...(circlesTonight.length ? { circles: circlesTonight.map((c) => ({ title: c.title, verse: c.verse })) } : {}),
   };
 }

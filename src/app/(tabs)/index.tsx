@@ -18,6 +18,7 @@ import { usePurchases } from '@/lib/purchases';
 import { verseFor } from '@/lib/scripture';
 import { refreshReminders } from '@/lib/reminders';
 import { RequestFollowUp } from '@/components/request-followup';
+import { FamilyHome } from '@/components/family-home';
 import { recapReady } from '@/lib/recap';
 import { useStore } from '@/lib/store';
 import { MILESTONES, streakInfo } from '@/lib/streak';
@@ -319,6 +320,7 @@ export default function Home() {
 
       {/* Everything below the tonight card sits on a cream sheet that slides up over the sky. */}
       <View style={styles.sheet}>
+      <FamilyHome />
       <KidsSummary />
       <RequestFollowUp />
       <Card glossy sheenDelay={0} style={{ backgroundColor: sky.verseBg, gap: 6, paddingVertical: 14 }}>
