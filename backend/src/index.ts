@@ -14,7 +14,7 @@ import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, typ
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
-import { premiumVoiceConfigured, speak, voiceChoice, type VoiceChoice } from './tts.js';
+import { premiumVoiceConfigured, providerFor, speak, voiceChoice, type Provider, type VoiceChoice } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
@@ -73,7 +73,7 @@ const inFlight = new Map<string, Promise<PrayerResult>>();
 // The long sleep prayer ends with a scripture reading that is the same for everyone tonight in a
 // language and voice, so it is written and recorded once and saved.
 const sleepInFlight = new Map<string, Promise<{ script: string; audio: Buffer }>>();
-async function sleepReading(day: string, lang: string, provider: 'elevenlabs' | 'edge', choice: VoiceChoice, log: FastifyRequest['log']) {
+async function sleepReading(day: string, lang: string, provider: Provider, choice: VoiceChoice, log: FastifyRequest['log']) {
   const base = `shared/sleep/${day}-${lang}-${provider}-${choice}`;
   const key = base;
   const running = sleepInFlight.get(key);
@@ -82,7 +82,7 @@ async function sleepReading(day: string, lang: string, provider: 'elevenlabs' | 
     const [{ data: txt }, { data: mp3 }] = await Promise.all([db.storage.from(BUCKET).download(`${base}.txt`), db.storage.from(BUCKET).download(`${base}.mp3`)]);
     if (txt && mp3) return { script: await txt.text(), audio: Buffer.from(await mp3.arrayBuffer()) };
     const script = await writeSleepReading(lang, day);
-    const spoken = await speak(script, provider === 'elevenlabs', (err) => log.error({ err }, 'Premium voice failed for the sleep reading'), lang, choice);
+    const spoken = await speak(script, provider !== 'edge', (err) => log.error({ err }, 'Premium voice failed for the sleep reading'), lang, choice);
     // Only keep it when it matches the voice it was meant for, so the two parts sound the same.
     if (spoken.voice === provider) {
       await db.storage.from(BUCKET).upload(`${base}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
@@ -108,8 +108,8 @@ async function sharedPrayer(
   write: () => Promise<string>,
   log: FastifyRequest['log'],
 ) {
-  const pathFor = (provider: 'elevenlabs' | 'edge') => `shared/${name}-${lang}-${tradition}-${provider}-${choice}`;
-  const want = premiumVoice && premiumVoiceConfigured ? 'elevenlabs' : 'edge';
+  const pathFor = (provider: Provider) => `shared/${name}-${lang}-${tradition}-${provider}-${choice}`;
+  const want = providerFor(premiumVoice, lang);
   const base = pathFor(want);
   const running = sharedInFlight.get(base);
   if (running) return running;
@@ -118,7 +118,7 @@ async function sharedPrayer(
     const { data: txt } = await db.storage.from(BUCKET).download(`${base}.txt`);
     if (txt) return { script: await txt.text(), audioUrl: url(`${base}.mp3`) };
     const script = await write();
-    const spoken = await speak(script, want === 'elevenlabs', (err) => log.error({ err }, 'Premium voice failed for a shared prayer'), lang, choice);
+    const spoken = await speak(script, want !== 'edge', (err) => log.error({ err }, 'Premium voice failed for a shared prayer'), lang, choice);
     // Saved under the voice it was really read in (the premium voice can fall back to the free one).
     const path = pathFor(spoken.voice);
     await db.storage.from(BUCKET).upload(`${path}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
@@ -169,7 +169,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     let premiumVoice = premiumVoiceConfigured && subscriber;
     if (premiumVoice) {
       const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
-      const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('voice', 'elevenlabs').gte('created_at', dayAgo);
+      const { count: used } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).in('voice', ['elevenlabs', 'google']).gte('created_at', dayAgo);
       premiumVoice = (used ?? 0) < PREMIUM_VOICE_DAILY_CAP;
     }
     try {
