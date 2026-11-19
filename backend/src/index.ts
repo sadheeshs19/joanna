@@ -15,7 +15,7 @@ import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, typ
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
-import { premiumVoiceConfigured, providerFor, speak, voiceChoice, type Provider, type VoiceChoice } from './tts.js';
+import { premiumVoiceConfigured, providerFor, speak, styleFor, voiceChoice, type Provider, type VoiceChoice } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
 const SUPABASE_URL = (process.env.SUPABASE_URL ?? '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
@@ -84,7 +84,7 @@ async function sleepReading(day: string, lang: string, provider: Provider, choic
     const [{ data: txt }, { data: mp3 }] = await Promise.all([db.storage.from(BUCKET).download(`${base}.txt`), db.storage.from(BUCKET).download(`${base}.mp3`)]);
     if (txt && mp3) return { script: await txt.text(), audio: Buffer.from(await mp3.arrayBuffer()) };
     const script = await writeSleepReading(lang, day);
-    const spoken = await speak(script, provider !== 'edge', (err) => log.error({ err }, 'Premium voice failed for the sleep reading'), lang, choice);
+    const spoken = await speak(script, provider !== 'edge', (err) => log.error({ err }, 'Premium voice failed for the sleep reading'), lang, choice, 'sleep');
     // Only keep it when it matches the voice it was meant for, so the two parts sound the same.
     if (spoken.voice === provider) {
       await db.storage.from(BUCKET).upload(`${base}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
@@ -120,7 +120,8 @@ async function sharedPrayer(
     const { data: txt } = await db.storage.from(BUCKET).download(`${base}.txt`);
     if (txt) return { script: await txt.text(), audioUrl: url(`${base}.mp3`) };
     const script = await write();
-    const spoken = await speak(script, want !== 'edge', (err) => log.error({ err }, 'Premium voice failed for a shared prayer'), lang, choice);
+    const style = name.startsWith('advent') ? 'bedtime' : 'day';
+    const spoken = await speak(script, want !== 'edge', (err) => log.error({ err }, 'Premium voice failed for a shared prayer'), lang, choice, style);
     // Saved under the voice it was really read in (the premium voice can fall back to the free one).
     const path = pathFor(spoken.voice);
     await db.storage.from(BUCKET).upload(`${path}.mp3`, spoken.audio, { contentType: 'audio/mpeg', upsert: true });
@@ -235,12 +236,12 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
       let fullScript = script;
       try {
         const premium = premiumVoice;
-        let spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), lang, choice);
+        let spoken = await speak(script, premium, (err) => req.log.error({ err }, 'Premium voice failed; using the free voice'), lang, choice, styleFor(kind));
         if (kind === 'sleep') {
           // The personal opening, then tonight's shared scripture reading, as one recording in one voice.
           let reading = await sleepReading(night, lang, spoken.voice, choice, req.log);
           if ('voice' in reading && reading.voice !== spoken.voice) {
-            spoken = await speak(script, false, undefined, lang, choice);
+            spoken = await speak(script, false, undefined, lang, choice, styleFor(kind));
             reading = await sleepReading(night, lang, 'edge', choice, req.log);
           }
           spoken = { ...spoken, audio: Buffer.concat([spoken.audio, reading.audio]) };
