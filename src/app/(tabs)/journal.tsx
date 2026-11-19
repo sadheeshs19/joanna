@@ -49,13 +49,6 @@ export default function Journal() {
         </Pressable>
       </View>
 
-      {/* today's question */}
-      <Card style={{ gap: 8 }}>
-        <Txt variant="caption" color={Colors.brown} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>{wrote ? 'YOU WROTE TODAY ✓' : 'TODAY'}</Txt>
-        <Txt style={styles.prompt}>{prompt}</Txt>
-        <Button title={wrote ? 'Write more' : 'Write'} small onPress={() => router.push({ pathname: '/journal-write', params: { prompt } } as never)} />
-      </Card>
-
       {/* Let it go: write what you're carrying and burn it at the candle */}
       <Pressable accessibilityRole="button" accessibilityLabel="Let it go. Write what you're carrying and burn it at the candle" onPress={() => router.push('/let-go' as never)} style={styles.letGo}>
         <Txt style={{ fontSize: 26 }}>🕯</Txt>
@@ -65,6 +58,13 @@ export default function Journal() {
         </View>
         <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>›</Txt>
       </Pressable>
+
+      {/* today's question */}
+      <Card style={{ gap: 8 }}>
+        <Txt variant="caption" color={Colors.brown} style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.6 }}>{wrote ? 'YOU WROTE TODAY ✓' : 'TODAY'}</Txt>
+        <Txt style={styles.prompt}>{prompt}</Txt>
+        <Button title={wrote ? 'Write more' : 'Write'} small onPress={() => router.push({ pathname: '/journal-write', params: { prompt } } as never)} />
+      </Card>
 
       {groups.length === 0 ? (
         <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>
