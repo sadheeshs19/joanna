@@ -35,6 +35,17 @@ export type Profile = {
   heardNights?: Record<string, number>;
   /** Shown the three-night recap already. */
   recapShown?: boolean;
+  /** Private journal entries, newest first. */
+  journal?: JournalEntry[];
+};
+
+export type JournalEntry = {
+  id: string;
+  text: string;
+  /** The prompt it answers, if any ("What are you thankful for today?"). */
+  prompt?: string;
+  createdAt: string;
+  updatedAt?: string;
 };
 
 export type Visibility = 'private' | 'family' | 'public';

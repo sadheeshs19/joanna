@@ -77,7 +77,7 @@ export default function NewRequest() {
         updateRequest(req.id, { inviteToken: token });
         await shareInviteLink(unspoken ? null : req.title, url, profile.name);
       } catch {
-        Alert.alert('Saved, but the link could not be created', 'You can share it later from Prayers.');
+        Alert.alert('Saved, but the link could not be created', 'You can share it later from the Family tab.');
       } finally {
         setSaving(false);
       }

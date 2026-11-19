@@ -94,6 +94,7 @@ function Root() {
         />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="family-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="journal-write" options={{ presentation: 'modal' }} />
         <Stack.Screen name="let-go" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0f0d14' } }} />
         <Stack.Screen name="family-request" options={{ presentation: 'modal' }} />
         <Stack.Screen name="family-join/[code]" options={{ presentation: 'modal' }} />

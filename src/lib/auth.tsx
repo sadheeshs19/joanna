@@ -10,7 +10,7 @@ import Purchases from 'react-native-purchases';
 import { API_URL } from './api';
 import { useStore } from './store';
 import { authConfigured, supabase } from './supabase';
-import type { PrayerRequest, Profile } from './types';
+import type { JournalEntry, PrayerRequest, Profile } from './types';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
@@ -51,6 +51,16 @@ async function identifyPurchases(userId: string | null) {
 }
 
 /** Everyone from both lists, without duplicates (same name and relation counts as the same person). */
+/** Journal entries from both copies: the newer edit of each wins, newest first. */
+function mergeJournal(local: JournalEntry[], remote: JournalEntry[]) {
+  const byId = new Map<string, JournalEntry>();
+  for (const e of [...remote, ...local]) {
+    const have = byId.get(e.id);
+    if (!have || (e.updatedAt ?? e.createdAt) > (have.updatedAt ?? have.createdAt)) byId.set(e.id, e);
+  }
+  return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 function mergeFamily(local: Profile['family'], remote: Profile['family']) {
   const key = (f: Profile['family'][number]) => `${f.name.trim().toLowerCase()}|${f.relation.trim().toLowerCase()}`;
   const seen = new Set(remote.map(key));
@@ -129,6 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               name: remoteProfile.name || local.profile.name,
               family: mergeFamily(local.profile.family, remoteProfile.family ?? []),
               intentions: [...new Set([...(remoteProfile.intentions ?? []), ...local.profile.intentions])],
+              journal: mergeJournal(local.profile.journal ?? [], remoteProfile.journal ?? []),
               onboarded: true,
             },
             mergeRequests(local.requests, (data?.requests as PrayerRequest[] | undefined) ?? []),

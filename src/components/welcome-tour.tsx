@@ -20,7 +20,7 @@ const STEPS = [
   { icon: '🙏', title: 'Pray now', body: 'Worried about something? Type it into Pray now on Home and Joanna prays with you about it, right away.' },
   { icon: '👨‍👩‍👧', title: 'Your family', body: 'Add the people you pray for in the Family tab, with what you’re praying about. They’re named in your prayers.' },
   { icon: '✨', title: 'Prayer circles', body: 'Join a circle in the Circles tab to pray with others for the same thing, and share requests.' },
-  { icon: '📖', title: 'Bible and prayers', body: 'Read the Bible, save verses as cards to share, and keep your prayer requests and answered prayers in Prayers.' },
+  { icon: '📖', title: 'Bible and journal', body: 'Read the Bible, save verses as cards to share, and write in your private journal. Your prayer requests live in the Family tab.' },
 ];
 
 export function WelcomeTour() {

@@ -80,10 +80,10 @@ export function RequestFollowUp() {
         <Txt style={styles.title}>{done.answered ? 'Praise God! 🙌' : 'We’ll keep praying.'}</Txt>
         <Txt variant="small" color={Colors.brown}>
           {done.answered
-            ? `“${shown.title}” is now with your answered prayers. Write down what happened, so you remember.`
+            ? `“${shown.title}” is now in your journal as an answered prayer. Write down what happened, so you remember.`
             : `“${shown.title}” stays in tonight’s prayer. Joanna will ask again in a few days.`}
         </Txt>
-        {done.answered ? <Button title="Add a note" kind="secondary" small onPress={() => router.push('/journal' as never)} /> : null}
+        {done.answered ? <Button title="Write about it" kind="secondary" small onPress={() => router.push({ pathname: '/journal-write', params: { prompt: `How did God answer “${shown.title}”?` } } as never)} /> : null}
       </Card>
     );
   }
