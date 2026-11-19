@@ -61,14 +61,14 @@ export default function Journal() {
         <Txt style={{ fontSize: 26 }}>🕯</Txt>
         <View style={{ flex: 1 }}>
           <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moon}>Let it go</Txt>
-          <Txt variant="small" color={Colors.moonSoft}>Forgive, give God a worry, or leave a regret. Write it, then burn it at the candle.</Txt>
+          <Txt variant="small" color={Colors.moonSoft}>Forgive, give God a worry, or leave a regret. Write it and burn it at the candle. It&apos;s never saved, not even here.</Txt>
         </View>
         <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>›</Txt>
       </Pressable>
 
       {groups.length === 0 ? (
         <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>
-          What you write appears here, with every prayer God answers. Only you can see it.
+          Your journal entries and answered prayers appear here. Only you can see them. What you burn in Let it go is never kept.
         </Txt>
       ) : (
         groups.map((g) => (

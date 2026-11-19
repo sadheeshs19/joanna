@@ -291,6 +291,7 @@ export default function LetGo() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: Math.max(insets.top + 44, oy + 120 * D), alignItems: 'center', gap: 10 * D }}>
           <Text style={[styles.kicker, { fontSize: Math.max(11, 26 * D) }]}>LET IT GO</Text>
           <Text style={[styles.prompt, { fontSize: Math.max(20, 48 * D) }]}>{shown.prompt}</Text>
+          <Text style={styles.never}>This won&apos;t be saved anywhere, not even in your journal.</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {KINDS.map((k) => (
               <Pressable
@@ -466,6 +467,7 @@ const styles = StyleSheet.create({
   close: { position: 'absolute', right: 20, zIndex: 3, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   kicker: { fontFamily: Fonts.sansBold, letterSpacing: 2.4, color: '#d6b46c', textAlign: 'center' },
   prompt: { fontFamily: Fonts.serifMedium, color: '#f3ecdc', textAlign: 'center', paddingHorizontal: 20 },
+  never: { fontFamily: Fonts.sans, fontSize: 12, color: '#b9b09f', textAlign: 'center', paddingHorizontal: 24 },
   chip: { borderRadius: 16, borderWidth: 1, borderColor: 'rgba(214,180,108,0.5)', paddingHorizontal: 14, minHeight: 32, justifyContent: 'center' },
   chipOn: { backgroundColor: '#e6c06c', borderColor: '#e6c06c' },
   chipText: { fontFamily: Fonts.sansBold, fontSize: 13, color: '#e7dfcd' },
