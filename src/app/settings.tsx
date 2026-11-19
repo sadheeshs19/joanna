@@ -263,6 +263,7 @@ export default function Settings() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip label="Slide to pray (Mia)" onPress={() => router.push({ pathname: '/kids-start', params: { child: 'Mia', childRelation: 'Daughter' } })} />
             <Chip label="3-night recap" onPress={() => router.push('/recap' as never)} />
+            <Chip label="Let it go" onPress={() => router.push('/let-go' as never)} />
             <Chip label="Who God says I am card" onPress={() => router.push({ pathname: '/share-verse', params: { ref: 'Psalm 139:14' } })} />
           </View>
         </Card>

@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
+import { DancingScript_500Medium } from '@expo-google-fonts/dancing-script';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_500Medium, Lora_500Medium_Italic } from '@expo-google-fonts/lora';
 import { useFonts } from 'expo-font';
@@ -41,6 +42,7 @@ function Root() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    DancingScript_500Medium,
   });
   useNotificationRouting();
 
@@ -92,6 +94,7 @@ function Root() {
         />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="family-new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="let-go" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#0f0d14' } }} />
         <Stack.Screen name="family-request" options={{ presentation: 'modal' }} />
         <Stack.Screen name="family-join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen

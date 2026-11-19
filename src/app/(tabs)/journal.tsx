@@ -102,6 +102,16 @@ export default function Journal() {
         </Pressable>
       </View>
 
+      {/* Let it go: write what you're carrying and burn it at the candle */}
+      <Pressable accessibilityRole="button" accessibilityLabel="Let it go. Write what you're carrying and burn it at the candle" onPress={() => router.push('/let-go' as never)} style={styles.letGo}>
+        <Txt style={{ fontSize: 26 }}>🕯</Txt>
+        <View style={{ flex: 1 }}>
+          <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moon}>Let it go</Txt>
+          <Txt variant="small" color={Colors.moonSoft}>Forgive, give God a worry, or leave a regret. Write it, then burn it at the candle.</Txt>
+        </View>
+        <Txt color={Colors.moon} style={{ fontFamily: Fonts.sansBold }}>›</Txt>
+      </Pressable>
+
       <View style={styles.tabs} accessibilityRole="tablist">
         {(['open', 'answered'] as const).map((t) => (
           <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} onPress={() => setTab(t)} style={[styles.tab, tab === t && styles.tabOn]}>
@@ -185,6 +195,7 @@ export default function Journal() {
 }
 
 const styles = StyleSheet.create({
+  letGo: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, padding: 14, backgroundColor: '#1c1824', borderWidth: 1, borderColor: 'rgba(214,180,108,0.35)' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 },
   add: { width: 44, height: 44, borderRadius: 22, backgroundColor: Colors.night, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 14, backgroundColor: Colors.sand },
