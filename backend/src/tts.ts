@@ -51,7 +51,39 @@ const xiConfigured = XI_KEY.length > 0 && XI_VOICE.length > 0;
 
 // Google Cloud Text-to-Speech, Chirp 3 HD voices.
 const G_KEY = (process.env.GOOGLE_TTS_API_KEY ?? '').trim();
-const G_RATE = Number(process.env.GOOGLE_TTS_RATE ?? 0.92);
+// How each kind of prayer is read: its pace, and how much silence it leaves (bedtime and sleep
+// prayers breathe between sentences; daytime prayers just between paragraphs).
+export type Style = 'bedtime' | 'sleep' | 'kids' | 'day' | 'flat';
+const G_PACE: Record<Style, number> = {
+  bedtime: Number(process.env.GOOGLE_TTS_RATE_BEDTIME ?? 0.88),
+  sleep: Number(process.env.GOOGLE_TTS_RATE_SLEEP ?? 0.82),
+  kids: Number(process.env.GOOGLE_TTS_RATE_KIDS ?? 0.9),
+  day: Number(process.env.GOOGLE_TTS_RATE_DAY ?? 0.95),
+  // how every prayer was read before, for comparing on the admin page
+  flat: Number(process.env.GOOGLE_TTS_RATE ?? 0.92),
+};
+const EDGE_PACE: Record<Style, string> = { bedtime: '-14%', sleep: '-20%', kids: '-10%', day: '-6%', flat: EDGE_RATE };
+
+/**
+ * Chirp 3 HD reads pause tags in its "markup" input: a long pause between paragraphs and,
+ * for bedtime and sleep, a short one after each sentence, so the prayer breathes.
+ */
+export function withPauses(text: string, style: Style) {
+  if (style === 'flat') return null;
+  const sentencePause = style === 'bedtime' || style === 'sleep';
+  return text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((para) => {
+      const p = para.replace(/\s+/g, ' ').trim();
+      // the pause goes after the sentence's punctuation, not before a closing quote or bracket
+      return sentencePause ? p.replace(/([.!?…]["”’)]?)\s+(?=\S)/g, '$1 [pause short] ') : p;
+    })
+    .filter(Boolean)
+    .join(style === 'sleep' ? ' [pause long] [pause long] ' : ' [pause long] ');
+}
+// Locales where Chirp 3 HD doesn't take pause tags (none of Joanna's languages today, kept in case).
+const NO_PAUSE_LOCALES = new Set(['he-IL', 'ro-RO', 'hu-HU', 'cs-CZ', 'el-GR', 'pa-IN']);
 const googleConfigured = G_KEY.length > 0;
 // Chirp 3 HD locale for each prayer language; languages not listed use the free voice.
 const G_LOCALES: Record<string, string> = (() => {
@@ -114,8 +146,8 @@ async function elevenLabs(text: string, choice: VoiceChoice): Promise<Buffer> {
   return Buffer.from(await res.arrayBuffer());
 }
 
-/** Split text into pieces Google accepts (under 5,000 bytes each), at paragraph or sentence breaks. */
-function pieces(text: string, max = 4200): string[] {
+/** Split text into pieces Google accepts (under 5,000 bytes each, with room for pause tags), at paragraph or sentence breaks. */
+function pieces(text: string, max = 3600): string[] {
   const out: string[] = [];
   let cur = '';
   const push = () => {
@@ -134,29 +166,39 @@ function pieces(text: string, max = 4200): string[] {
   return out;
 }
 
-async function googleOnce(text: string, locale: string, name: string, rate: boolean): Promise<Response> {
+async function googleOnce(input: { text: string } | { markup: string }, locale: string, name: string, pace: number | null): Promise<Response> {
   return fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(G_KEY)}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
-      input: { text },
+      input,
       voice: { languageCode: locale, name: `${locale}-Chirp3-HD-${name}` },
-      audioConfig: { audioEncoding: 'MP3', ...(rate ? { speakingRate: G_RATE } : {}) },
+      audioConfig: { audioEncoding: 'MP3', ...(pace ? { speakingRate: pace } : {}) },
     }),
   });
 }
 
-async function google(text: string, lang: string, choice: VoiceChoice, nameOverride?: string): Promise<Buffer> {
+async function google(text: string, lang: string, choice: VoiceChoice, nameOverride?: string, style: Style = 'bedtime'): Promise<Buffer> {
   // Grace is the British voice in English, as with the free voices.
   const locale = lang === 'en' && choice === 'grace' ? 'en-GB' : G_LOCALES[lang];
   const name = nameOverride ?? G_VOICES[choice] ?? G_VOICES.joanna;
+  const pace = G_PACE[style];
   const parts = await Promise.all(
     pieces(text).map(async (part) => {
-      let res = await googleOnce(part, locale, name, true);
-      // If this voice doesn't take a speaking rate, read it at its natural pace.
-      if (res.status === 400) res = await googleOnce(part, locale, name, false);
-      if (!res.ok) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 200)}`);
-      const data = (await res.json()) as { audioContent?: string };
+      const markup = NO_PAUSE_LOCALES.has(locale) ? null : withPauses(part, style);
+      // Try the gentlest way first; if Google turns something down, step back to plainer reading.
+      const tries: [{ text: string } | { markup: string }, number | null][] = [
+        ...(markup ? ([[{ markup }, pace]] as [{ markup: string }, number][]) : []),
+        [{ text: part }, pace],
+        [{ text: part }, null],
+      ];
+      let res: Response | null = null;
+      for (const [input, p] of tries) {
+        res = await googleOnce(input, locale, name, p);
+        if (res.status !== 400) break;
+      }
+      if (!res!.ok) throw new Error(`Google TTS ${res!.status}: ${(await res!.text()).slice(0, 200)}`);
+      const data = (await res!.json()) as { audioContent?: string };
       if (!data.audioContent) throw new Error('Google TTS returned no audio');
       return Buffer.from(data.audioContent, 'base64');
     }),
@@ -165,11 +207,11 @@ async function google(text: string, lang: string, choice: VoiceChoice, nameOverr
   return Buffer.concat(parts);
 }
 
-async function edge(text: string, lang: string, choice: VoiceChoice): Promise<Buffer> {
+async function edge(text: string, lang: string, choice: VoiceChoice, style: Style = 'bedtime'): Promise<Buffer> {
   const voice = lang === 'en' ? EDGE_ENGLISH[choice] : EDGE_VOICES[lang] ?? EDGE_VOICE;
   const file = join(tmpdir(), `joanna-${randomUUID()}.mp3`);
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn('edge-tts', ['--voice', voice, `--rate=${EDGE_RATE}`, '--text', text, '--write-media', file]);
+    const proc = spawn('edge-tts', ['--voice', voice, `--rate=${EDGE_PACE[style]}`, '--text', text, '--write-media', file]);
     let stderr = '';
     proc.stderr.on('data', (d) => (stderr += d.toString()));
     proc.on('error', reject);
@@ -183,11 +225,18 @@ async function edge(text: string, lang: string, choice: VoiceChoice): Promise<Bu
 }
 
 /** Read the prayer aloud. `premium` asks for the paid voice; it quietly falls back to the free one. */
-export async function speak(text: string, premium = true, onFallback?: (err: unknown) => void, lang = 'en', choice: VoiceChoice = 'joanna'): Promise<Spoken> {
+export async function speak(
+  text: string,
+  premium = true,
+  onFallback?: (err: unknown) => void,
+  lang = 'en',
+  choice: VoiceChoice = 'joanna',
+  style: Style = 'bedtime',
+): Promise<Spoken> {
   const provider = providerFor(premium, lang);
   if (provider === 'google') {
     try {
-      return { audio: await google(text, lang, choice), voice: 'google' };
+      return { audio: await google(text, lang, choice, undefined, style), voice: 'google' };
     } catch (err) {
       onFallback?.(err);
     }
@@ -198,7 +247,7 @@ export async function speak(text: string, premium = true, onFallback?: (err: unk
       onFallback?.(err);
     }
   }
-  return { audio: await edge(text, lang, choice), voice: 'edge' };
+  return { audio: await edge(text, lang, choice, style), voice: 'edge' };
 }
 
 /** Which provider `speak` would use, so a shared recording can be matched to it. */
@@ -209,15 +258,23 @@ export function providerFor(premium: boolean, lang: string): Provider {
   return 'edge';
 }
 
-/** For the admin page: one short passage read by a given provider and voice, to compare. */
-export async function sample(provider: Provider, text: string, choice: VoiceChoice, name?: string): Promise<Buffer> {
+/** For the admin page: one short passage read by a given provider, voice and style, to compare. */
+export async function sample(provider: Provider, text: string, choice: VoiceChoice, name?: string, style: Style = 'flat'): Promise<Buffer> {
   if (provider === 'google') {
     if (!googleConfigured) throw new Error('GOOGLE_TTS_API_KEY is not set');
-    return google(text, 'en', choice, name && /^[A-Za-z]{3,20}$/.test(name) ? name : undefined);
+    return google(text, 'en', choice, name && /^[A-Za-z]{3,20}$/.test(name) ? name : undefined, style);
   }
   if (provider === 'elevenlabs') {
     if (!xiConfigured) throw new Error('ElevenLabs is not set up');
     return elevenLabs(text, choice);
   }
-  return edge(text, 'en', choice);
+  return edge(text, 'en', choice, style);
+}
+
+/** The reading style for a kind of prayer. */
+export function styleFor(kind: string): Style {
+  if (kind === 'sleep') return 'sleep';
+  if (kind === 'kids') return 'kids';
+  if (kind === 'morning' || kind === 'now') return 'day';
+  return 'bedtime';
 }

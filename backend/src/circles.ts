@@ -11,22 +11,25 @@ import { ANNOUNCEMENTS, sendPush } from './notify.js';
 import { moderate } from './moderation.js';
 import { writeCirclePrayer } from './prayer.js';
 import { crisisResponse } from './safety.js';
-import { premiumProvider, sample, speak, voiceChoice, type Provider } from './tts.js';
+import { premiumProvider, sample, speak, voiceChoice, type Provider, type Style } from './tts.js';
 import { layout } from './site.js';
 
-// Voices on the admin page's comparison list: provider, voice choice, label.
-const VOICE_SAMPLES: [Provider, string, string, string?][] = [
-  ['edge', 'joanna', 'Free voice (what most people hear now)'],
-  ['google', 'joanna', 'Google Chirp 3 HD: Joanna (warm female)'],
-  ['google', 'samuel', 'Google Chirp 3 HD: Samuel now (Algieba)'],
-  ['google', 'samuel', 'Male option: Charon', 'Charon'],
-  ['google', 'samuel', 'Male option: Enceladus (soft, breathy)', 'Enceladus'],
-  ['google', 'samuel', 'Male option: Iapetus (clear)', 'Iapetus'],
-  ['google', 'samuel', 'Male option: Umbriel (easy-going)', 'Umbriel'],
-  ['google', 'samuel', 'Male option: Achird (friendly)', 'Achird'],
-  ['google', 'samuel', 'Male option: Schedar (even)', 'Schedar'],
-  ['google', 'grace', 'Google Chirp 3 HD: Grace (gentle British female)'],
-  ['elevenlabs', 'joanna', 'ElevenLabs: Joanna (if set up)'],
+// Voices on the admin page's comparison list: provider, voice choice, label, Google voice name, reading style.
+// "flat" is how prayers were read before (one pace, no pauses); "bedtime" and "sleep" are how they're read now.
+const VOICE_SAMPLES: [Provider, string, string, string?, Style?][] = [
+  ['google', 'joanna', 'Joanna (Sulafat), BEFORE: one pace, no pauses', undefined, 'flat'],
+  ['google', 'joanna', 'Joanna (Sulafat), NOW: bedtime pace with pauses', undefined, 'bedtime'],
+  ['google', 'joanna', 'Joanna (Sulafat), NOW: sleep prayer, slowest', undefined, 'sleep'],
+  ['google', 'joanna', 'Option for Joanna: Achernar (soft), bedtime', 'Achernar', 'bedtime'],
+  ['google', 'grace', 'Grace (Vindemiatrix, British), bedtime', undefined, 'bedtime'],
+  ['google', 'samuel', 'Samuel now (Algieba), bedtime', undefined, 'bedtime'],
+  ['google', 'samuel', 'Male option: Enceladus (soft, breathy), bedtime', 'Enceladus', 'bedtime'],
+  ['google', 'samuel', 'Male option: Charon, bedtime', 'Charon', 'bedtime'],
+  ['google', 'samuel', 'Male option: Iapetus (clear), bedtime', 'Iapetus', 'bedtime'],
+  ['google', 'samuel', 'Male option: Umbriel (easy-going), bedtime', 'Umbriel', 'bedtime'],
+  ['google', 'samuel', 'Male option: Achird (friendly), bedtime', 'Achird', 'bedtime'],
+  ['google', 'samuel', 'Male option: Schedar (even), bedtime', 'Schedar', 'bedtime'],
+  ['edge', 'joanna', 'Free voice (what free listeners hear), bedtime', undefined, 'bedtime'],
 ];
 
 type Official = { slug: string; title: string; description: string; icon: string; verse: string; sort: number; from?: string; to?: string };
@@ -845,15 +848,16 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   const SAMPLE_TEXT =
     'Lord, as this day comes to an end, we rest in you. Thank you for the people we love, and for every quiet mercy we did not notice. Watch over them tonight, wherever they are.\n\nQuiet our hearts, and give us your peace, the peace that passes all understanding. Amen.';
   const sampleCache = new Map<string, Promise<Buffer>>();
-  app.get<{ Querystring: { key?: string; provider?: string; choice?: string; name?: string } }>('/admin/voice-sample', async (req, reply) => {
+  app.get<{ Querystring: { key?: string; provider?: string; choice?: string; name?: string; style?: string } }>('/admin/voice-sample', async (req, reply) => {
     if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
     const provider = (['google', 'elevenlabs', 'edge'].includes(req.query.provider ?? '') ? req.query.provider : 'edge') as Provider;
     const choice = voiceChoice(req.query.choice);
     const name = typeof req.query.name === 'string' ? req.query.name : undefined;
-    const k = `${provider}:${choice}:${name ?? ''}`;
+    const style = (['flat', 'bedtime', 'sleep', 'kids', 'day'].includes(req.query.style ?? '') ? req.query.style : 'flat') as Style;
+    const k = `${provider}:${choice}:${name ?? ''}:${style}`;
     let job = sampleCache.get(k);
     if (!job) {
-      job = sample(provider, SAMPLE_TEXT, choice, name);
+      job = sample(provider, SAMPLE_TEXT, choice, name, style);
       sampleCache.set(k, job);
       job.catch(() => sampleCache.delete(k));
     }
@@ -945,7 +949,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       layout(
         'Reports · Joanna',
         'Reports',
-        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n, st]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}${st ? `&style=${st}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
       ),
     );
   });

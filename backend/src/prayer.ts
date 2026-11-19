@@ -105,6 +105,10 @@ export function buildPrompt(kind: PrayerKind, ctx: PrayerContext, situation?: st
     ctx.shared
       ? 'Many people hear this same prayer tonight, each on their own. Speak to God in second person ("Lord", "Father") and pray as "we" and "us", for everyone listening and the people they love. Never use a name.'
       : 'Speak to God in second person ("Lord", "Father"), and speak of the listener by first name in third person ("watch over Misa").',
+    // How it sounds when read aloud: the voice follows the punctuation, so the writing sets the calm.
+    kind === 'morning' || kind === 'now'
+      ? 'Write for the ear: mostly short sentences, gentle commas, no exclamation marks, and no lists.'
+      : 'Write for the ear, to help someone settle and rest: short, soft sentences (most under 15 words), gentle commas where a breath belongs, an occasional ellipsis (…) for a slower moment, no exclamation marks, no lists, and no long chains of "and". Let the last paragraph grow quieter and simpler, with a few words of rest and peace before the Amen.',
     'Use only the names and situations given. Never invent people, diagnoses, events or promises of specific outcomes (do not promise healing or success; ask for it humbly).',
     english
       ? 'You may weave in one or two short Bible phrases from the King James Version; never misquote or attribute a verse you are unsure of.'
