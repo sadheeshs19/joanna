@@ -115,6 +115,9 @@ export default function Circles() {
           <Txt color={Colors.brown} style={big.body}>Pray together with others. Tap a circle to hear tonight&apos;s prayer.</Txt>
         </View>
 
+        {/* Joanna Family first: praying for each other across phones */}
+        <FamilyCircleCard />
+
         {/* Start your own circle, or join one with the code a friend sent */}
         <View style={{ gap: 8 }}>
           <Button title="＋ Start a circle" small onPress={startCircle} />
@@ -143,7 +146,6 @@ export default function Circles() {
 
         <View style={{ gap: 10 }}>
           <Txt variant="label" style={big.meta}>Your circles</Txt>
-          <FamilyCircleCard />
           {data && data.mine.length === 0 ? (
             <Card>
               <Txt variant="small" color={Colors.inkSoft}>
