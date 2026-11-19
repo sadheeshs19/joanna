@@ -67,12 +67,9 @@ export default function Journal() {
       </Pressable>
 
       {groups.length === 0 ? (
-        <Card style={{ alignItems: 'center', paddingVertical: 24, gap: 6 }}>
-          <Txt variant="subheading">Your story with God</Txt>
-          <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center' }}>
-            What you write appears here, along with every prayer God answers. Only you can see it.
-          </Txt>
-        </Card>
+        <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>
+          What you write appears here, with every prayer God answers. Only you can see it.
+        </Txt>
       ) : (
         groups.map((g) => (
           <View key={g.label} style={{ gap: 10 }}>
