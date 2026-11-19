@@ -68,8 +68,8 @@ export default function Account() {
         <Text style={styles.heading}>{isReturning ? 'Welcome back' : 'Keep your prayers safe'}</Text>
         <Txt color={Colors.moonMuted}>
           {isReturning
-            ? 'Sign in to bring back your family, your prayer journal and your subscription.'
-            : 'Sign in so your family, your prayer journal and your subscription come with you to any new phone.'}
+            ? 'Sign in to bring back your family, your prayers and your subscription.'
+            : 'Sign in so your family, your prayers and your subscription come with you to any new phone.'}
         </Txt>
       </View>
 

@@ -22,7 +22,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'circle.hexagongrid', selected: 'circle.hexagongrid.fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="journal">
-        <NativeTabs.Trigger.Label>Journal</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Prayers</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'book.closed', selected: 'book.closed.fill' }} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="bible">

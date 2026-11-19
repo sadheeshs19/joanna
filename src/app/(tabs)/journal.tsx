@@ -6,6 +6,7 @@ import { Badge, Button, Card, Screen, Txt } from '@/components/ui';
 import { shareInviteLink } from '@/components/verse-card';
 import { Colors, Fonts } from '@/constants/theme';
 import { createInvite, fetchPrayed, INVITE_BASE, markInviteAnswered } from '@/lib/api';
+import { useFamily } from '@/lib/family';
 import { useStore, whoName } from '@/lib/store';
 import type { PrayerRequest } from '@/lib/types';
 
@@ -18,6 +19,9 @@ export default function Journal() {
   const { profile, requests, updateRequest, markAnswered } = useStore();
   const [tab, setTab] = useState<'open' | 'answered'>('open');
   const [inviting, setInviting] = useState<string | null>(null);
+  // Joanna Family: the family's requests are prayed for too, so they're listed here as well
+  const { family } = useFamily();
+  const familyList = (family?.requests ?? []).filter((r) => r.status === tab);
 
   const list = requests.filter((r) => r.status === tab);
   const openCount = requests.filter((r) => r.status === 'open').length;
@@ -92,7 +96,7 @@ export default function Journal() {
   return (
     <Screen>
       <View style={styles.header}>
-        <Txt variant="title">Prayer journal</Txt>
+        <Txt variant="title">Your prayers</Txt>
         <Pressable accessibilityRole="button" accessibilityLabel="New request" onPress={() => router.push('/request/new')} style={styles.add}>
           <Txt color={Colors.moon} style={{ fontSize: 22 }}>+</Txt>
         </Pressable>
@@ -108,7 +112,7 @@ export default function Journal() {
         ))}
       </View>
 
-      {list.length === 0 ? (
+      {list.length === 0 && familyList.length === 0 ? (
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
           <Txt variant="subheading">{tab === 'open' ? 'Start your first request' : 'Answered prayers appear here'}</Txt>
           <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center' }}>
@@ -148,7 +152,32 @@ export default function Journal() {
         );
       })}
 
-      {tab === 'open' && list.length ? (
+      {familyList.length ? (
+        <View style={{ gap: 10 }}>
+          <View style={styles.rowBetween}>
+            <Txt variant="label">From {family?.name ?? 'your family'}</Txt>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/family' as never)} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}>
+              <Txt variant="small" color={Colors.night} style={{ fontFamily: Fonts.sansBold }}>Family ›</Txt>
+            </Pressable>
+          </View>
+          {familyList.map((r) => (
+            <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push('/family' as never)}>
+              <Card>
+                <View style={styles.rowBetween}>
+                  <Txt style={{ fontFamily: Fonts.sansBold, flex: 1 }}>{r.title}</Txt>
+                  {r.status === 'answered' ? <Badge label="Answered" tone="answered" /> : <Txt variant="caption" color={Colors.brown}>🏠 Family</Txt>}
+                </View>
+                {r.details ? <Txt variant="small" color={Colors.inkSoft}>{r.details}</Txt> : null}
+                <Txt variant="caption" color={Colors.brown}>
+                  {[`From ${r.mine ? 'you' : r.authorName}`, r.prayedBy.length ? `${r.prayedBy.length} prayed` : null].filter(Boolean).join(' · ')}
+                </Txt>
+              </Card>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {tab === 'open' && (list.length || familyList.length) ? (
         <Txt variant="caption" color={Colors.brown} style={{ textAlign: 'center' }}>Open requests are included in tonight&apos;s prayer.</Txt>
       ) : null}
     </Screen>

@@ -17,7 +17,7 @@ import { useStore } from '@/lib/store';
 const SAMPLE_SECONDS = 30;
 
 const PERKS: [string, string][] = [
-  ['A new prayer every night', 'Written for you, naming each person you love and everything in your journal.'],
+  ['A new prayer every night', 'Written for you, naming each person you love and everything you ask prayer for.'],
   ['Sleep prayers, about 25 minutes', 'A slow prayer that drifts into scripture and soft sound as you fall asleep.'],
   ['Bedtime prayers for your children', 'A gentle prayer that says your child\u2019s name as you tuck them in.'],
   ['Pray now, whenever you need', 'Type what is happening and hear a prayer for it, as often as you like.'],
@@ -163,8 +163,8 @@ export default function Paywall() {
           ))}
           <Txt variant="small" color={Colors.moonSoft} style={{ marginTop: 6 }}>
             {freeSeasonTonight()
-              ? 'The 24 Nights to Christmas prayers stay free for everyone, with or without a plan. So do prayer circles, verse cards, your journal and one short prayer a day.'
-              : 'Always free: joining prayer circles, verse cards, your journal, reminders and one short prayer a day.'}
+              ? 'The 24 Nights to Christmas prayers stay free for everyone, with or without a plan. So do prayer circles, verse cards, your prayer requests and one short prayer a day.'
+              : 'Always free: joining prayer circles, verse cards, your prayer requests, reminders and one short prayer a day.'}
           </Txt>
         </View>
 

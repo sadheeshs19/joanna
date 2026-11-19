@@ -41,7 +41,7 @@ export default function NewFamily() {
       </Txt>
       <Field label="Family name" value={name} onChangeText={setName} placeholder={profile.name ? `The ${profile.name} family` : 'The Thomas family'} maxLength={50} autoCapitalize="words" />
       <Field label="Your name, as your family knows you" value={myName} onChangeText={setMyName} placeholder="Mum, Ravi, Grandpa…" maxLength={40} autoCapitalize="words" />
-      <Txt variant="caption" color={Colors.brown}>Your family sees the nights you pray and the requests you share with them. Your journal stays private.</Txt>
+      <Txt variant="caption" color={Colors.brown}>Your family sees the nights you pray and the requests you share with them. Your personal prayer requests stay private.</Txt>
       <Button title="Create and invite" loading={busy} disabled={!myName.trim()} onPress={create} />
     </Screen>
   );

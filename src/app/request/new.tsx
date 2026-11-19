@@ -5,14 +5,19 @@ import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Button, Card, Field, Screen, Txt } from '@/components/ui';
 import { shareInviteLink } from '@/components/verse-card';
 import { Colors, Fonts } from '@/constants/theme';
+import { showCircleError } from '@/components/circle-bits';
 import { createInvite } from '@/lib/api';
+import { addFamilyRequest, useFamily } from '@/lib/family';
 import { useStore } from '@/lib/store';
 import type { Visibility } from '@/lib/types';
 
-const VISIBILITY: { id: Visibility; label: string; sub: string }[] = [
-  { id: 'private', label: 'Just me', sub: 'Private' },
-  { id: 'family', label: 'Family', sub: 'People I send it to' },
-  { id: 'public', label: 'Public', sub: 'Anyone with link' },
+// Who prays for it: you (private), your Joanna Family, or people you send a link to.
+type Who = Visibility | 'joanna-family';
+const WHO: { id: Who; label: string; sub: string }[] = [
+  { id: 'private', label: 'Just me', sub: 'Private. Joanna names it in your prayer each night.' },
+  { id: 'joanna-family', label: 'My family', sub: '' },
+  { id: 'family', label: 'People I send a link to', sub: 'A private link for friends or your church.' },
+  { id: 'public', label: 'Anyone with the link', sub: 'You can post it anywhere.' },
 ];
 
 const DAYS = [
@@ -27,7 +32,10 @@ export default function NewRequest() {
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [forWhom, setForWhom] = useState<string[]>(['me']);
-  const [visibility, setVisibility] = useState<Visibility>('private');
+  const [who, setWho] = useState<Who>('private');
+  const { family } = useFamily();
+  const toFamily = who === 'joanna-family';
+  const visibility: Visibility = who === 'joanna-family' ? 'private' : who;
   const [includeTonight, setIncludeTonight] = useState(true);
   const [unspoken, setUnspoken] = useState(false);
   const [dayIndex, setDayIndex] = useState(0);
@@ -39,6 +47,21 @@ export default function NewRequest() {
   const save = async (share: boolean) => {
     const offset = DAYS[dayIndex].offset;
     const date = offset === null ? undefined : new Date(Date.now() + offset * 86_400_000).toISOString();
+    if (toFamily) {
+      // Goes into everyone's prayer in the family (yours too), so it isn't also kept as a personal request.
+      setSaving(true);
+      try {
+        const names = forWhom.filter((id) => id !== 'me').map((id) => profile.family.find((f) => f.id === id)?.name).filter(Boolean);
+        const more = [names.length ? `For ${names.join(', ')}.` : '', details.trim()].filter(Boolean).join(' ');
+        await addFamilyRequest(title.trim(), more, date ? date.slice(0, 10) : null);
+        router.back();
+      } catch (e) {
+        showCircleError(e);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const req = addRequest({
       title: title.trim(),
       details: details.trim() || undefined,
@@ -54,7 +77,7 @@ export default function NewRequest() {
         updateRequest(req.id, { inviteToken: token });
         await shareInviteLink(unspoken ? null : req.title, url, profile.name);
       } catch {
-        Alert.alert('Saved, but the link could not be created', 'You can share it later from your journal.');
+        Alert.alert('Saved, but the link could not be created', 'You can share it later from Prayers.');
       } finally {
         setSaving(false);
       }
@@ -105,14 +128,27 @@ export default function NewRequest() {
       </View>
 
       <View style={{ gap: 10 }}>
-        <Txt variant="label">Who can see this?</Txt>
-        <View style={styles.segment} accessibilityRole="radiogroup">
-          {VISIBILITY.map((v) => {
-            const on = visibility === v.id;
+        <Txt variant="label">Who should pray for it?</Txt>
+        <View style={{ gap: 8 }} accessibilityRole="radiogroup">
+          {WHO.map((v) => {
+            const on = who === v.id;
+            const fam = v.id === 'joanna-family';
+            const sub = fam ? (family ? `Goes into everyone's prayer in ${family.name}.` : 'Start a Joanna Family to pray with family on their own phones.') : v.sub;
             return (
-              <Pressable key={v.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setVisibility(v.id)} style={[styles.segmentItem, on && styles.segmentOn]}>
-                <Txt variant="small" style={{ fontFamily: on ? Fonts.sansBold : Fonts.sansMedium }} color={on ? Colors.night : Colors.brown}>{v.label}</Txt>
-                <Txt variant="caption" color={on ? Colors.night : Colors.brown}>{v.sub}</Txt>
+              <Pressable
+                key={v.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => (fam && !family ? router.push('/family-new' as never) : setWho(v.id))}
+                style={[styles.who, on && styles.whoOn]}>
+                <View style={[styles.dot, on && styles.dotOn]} />
+                <View style={{ flex: 1 }}>
+                  <Txt style={{ fontFamily: on ? Fonts.sansBold : Fonts.sansMedium }} color={on ? Colors.night : Colors.ink}>
+                    {v.label}
+                    {fam && !family ? ' ›' : ''}
+                  </Txt>
+                  <Txt variant="caption" color={Colors.brown}>{sub}</Txt>
+                </View>
               </Pressable>
             );
           })}
@@ -128,6 +164,7 @@ export default function NewRequest() {
         ) : null}
       </View>
 
+      {toFamily ? null : (
       <Card style={styles.switchRow}>
         <View style={{ flex: 1 }}>
           <Txt>Include in tonight&apos;s prayer</Txt>
@@ -135,8 +172,11 @@ export default function NewRequest() {
         </View>
         <Switch value={includeTonight} onValueChange={setIncludeTonight} trackColor={{ true: Colors.night }} accessibilityLabel="Include in tonight's prayer" />
       </Card>
+      )}
 
-      {visibility === 'private' ? (
+      {toFamily ? (
+        <Button title="Ask my family to pray" onPress={() => save(false)} disabled={!canSave} loading={saving} />
+      ) : visibility === 'private' ? (
         <Button title="Save request" onPress={() => save(false)} disabled={!canSave} />
       ) : (
         <Button title="Save and share prayer link" onPress={() => save(true)} disabled={!canSave} loading={saving} />
@@ -152,8 +192,9 @@ const styles = StyleSheet.create({
   pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center' },
   pillOn: { borderWidth: 2, borderColor: Colors.night, backgroundColor: Colors.selectedBg },
   pillOff: { borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.paper },
-  segment: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 14, backgroundColor: Colors.sand },
-  segmentItem: { flex: 1, minHeight: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  segmentOn: { backgroundColor: Colors.paper },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.paper, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, minHeight: 52 },
+  whoOn: { borderWidth: 2, borderColor: Colors.night, backgroundColor: Colors.selectedBg },
+  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: Colors.borderStrong },
+  dotOn: { borderColor: Colors.night, backgroundColor: Colors.night },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

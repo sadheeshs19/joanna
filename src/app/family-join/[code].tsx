@@ -77,7 +77,7 @@ export default function JoinFamily() {
               ))}
             </View>
           </View>
-          <Txt variant="caption" color={Colors.brown}>Your family will see the nights you pray and the requests you share with them. Your journal stays private.</Txt>
+          <Txt variant="caption" color={Colors.brown}>Your family will see the nights you pray and the requests you share with them. Your personal prayer requests stay private.</Txt>
           {session ? (
             <Button title={`Join ${fam.name}`} loading={busy} disabled={!myName.trim()} onPress={join} />
           ) : (

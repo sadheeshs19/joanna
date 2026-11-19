@@ -158,13 +158,13 @@ export default function Settings() {
           <Txt variant="label">Account</Txt>
           {auth.session ? (
             <>
-              <Txt variant="small" color={Colors.inkSoft}>Signed in{auth.email ? ` as ${auth.email}` : ''}. Your family, journal and subscription are saved to your account.</Txt>
+              <Txt variant="small" color={Colors.inkSoft}>Signed in{auth.email ? ` as ${auth.email}` : ''}. Your family, prayers and subscription are saved to your account.</Txt>
               <Button
                 title="Sign out"
                 kind="secondary"
                 small
                 onPress={() =>
-                  Alert.alert('Sign out?', 'Your family, journal and subscription stay saved in your account. Sign in again to bring them back.', [
+                  Alert.alert('Sign out?', 'Your family, prayers and subscription stay saved in your account. Sign in again to bring them back.', [
                     { text: 'Cancel', style: 'cancel' },
                     {
                       text: 'Sign out',
@@ -180,7 +180,7 @@ export default function Settings() {
             </>
           ) : (
             <>
-              <Txt variant="small" color={Colors.inkSoft}>Sign in to keep your family, journal and subscription when you change phones.</Txt>
+              <Txt variant="small" color={Colors.inkSoft}>Sign in to keep your family, prayers and subscription when you change phones.</Txt>
               <Button title="Sign in" small onPress={() => router.push({ pathname: '/onboarding/account', params: { from: 'settings' } })} />
             </>
           )}
@@ -272,7 +272,7 @@ export default function Settings() {
         title="Erase my data on this phone"
         kind="secondary"
         onPress={() =>
-          Alert.alert('Erase everything?', auth.session ? 'You will be signed out and your name, family and journal will be removed from this phone. They stay saved in your account.' : 'Your name, family and journal will be removed from this phone. This cannot be undone.', [
+          Alert.alert('Erase everything?', auth.session ? 'You will be signed out and your name, family and prayer requests will be removed from this phone. They stay saved in your account.' : 'Your name, family and prayer requests will be removed from this phone. This cannot be undone.', [
             { text: 'Cancel', style: 'cancel' },
             {
               text: 'Erase',
