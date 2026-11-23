@@ -92,7 +92,9 @@ function prayerContext(profile: Profile, requests: PrayerRequest[]) {
 let previewDay: string | null = null;
 export const getPreviewDay = () => previewDay;
 export function setPreviewDay(day: string | null) {
-  previewDay = day;
+  // Development builds only: in App Store / Play builds the app always uses the real date,
+  // so the preview can't be used to unlock the free December prayers on other nights.
+  previewDay = __DEV__ ? day : null;
 }
 
 /** The moment to count prayers from: now, or the preview night (at 9 pm) while previewing another date. */

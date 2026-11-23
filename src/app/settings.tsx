@@ -293,7 +293,7 @@ export default function Settings() {
         accessibilityRole="text"
         onPress={() => {
           taps.current += 1;
-          if (taps.current >= 7) setShowPreview(true);
+          if (__DEV__ && taps.current >= 7) setShowPreview(true);
         }}
         style={{ alignItems: 'center', paddingVertical: 12 }}>
         <Txt variant="caption" color={Colors.brown}>Joanna {Constants.expoConfig?.version ?? ''}</Txt>
