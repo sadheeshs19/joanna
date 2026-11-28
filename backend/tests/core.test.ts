@@ -6,11 +6,11 @@ import { buildPrompt, parsePrayerJson, type PrayerContext } from '../src/prayer.
 import { crisisResponse, looksLikeCrisis } from '../src/safety.ts';
 
 const ctx: PrayerContext = {
-  name: 'Sadheesh',
+  name: 'Sarah',
   tradition: 'protestant',
   intentions: ['Health', 'Family'],
-  family: [{ name: 'Amma', relation: 'Mother' }],
-  openRequests: [{ title: "Amma's surgery", details: 'Friday morning', forWhom: ['Amma'] }],
+  family: [{ name: 'Mum', relation: 'Mother' }],
+  openRequests: [{ title: "Mum's surgery", details: 'Friday morning', forWhom: ['Mum'] }],
 };
 
 test('crisis words are caught', () => {
@@ -20,7 +20,7 @@ test('crisis words are caught', () => {
 });
 
 test('ordinary worries are not flagged as crisis', () => {
-  for (const t of ['I have a job interview and I am nervous', 'Amma has surgery on Friday', 'I am dying to see my family', "Can't sleep before my exam"]) {
+  for (const t of ['I have a job interview and I am nervous', 'Mum has surgery on Friday', 'I am dying to see my family', "Can't sleep before my exam"]) {
     assert.equal(looksLikeCrisis(t), false, t);
   }
 });
@@ -34,8 +34,8 @@ test('crisis response always offers a helpline link', () => {
 
 test('prompt names the family and requests, and matches the tradition', () => {
   const { system, user } = buildPrompt('night', ctx);
-  assert.match(user, /Amma \(Mother\)/);
-  assert.match(user, /Amma's surgery/);
+  assert.match(user, /Mum \(Mother\)/);
+  assert.match(user, /Mum's surgery/);
   assert.match(system, /do not mention Mary/);
   const cath = buildPrompt('night', { ...ctx, tradition: 'catholic' });
   assert.match(cath.system, /Mary or the saints/);
@@ -75,7 +75,7 @@ test('invite page escapes what people type', () => {
 test('unspoken invite hides details', () => {
   const html = renderInvitePage({
     token: 'abcDEF123456',
-    fromName: 'Sadheesh',
+    fromName: 'Sarah',
     title: null,
     details: 'secret details',
     status: 'open',
@@ -157,5 +157,5 @@ test('shared prayers use no names and pray as we', async () => {
   assert.equal(shared.language, 'es');
   const { system, user } = buildPrompt('morning', shared);
   assert.match(system, /Never use a name/);
-  assert.doesNotMatch(user, /Sadheesh|Amma/);
+  assert.doesNotMatch(user, /Sarah|Mum/);
 });
