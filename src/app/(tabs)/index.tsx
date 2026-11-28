@@ -391,8 +391,6 @@ export default function Home() {
       </Card>
 
       <PrayingTogether />
-
-      </View>
       </View>
     </Screen>
   );
