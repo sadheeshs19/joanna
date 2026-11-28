@@ -189,7 +189,7 @@ export function renderDeleteAccount() {
     'How to delete your Joanna account and data.',
     `<article class="doc">
 <h1>Delete your Joanna account</h1>
-<p>Joanna (Joanna: Bedtime Prayers) is made by Sadheesh. You can delete your account and everything saved with it at any time.</p>
+<p>Joanna (Joanna: Bedtime Prayers) is made by a small independent team. You can delete your account and everything saved with it at any time.</p>
 
 <h2>In the app</h2>
 <ol>
