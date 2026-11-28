@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: Fonts.serifMedium, fontSize: 25, color: '#1f2442', textAlign: 'center' },
   body: { fontFamily: Fonts.sans, fontSize: 16, lineHeight: 23, color: '#4a4560', textAlign: 'center' },
   dots: { flexDirection: 'row', gap: 6, marginTop: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(31,36,66,0.2)' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(26,20,17,0.2)' },
   dotOn: { backgroundColor: '#1f2442', width: 18 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 10 },
   skip: { fontFamily: Fonts.sans, fontSize: 16, color: '#6b6680', minWidth: 40 },

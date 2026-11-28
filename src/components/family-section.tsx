@@ -74,7 +74,7 @@ function YourFamily({ family }: { family: Family }) {
 
       {/* who has prayed tonight */}
       <View style={styles.darkWrap}>
-        <LinearGradient colors={['#3a4370', '#232942']} style={styles.dark}>
+        <LinearGradient colors={['#4A3A2E', '#1A1411']} style={styles.dark}>
           <View style={styles.rowBetween}>
             <Txt variant="caption" color="#d6b46c" style={{ fontFamily: Fonts.sansBold, letterSpacing: 0.8 }}>TONIGHT</Txt>
             <Txt variant="caption" color={Colors.moonMuted} style={{ fontFamily: Fonts.sansBold }}>
@@ -91,7 +91,7 @@ function YourFamily({ family }: { family: Family }) {
                 onPress={() => setEditing(m)}
                 style={styles.person}>
                 <View style={[styles.av, m.prayedTonight && styles.avOn]}>
-                  <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 18 }} color={m.prayedTonight ? '#232942' : Colors.moon}>
+                  <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 18 }} color={m.prayedTonight ? '#1A1411' : Colors.moon}>
                     {m.name.slice(0, 1).toUpperCase()}
                   </Txt>
                   {m.prayedTonight ? (
@@ -209,14 +209,14 @@ const styles = StyleSheet.create({
   gold: { borderRadius: 22, padding: 16, gap: 6, backgroundColor: '#f8ecd3', borderWidth: 1, borderColor: '#e3c98e' },
   goldTitle: { fontFamily: Fonts.serifMedium, fontSize: 20, lineHeight: 26, color: Colors.ink },
   newTag: { position: 'absolute', top: 14, right: 14, backgroundColor: Colors.night, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  darkWrap: { borderRadius: 24, shadowColor: '#232942', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  darkWrap: { borderRadius: 24, shadowColor: '#1A1411', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
   dark: { borderRadius: 24, padding: 18, gap: 4 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   people: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: 12, marginVertical: 12 },
   person: { alignItems: 'center', gap: 4, width: 68 },
   av: { width: 50, height: 50, borderRadius: 25, backgroundColor: '#4a5175', alignItems: 'center', justifyContent: 'center' },
   avOn: { backgroundColor: GOLD, shadowColor: '#ffc86e', shadowOpacity: 0.7, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } },
-  tick: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: '#3E7D5A', borderWidth: 2, borderColor: '#232942', alignItems: 'center', justifyContent: 'center' },
+  tick: { position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: 10, backgroundColor: '#3E7D5A', borderWidth: 2, borderColor: '#1A1411', alignItems: 'center', justifyContent: 'center' },
   streak: { borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)', paddingTop: 12 },
   req: { flexDirection: 'row', gap: 12, paddingVertical: 12, alignItems: 'flex-start' },
   reqLine: { borderTopWidth: 1, borderTopColor: Colors.border },
@@ -244,7 +244,7 @@ export function FamilyCircleCard() {
           <View style={{ flexDirection: 'row' }}>
             {family.members.slice(0, 5).map((m, i) => (
               <View key={m.id} style={[styles.mini, m.prayedTonight && { backgroundColor: GOLD }, i > 0 && { marginLeft: -8 }]}>
-                <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 12 }} color="#232942">{m.name.slice(0, 1).toUpperCase()}</Txt>
+                <Txt style={{ fontFamily: Fonts.sansBold, fontSize: 12 }} color="#1A1411">{m.name.slice(0, 1).toUpperCase()}</Txt>
               </View>
             ))}
           </View>

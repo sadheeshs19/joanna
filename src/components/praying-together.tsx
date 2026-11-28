@@ -77,7 +77,7 @@ export function PrayingTogether() {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   liveLine: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: -4 },
-  lift: { borderRadius: 16, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  lift: { borderRadius: 16, backgroundColor: Colors.paper, shadowColor: '#2A221C', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
   // Small for now: a compact chip with the icon and name, and a red dot when people are praying.
   tile: { width: 148, height: 52, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: Colors.paper, borderWidth: 1, borderColor: Colors.border, overflow: 'hidden' },
   tileDark: { backgroundColor: Colors.night, borderColor: Colors.night },

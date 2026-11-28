@@ -221,5 +221,5 @@ const styles = StyleSheet.create({
   // starts LINE above the card so snow can sit on its top edge, and covers the card so it can tumble down over it
   wrap: { position: 'absolute', left: 0, right: 0, top: -LINE, bottom: 0, zIndex: 5 },
   dot: { position: 'absolute', backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 1, shadowOffset: { width: 0, height: 1 } },
-  hint: { position: 'absolute', alignSelf: 'center', top: 0, backgroundColor: 'rgba(20,24,40,0.82)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
+  hint: { position: 'absolute', alignSelf: 'center', top: 0, backgroundColor: 'rgba(26,20,17,0.82)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14 },
 });

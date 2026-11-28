@@ -154,7 +154,7 @@ function Candle({ size }: { size: number }) {
           <View style={{ width: 7 * k, height: 10 * k, borderRadius: 4 * k, backgroundColor: '#fff3cf' }} />
         </View>
       </View>
-      <View style={{ width: 2 * k, height: 5 * k, backgroundColor: '#3b2a1a' }} />
+      <View style={{ width: 2 * k, height: 5 * k, backgroundColor: '#2A221C' }} />
       <LinearGradient colors={['#e8e1d2', '#fbf8f1', '#ddd5c4']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ width: 26 * k, height: 50 * k, borderRadius: 5 * k }} />
     </View>
   );

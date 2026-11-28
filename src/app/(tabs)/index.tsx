@@ -359,7 +359,7 @@ export default function Home() {
             value={situation}
             onChangeText={setSituation}
             placeholder="I have a job interview in an hour and I'm nervous…"
-            placeholderTextColor="#8C7A64"
+            placeholderTextColor="#8A7B6C"
             multiline
             maxLength={500}
             accessibilityLabel="What's happening right now?"

@@ -121,7 +121,7 @@ export default function VersePicker() {
           onChangeText={setQ}
           autoFocus
           placeholder="Words like “peace” or a reference like John 14:27"
-          placeholderTextColor="#8C7A64"
+          placeholderTextColor="#8A7B6C"
           style={styles.search}
           accessibilityLabel="Search the Bible"
           returnKeyType="search"

@@ -257,7 +257,7 @@ export function Field({ label, style, ...rest }: TextInputProps & { label: strin
     <View style={{ gap: 6 }}>
       <Txt variant="label">{label}</Txt>
       <TextInput
-        placeholderTextColor="#8C7A64"
+        placeholderTextColor="#8A7B6C"
         accessibilityLabel={label}
         {...rest}
         style={[styles.input, rest.multiline && { minHeight: 76, paddingTop: 12, textAlignVertical: 'top' }, style]}
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   },
   buttonSmall: { minHeight: 44, paddingHorizontal: 14 },
   buttonText: { fontFamily: Fonts.sansBold, fontSize: 16 },
-  lift: { shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  lift: { shadowColor: '#2A221C', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   card: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: Radius.lg, padding: Space.lg, gap: Space.sm },
   cardDark: { backgroundColor: Colors.night, borderRadius: Radius.xl, padding: Space.xl, gap: Space.md },
   chip: { minHeight: 44, borderRadius: Radius.sm, paddingHorizontal: 14, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },

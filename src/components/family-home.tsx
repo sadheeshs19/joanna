@@ -22,7 +22,7 @@ export function FamilyHome() {
             <View style={{ flexDirection: 'row' }}>
               {prayed.slice(0, 3).map((m, i) => (
                 <View key={m.id} style={[styles.av, i > 0 && { marginLeft: -10 }]}>
-                  <Txt style={{ fontFamily: Fonts.sansBold }} color="#232942">{m.name.slice(0, 1).toUpperCase()}</Txt>
+                  <Txt style={{ fontFamily: Fonts.sansBold }} color="#1A1411">{m.name.slice(0, 1).toUpperCase()}</Txt>
                 </View>
               ))}
             </View>

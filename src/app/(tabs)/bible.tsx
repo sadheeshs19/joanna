@@ -144,7 +144,7 @@ export default function Bible() {
               onSubmitEditing={runSearch}
               returnKeyType="search"
               placeholder="Search: peace, do not fear, John 3:16"
-              placeholderTextColor="#8C7A64"
+              placeholderTextColor="#8A7B6C"
               accessibilityLabel="Search the Bible"
               style={styles.search}
             />

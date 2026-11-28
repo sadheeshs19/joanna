@@ -277,7 +277,7 @@ export default function CircleScreen() {
                 multiline
                 maxLength={500}
                 placeholder="For example: Mum's surgery is Thursday morning. Thank you for praying."
-                placeholderTextColor="#8C7A64"
+                placeholderTextColor="#8A7B6C"
                 style={styles.input}
                 accessibilityLabel="Update for the circle"
               />
@@ -335,7 +335,7 @@ export default function CircleScreen() {
                   multiline
                   maxLength={500}
                   placeholder="Write a prayer or a kind word…"
-                  placeholderTextColor="#8C7A64"
+                  placeholderTextColor="#8A7B6C"
                   style={[styles.input, { flex: 1, minHeight: 48 }]}
                   accessibilityLabel="Write a comment"
                 />

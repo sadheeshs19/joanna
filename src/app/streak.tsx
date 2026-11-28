@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   // a teardrop: a rotated square with one sharp corner, stretched tall
   flameWrap: { transform: [{ scaleY: 1.5 }], marginBottom: 5, shadowColor: '#F4B860', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
   flame: { width: 9, height: 9, backgroundColor: '#F4B860', borderTopLeftRadius: 9, borderBottomLeftRadius: 9, borderBottomRightRadius: 9, transform: [{ rotate: '45deg' }] },
-  wickLit: { width: 2, height: 4, backgroundColor: '#3B2A1A' },
+  wickLit: { width: 2, height: 4, backgroundColor: '#2A221C' },
   wick: { width: 2, height: 6, backgroundColor: WARM.soft, marginBottom: 2, opacity: 0.6 },
   body: { width: 18, height: 34, borderRadius: 4, backgroundColor: '#F4F1EA' },
   verse: { backgroundColor: WARM.card, borderRadius: 18, padding: 18, gap: 8 },

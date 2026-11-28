@@ -1,22 +1,22 @@
-// Joanna's look: warm parchment by day, deep night blue for prayer.
+// Joanna's look (Ember): soft stone by day, the warm dark of a candlelit room for prayer.
 
 export const Colors = {
-  parchment: '#F3ECE2',
-  paper: '#FBF7F1',
-  sand: '#E8DCCB',
-  border: '#E4D6C2',
-  borderStrong: '#D9C7AE',
-  ink: '#3B2A1A',
-  inkSoft: '#5A4632',
-  brown: '#6E5233', // secondary text; passes 4.5:1 on parchment
-  night: '#2E3550',
-  nightDeep: '#232942',
-  nightRaised: '#3A4263',
-  nightBorder: '#3F4870',
-  moon: '#F4F1EA',
-  moonSoft: '#B9C0DE',
-  moonMuted: '#DCE0F0',
-  selectedBg: '#E4E7F3',
+  parchment: '#ECE7E1',
+  paper: '#F7F4F0',
+  sand: '#E2DBD2',
+  border: '#DED6CC',
+  borderStrong: '#CFC5B9',
+  ink: '#2A221C',
+  inkSoft: '#4E4136',
+  brown: '#6A5A4C', // secondary text; passes 4.5:1 on the stone page
+  night: '#3A2C22',
+  nightDeep: '#1A1411',
+  nightRaised: '#4A3A2E',
+  nightBorder: '#584635',
+  moon: '#F6EEE3',
+  moonSoft: '#D8C7B4',
+  moonMuted: '#E8DCCB',
+  selectedBg: '#EFE4D6',
   answeredBg: '#DFEBD9',
   answeredInk: '#2F5130',
   danger: '#8C2F2F',
@@ -25,7 +25,7 @@ export const Colors = {
   goldLight: '#F0CB82',
   goldInk: '#7E5A1C', // gold text on parchment; passes 4.5:1
   goldOnDark: '#F3D9A4',
-  onGold: '#1C2140',
+  onGold: '#1A1411',
 } as const;
 
 export const Fonts = {

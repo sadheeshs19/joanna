@@ -303,7 +303,7 @@ const styles = StyleSheet.create({
   codeLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
   inner: { paddingHorizontal: Space.xl, paddingTop: Space.lg, paddingBottom: Space.huge * 3, gap: Space.xl },
   // A soft shadow so the glossy cards lift off the page (on an outer view, since the card clips).
-  lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#3B2A1A', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  lift: { borderRadius: 18, backgroundColor: Colors.paper, shadowColor: '#2A221C', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   row: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: 18, overflow: 'hidden' },
   rowDark: { backgroundColor: Colors.night, borderColor: Colors.night, borderRadius: 22 },
   rowOpen: { borderColor: Colors.borderStrong },
