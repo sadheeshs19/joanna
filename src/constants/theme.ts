@@ -20,6 +20,12 @@ export const Colors = {
   answeredBg: '#DFEBD9',
   answeredInk: '#2F5130',
   danger: '#8C2F2F',
+  // Candlelight: the gold of the three-flame candle, the accent on the main card and buttons.
+  gold: '#E6BC6C',
+  goldLight: '#F0CB82',
+  goldInk: '#7E5A1C', // gold text on parchment; passes 4.5:1
+  goldOnDark: '#F3D9A4',
+  onGold: '#1C2140',
 } as const;
 
 export const Fonts = {

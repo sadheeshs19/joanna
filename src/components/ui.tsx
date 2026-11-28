@@ -29,10 +29,11 @@ const textStyles: Record<Variant, TextStyle> = {
   title: { fontFamily: Fonts.serifMedium, fontSize: 28, lineHeight: 35 },
   heading: { fontFamily: Fonts.serifMedium, fontSize: 22, lineHeight: 30 },
   subheading: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 25 },
-  body: { fontFamily: Fonts.sans, fontSize: 15, lineHeight: 23 },
-  label: { fontFamily: Fonts.sansMedium, fontSize: 13, lineHeight: 18 },
-  small: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 19 },
-  caption: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 17 },
+  // Larger reading sizes (Candlelight): easier to read in bed and for older eyes.
+  body: { fontFamily: Fonts.sans, fontSize: 17, lineHeight: 25 },
+  label: { fontFamily: Fonts.sansMedium, fontSize: 14, lineHeight: 19 },
+  small: { fontFamily: Fonts.sans, fontSize: 14, lineHeight: 20 },
+  caption: { fontFamily: Fonts.sans, fontSize: 14, lineHeight: 19 },
   verse: { fontFamily: Fonts.serif, fontSize: 17, lineHeight: 26 },
 };
 
@@ -86,7 +87,7 @@ export function Screen({
   );
 }
 
-type ButtonKind = 'primary' | 'secondary' | 'light' | 'ghostLight' | 'answered';
+type ButtonKind = 'primary' | 'secondary' | 'light' | 'ghostLight' | 'answered' | 'gold';
 
 export function Button({
   title,
@@ -141,6 +142,7 @@ const buttonKinds: Record<ButtonKind, { bg: string; fg: string; border: string }
   light: { bg: Colors.moon, fg: Colors.night, border: Colors.moon },
   ghostLight: { bg: 'transparent', fg: Colors.moon, border: '#5A6288' },
   answered: { bg: Colors.answeredBg, fg: Colors.answeredInk, border: Colors.answeredBg },
+  gold: { bg: Colors.goldLight, fg: Colors.onGold, border: Colors.goldLight },
 };
 
 function SkyScreen({
@@ -301,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
+  buttonSmall: { minHeight: 44, paddingHorizontal: 14 },
   buttonText: { fontFamily: Fonts.sansBold, fontSize: 16 },
   lift: { shadowColor: '#3B2A1A', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   card: { backgroundColor: Colors.paper, borderColor: Colors.border, borderWidth: 1, borderRadius: Radius.lg, padding: Space.lg, gap: Space.sm },
