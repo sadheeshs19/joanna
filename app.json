@@ -31,7 +31,8 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "com.google.android.gms.permission.AD_ID"
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACTIVITY_RECOGNITION"
       ],
       "googleServicesFile": "./google-services.json"
     },
