@@ -5,7 +5,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { Lora_400Regular, Lora_400Regular_Italic, Lora_500Medium, Lora_500Medium_Italic } from '@expo-google-fonts/lora';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useGlobalSearchParams, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -16,7 +16,7 @@ import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
 import { christmasReady, restoreIconAfterSeason } from '@/lib/christmas';
 import { loadTonightCircles } from '@/lib/circles';
-import { PurchaseProvider } from '@/lib/purchases';
+import { PurchaseProvider, useLocked } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -32,6 +32,27 @@ function useNotificationRouting() {
   }, []);
 }
 
+// Screens someone without a subscription may still open: the welcome steps and the plans, and
+// Settings (to sign in, restore or delete their account). Everything else, however it is opened
+// (a notification, an invite link, a joanna:// link), goes to the plans.
+const OPEN_WITHOUT_SUBSCRIPTION = new Set(['onboarding', 'settings']);
+
+function usePaywallGuard(ready: boolean) {
+  const { profile } = useStore();
+  const locked = useLocked();
+  const segments = useSegments() as string[];
+  const params = useGlobalSearchParams<{ first?: string; kind?: string }>();
+  const top = segments[0];
+  useEffect(() => {
+    if (!ready || !locked || top === undefined || top === '(tabs)') return; // the tabs guard themselves
+    if (OPEN_WITHOUT_SUBSCRIPTION.has(top)) return;
+    // The one free first prayer, at the end of the welcome steps, before the plans.
+    if (top === 'player' && params.first === '1' && params.kind === 'night' && !profile.onboarded) return;
+    if (!profile.onboarded) router.replace('/onboarding');
+    else router.replace({ pathname: '/onboarding/paywall', params: { from: 'gate' } });
+  }, [ready, locked, top, params.first, params.kind, profile.onboarded]);
+}
+
 function Root() {
   const { ready } = useStore();
   const [fontsLoaded] = useFonts({
@@ -45,6 +66,7 @@ function Root() {
     DancingScript_500Medium,
   });
   useNotificationRouting();
+  usePaywallGuard(ready && fontsLoaded);
 
   useEffect(() => {
     configureAudio();

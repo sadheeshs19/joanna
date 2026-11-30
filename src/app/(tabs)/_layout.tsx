@@ -2,16 +2,15 @@ import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { Colors, Fonts } from '@/constants/theme';
-import { usePurchases } from '@/lib/purchases';
+import { useLocked } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const { profile } = useStore();
-  const { configured, checked, isPremium } = usePurchases();
+  const locked = useLocked();
   if (!profile.onboarded) return <Redirect href="/onboarding" />;
-  // Joanna needs a subscription (with a 7-day free trial). Only once RevenueCat has answered, so a
-  // phone that is offline or can't reach RevenueCat isn't locked out of prayers it already has.
-  if (configured && checked && !isPremium && !__DEV__) return <Redirect href={{ pathname: '/onboarding/paywall', params: { from: 'gate' } }} />;
+  // Joanna needs a subscription (with a 7-day free trial). The root layout also guards every other screen.
+  if (locked) return <Redirect href={{ pathname: '/onboarding/paywall', params: { from: 'gate' } }} />;
 
   return (
     <NativeTabs

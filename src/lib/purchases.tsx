@@ -43,11 +43,15 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
       setChecked(true);
     };
     Purchases.addCustomerInfoUpdateListener(listener);
-    Purchases.getCustomerInfo().then(listener).catch(() => {});
+    // If RevenueCat can't answer (no connection and nothing saved on the phone), treat it as no
+    // subscription: the plans show, with Restore, rather than the app opening unlocked.
+    Purchases.getCustomerInfo().then(listener).catch(() => setChecked(true));
+    const slow = setTimeout(() => setChecked(true), 12000);
     Purchases.getOfferings()
       .then((o) => setPackages(o.current?.availablePackages ?? []))
       .catch(() => {});
     return () => {
+      clearTimeout(slow);
       Purchases.removeCustomerInfoUpdateListener(listener);
     };
   }, [apiKey, configured]);
@@ -57,6 +61,7 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
       const { customerInfo } = await Purchases.purchasePackage(pkg);
       const ok = hasPremium(customerInfo);
       setIsPremium(ok);
+      setChecked(true);
       return ok;
     } catch {
       return false; // cancelled or failed
@@ -69,6 +74,7 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
       const info = await Purchases.restorePurchases();
       const ok = hasPremium(info);
       setIsPremium(ok);
+      setChecked(true);
       return ok;
     } catch {
       return false;
@@ -85,6 +91,16 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
     [configured, checked, isPremium, packages, purchase, restore],
   );
   return <PurchaseContext.Provider value={value}>{children}</PurchaseContext.Provider>;
+}
+
+/**
+ * Whether the app must show the plans: no active subscription, once RevenueCat has answered.
+ * A release build without a RevenueCat key is locked too, so a missing key never opens the app for free.
+ */
+export function useLocked() {
+  const { configured, checked, isPremium } = usePurchases();
+  if (__DEV__ || isPremium) return false;
+  return !configured || checked;
 }
 
 export function usePurchases() {

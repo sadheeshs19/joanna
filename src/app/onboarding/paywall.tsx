@@ -53,7 +53,7 @@ export default function Paywall() {
   // Only the onboarding paywall plays a sample of the first prayer; elsewhere it would cost a new prayer each time.
   const withSample = !from;
   const { profile, requests, updateProfile } = useStore();
-  const { configured, packages, purchase, restore } = usePurchases();
+  const { configured, isPremium, packages, purchase, restore } = usePurchases();
   const [script, setScript] = useState<string | null>(null);
   const [loadingSample, setLoadingSample] = useState(withSample);
   const [selected, setSelected] = useState<PurchasesPackage | null>(null);
@@ -98,6 +98,13 @@ export default function Paywall() {
     scheduleDailyReminders(profile).catch(() => {});
     router.replace('/');
   };
+
+  // A subscription that arrives while the plans are showing (a slow connection, a renewal, or
+  // Family Sharing) lets them straight in.
+  useEffect(() => {
+    if (isPremium && from !== 'app') finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPremium]);
 
   const buy = async () => {
     if (!configured || !selected) {
@@ -227,6 +234,11 @@ export default function Paywall() {
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Txt variant="caption" color={Colors.moon} style={{ textDecorationLine: 'underline' }}>Privacy Policy</Txt>
           </Pressable>
+          {from === 'gate' ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Txt variant="caption" color={Colors.moon} style={{ textDecorationLine: 'underline' }}>Account</Txt>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
