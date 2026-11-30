@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native';
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
-import { setPremiumForPrayers } from './api';
+import { setPremiumForPrayers, setPurchaseUser } from './api';
 
 // RevenueCat: an entitlement called "premium" and an offering with yearly and monthly
 // packages. The 7-day free trial is set on each subscription in App Store Connect
@@ -36,8 +36,12 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
 
   useEffect(() => {
-    if (!configured) return;
+    if (!configured) {
+      setPurchaseUser(null);
+      return;
+    }
     Purchases.configure({ apiKey });
+    Purchases.getAppUserID().then(setPurchaseUser).catch(() => setPurchaseUser(null));
     const listener = (info: CustomerInfo) => {
       setIsPremium(hasPremium(info));
       setChecked(true);

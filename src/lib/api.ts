@@ -22,10 +22,27 @@ export async function getDeviceId() {
   return deviceId;
 }
 
+// This install's RevenueCat id (set from lib/purchases), so the server can check the subscription itself.
+let rcUser: string | null = null;
+let rcUserSet: () => void = () => {};
+const rcUserReady = new Promise<void>((resolve) => {
+  rcUserSet = resolve;
+  setTimeout(resolve, 1500); // never hold a request up for long
+});
+export function setPurchaseUser(id: string | null) {
+  rcUser = id;
+  rcUserSet();
+}
+
 async function call<T>(path: string, body?: unknown, method = body ? 'POST' : 'GET'): Promise<T> {
+  await rcUserReady;
   const res = await fetch(`${API_URL}${path}`, {
     method,
-    headers: { 'content-type': 'application/json', 'x-device-id': await getDeviceId() },
+    headers: {
+      'content-type': 'application/json',
+      'x-device-id': await getDeviceId(),
+      ...(rcUser ? { 'x-rc-user': rcUser } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) throw new Error(`Request failed (${res.status})`);
