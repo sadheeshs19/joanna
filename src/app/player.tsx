@@ -141,7 +141,7 @@ export default function Player() {
     if (!s.url) return;
     ambience.replace({ uri: s.url });
     ambience.loop = true;
-    ambience.volume = 0.35;
+    ambience.volume = 0.2; // kept low so the prayer voice stays clear (was 0.35)
   }, [soundIndex, ambience]);
 
   // …start with the prayer, and keep playing after it ends until the sleep timer
