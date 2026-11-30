@@ -61,6 +61,17 @@ function mergeJournal(local: JournalEntry[], remote: JournalEntry[]) {
   return [...byId.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** Nights prayed from both copies (YYYY-MM-DD), oldest first, kept to the last 400. */
+function mergeNights(local?: string[], remote?: string[]) {
+  return [...new Set([...(remote ?? []), ...(local ?? [])])].sort().slice(-400);
+}
+
+function mergeKidsNights(local?: Profile['kidsNights'], remote?: Profile['kidsNights']) {
+  const out: Record<string, string[]> = { ...(remote ?? {}) };
+  for (const [child, nights] of Object.entries(local ?? {})) out[child] = mergeNights(nights, out[child]);
+  return out;
+}
+
 function mergeFamily(local: Profile['family'], remote: Profile['family']) {
   const key = (f: Profile['family'][number]) => `${f.name.trim().toLowerCase()}|${f.relation.trim().toLowerCase()}`;
   const seen = new Set(remote.map(key));
@@ -140,6 +151,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               family: mergeFamily(local.profile.family, remoteProfile.family ?? []),
               intentions: [...new Set([...(remoteProfile.intentions ?? []), ...local.profile.intentions])],
               journal: mergeJournal(local.profile.journal ?? [], remoteProfile.journal ?? []),
+              // nights prayed on this phone before signing in still count toward the streak
+              prayedNights: mergeNights(local.profile.prayedNights, remoteProfile.prayedNights),
+              kidsNights: mergeKidsNights(local.profile.kidsNights, remoteProfile.kidsNights),
+              heardNights: { ...(local.profile.heardNights ?? {}), ...(remoteProfile.heardNights ?? {}) },
+              celebrated: [...new Set([...(local.profile.celebrated ?? []), ...(remoteProfile.celebrated ?? [])])],
               onboarded: true,
             },
             mergeRequests(local.requests, (data?.requests as PrayerRequest[] | undefined) ?? []),
