@@ -15,6 +15,7 @@ import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, typ
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
 import { renderHome, renderPrivacy, renderSupport, renderDeleteAccount, renderCommunity } from './site.js';
+import { isRcUser, isSubscriber, subscriptionCheckOn, trustOldApps } from './subscription.js';
 import { premiumVoiceConfigured, providerFor, speak, styleFor, voiceChoice, type Provider, type VoiceChoice } from './tts.js';
 
 // Accept the project URL with or without a trailing /rest/v1/ or slash.
@@ -151,7 +152,9 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     if (!['night', 'morning', 'now', 'sleep', 'kids'].includes(kind) || !context) return reply.code(400).send({ error: 'Bad request' });
     if (kind === 'kids' && !context.child?.name?.trim()) return reply.code(400).send({ error: 'Choose a child to pray for' });
     // Only subscribers hear the premium voice. Older app versions don't say, so they keep it.
-    const subscriber = req.body?.premium !== false;
+    // With REVENUECAT_SECRET_KEY set, an app that sends its RevenueCat id is checked with RevenueCat.
+    const rcUser = req.headers['x-rc-user'];
+    const subscriber = await isSubscriber(req.body?.premium !== false, rcUser);
     const choice = subscriber ? voiceChoice(req.body?.voice) : 'joanna';
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
@@ -225,6 +228,20 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     if (running) return running;
 
     const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString();
+    // Without a subscription, only what is free: the first bedtime prayer, Christmas night and one
+    // "Pray now" a day (shared Advent and morning prayers are served above). Apps that don't send their
+    // RevenueCat id are left as they were while TRUST_OLD_APPS is on.
+    if (subscriptionCheckOn && !subscriber && (isRcUser(rcUser) || !trustOldApps)) {
+      let free = false;
+      if (kind === 'night') {
+        const { count: before } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).neq('kind', 'now');
+        free = (before ?? 0) === 0 || night.slice(5) === '12-25';
+      } else if (kind === 'now') {
+        const { count: today } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).eq('kind', 'now').gte('created_at', dayAgo);
+        free = (today ?? 0) === 0;
+      }
+      if (!free) return reply.code(402).send({ error: 'This prayer is part of Joanna Premium.' });
+    }
     const { count: mine } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).gte('created_at', dayAgo);
     if ((mine ?? 0) >= DEVICE_DAILY_CAP) return reply.code(429).send({ error: 'You have reached today\'s limit of new prayers. Please come back tomorrow.' });
 
