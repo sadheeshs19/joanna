@@ -94,7 +94,7 @@ function Root() {
         />
         <Stack.Screen
           name="streak"
-          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: '#140d09' } }}
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: Colors.parchment } }}
         />
         <Stack.Screen name="join/[code]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="family-new" options={{ presentation: 'modal' }} />

@@ -4,14 +4,18 @@ import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-nativ
 
 import { setPremiumForPrayers } from './api';
 
-// RevenueCat: create an entitlement called "premium" and an offering with
-// yearly ($49.99) and monthly ($9.99) packages, each with a 7-day free trial.
+// RevenueCat: an entitlement called "premium" and an offering with yearly and monthly
+// packages. The 7-day free trial is set on each subscription in App Store Connect
+// (introductory offer) and Play Console (free trial offer); RevenueCat passes it through.
+// Joanna needs a subscription to use: with no active "premium", the app shows the plans.
 const ENTITLEMENT = 'premium';
 const IOS_KEY = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? '';
 const ANDROID_KEY = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY ?? '';
 
 type PurchaseState = {
   configured: boolean;
+  /** True once RevenueCat has said whether this person has premium (so the app can ask them to subscribe). */
+  checked: boolean;
   isPremium: boolean;
   packages: PurchasesPackage[];
   purchase: (pkg: PurchasesPackage) => Promise<boolean>;
@@ -28,12 +32,16 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
   const apiKey = Platform.OS === 'ios' ? IOS_KEY : Platform.OS === 'android' ? ANDROID_KEY : '';
   const configured = apiKey.length > 0;
   const [isPremium, setIsPremium] = useState(false);
+  const [checked, setChecked] = useState(false);
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
 
   useEffect(() => {
     if (!configured) return;
     Purchases.configure({ apiKey });
-    const listener = (info: CustomerInfo) => setIsPremium(hasPremium(info));
+    const listener = (info: CustomerInfo) => {
+      setIsPremium(hasPremium(info));
+      setChecked(true);
+    };
     Purchases.addCustomerInfoUpdateListener(listener);
     Purchases.getCustomerInfo().then(listener).catch(() => {});
     Purchases.getOfferings()
@@ -73,8 +81,8 @@ export function PurchaseProvider({ children }: { children: ReactNode }) {
   }, [isPremium]);
 
   const value = useMemo(
-    () => ({ configured, isPremium, packages, purchase, restore }),
-    [configured, isPremium, packages, purchase, restore],
+    () => ({ configured, checked, isPremium, packages, purchase, restore }),
+    [configured, checked, isPremium, packages, purchase, restore],
   );
   return <PurchaseContext.Provider value={value}>{children}</PurchaseContext.Provider>;
 }

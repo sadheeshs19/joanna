@@ -2,14 +2,13 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { generatePrayer, SITE_URL } from '@/lib/api';
-import { freeSeasonTonight } from '@/lib/access';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -26,6 +25,7 @@ const PERKS: [string, string][] = [
 ];
 
 const APPLE_EULA = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const STORE_ACCOUNT = Platform.OS === 'android' ? 'Google Play account' : 'Apple ID';
 
 function perPeriod(pkg: PurchasesPackage) {
   if (pkg.packageType === 'ANNUAL') return `${pkg.product.priceString}/year`;
@@ -42,18 +42,27 @@ function planLabel(pkg: PurchasesPackage) {
   return pkg.product.title;
 }
 
+/**
+ * Joanna's plans. Joanna needs a subscription, with a 7-day free trial:
+ *  - after the first prayer in onboarding (no "Not now"),
+ *  - from='gate': opened by the app when there is no active subscription (no "Not now"),
+ *  - from='app': opened from a button inside the app, so it can be closed.
+ */
 export default function Paywall() {
   const { from } = useLocalSearchParams<{ from?: string }>();
+  // Only the onboarding paywall plays a sample of the first prayer; elsewhere it would cost a new prayer each time.
+  const withSample = !from;
   const { profile, requests, updateProfile } = useStore();
   const { configured, packages, purchase, restore } = usePurchases();
   const [script, setScript] = useState<string | null>(null);
-  const [loadingSample, setLoadingSample] = useState(true);
+  const [loadingSample, setLoadingSample] = useState(withSample);
   const [selected, setSelected] = useState<PurchasesPackage | null>(null);
   const [buying, setBuying] = useState(false);
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
 
   useEffect(() => {
+    if (!withSample) return;
     let cancelled = false;
     generatePrayer('night', profile, requests, undefined, undefined, { first: true })
       .then((p) => {
@@ -104,7 +113,7 @@ export default function Paywall() {
   const onRestore = async () => {
     const ok = await restore();
     if (ok) finish();
-    else Alert.alert('Nothing to restore', 'We could not find an active subscription for this Apple ID.');
+    else Alert.alert('Nothing to restore', `We could not find an active subscription for this ${STORE_ACCOUNT}.`);
   };
 
   const firstLine = script?.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
@@ -114,12 +123,15 @@ export default function Paywall() {
     <SafeAreaView style={styles.root}>
       <StatusBar style="light" />
       <ScrollView contentContainerStyle={{ gap: 20, paddingHorizontal: 24, paddingBottom: 32 }}>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={finish} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
-            <Txt variant="small" color={Colors.moonSoft}>Not now</Txt>
-          </Pressable>
+        <View style={{ alignItems: 'flex-end', minHeight: 44 }}>
+          {from === 'app' ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={finish} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+              <Txt variant="small" color={Colors.moonSoft}>Not now</Txt>
+            </Pressable>
+          ) : null}
         </View>
 
+        {withSample ? (
         <View style={styles.sample}>
           <Txt variant="caption" color={Colors.moonSoft}>{profile.freeNightUsed ? 'Your first prayer' : 'Your first prayer is ready'}</Txt>
           {loadingSample ? (
@@ -151,6 +163,7 @@ export default function Paywall() {
             <Txt variant="caption" color={Colors.moonSoft}>0:30</Txt>
           </View>
         </View>
+        ) : null}
 
         <View style={{ gap: 10 }}>
           <Txt variant="caption" color={Colors.moonSoft} style={{ letterSpacing: 0.6, fontFamily: Fonts.sansBold }}>JOANNA PREMIUM</Txt>
@@ -162,9 +175,7 @@ export default function Paywall() {
             </View>
           ))}
           <Txt variant="small" color={Colors.moonSoft} style={{ marginTop: 6 }}>
-            {freeSeasonTonight()
-              ? 'The 24 Nights to Christmas prayers stay free for everyone, with or without a plan. So do prayer circles, verse cards, your prayer requests and one short prayer a day.'
-              : 'Always free: joining prayer circles, verse cards, your prayer requests, reminders and one short prayer a day.'}
+            Try everything free for 7 days. Cancel anytime before the trial ends and you won’t be charged.
           </Txt>
         </View>
 
@@ -206,8 +217,8 @@ export default function Paywall() {
         </Pressable>
         <Txt variant="caption" color={Colors.moonSoft} style={{ textAlign: 'center' }}>
           {selected
-            ? `${selected.product.introPrice ? 'After the 7-day free trial, ' : ''}${perPeriod(selected)} is charged to your Apple ID. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your Apple ID settings.`
-            : 'Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your Apple ID settings.'}
+            ? `${selected.product.introPrice ? 'After the 7-day free trial, ' : ''}${perPeriod(selected)} is charged to your ${STORE_ACCOUNT}. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your ${STORE_ACCOUNT} settings.`
+            : `Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel anytime in your ${STORE_ACCOUNT} settings.`}
         </Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(APPLE_EULA)} style={{ minHeight: 44, justifyContent: 'center' }}>
