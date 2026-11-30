@@ -35,7 +35,7 @@ const TITLES: Record<PrayerKind, string> = {
 export default function Player() {
   const params = useLocalSearchParams<{ kind?: PrayerKind; situation?: string; first?: string; child?: string; childRelation?: string; saved?: string }>();
   const kind: PrayerKind = (['morning', 'now', 'sleep', 'kids'] as string[]).includes(params.kind ?? '') ? (params.kind as PrayerKind) : 'night';
-  // A bedtime-style prayer: counts toward the streak and starts with a soundscape.
+  // A bedtime-style prayer: counts toward the streak.
   const bedtime = kind === 'night' || kind === 'sleep' || kind === 'kids';
   // Replaying a saved prayer from the history.
   const savedId = params.saved;
@@ -49,7 +49,8 @@ export default function Player() {
   const [prayer, setPrayer] = useState<GeneratedPrayer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showHelpFirst, setShowHelpFirst] = useState(false);
-  const [soundIndex, setSoundIndex] = useState(bedtime ? 1 : 0);
+  // Every prayer opens in Silence; the listener can tap to choose Rain, Ocean or 432 Hz.
+  const [soundIndex, setSoundIndex] = useState(0);
   // The long sleep prayer keeps the soundscape going for an hour; a bedtime prayer for 30 minutes.
   const [timerIndex, setTimerIndex] = useState(kind === 'sleep' ? 3 : kind === 'night' ? 2 : 0);
   const [title, setTitle] = useState<string | null>(null);
