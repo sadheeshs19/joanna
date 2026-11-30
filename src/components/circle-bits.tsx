@@ -47,6 +47,7 @@ export function CircleIcon({
   dark,
   live,
   color,
+  haloColor,
 }: {
   icon: string;
   size?: number;
@@ -54,12 +55,14 @@ export function CircleIcon({
   live?: boolean;
   /** The circle's own colour (see lib/circle-colors). */
   color?: { icon: string; text: string };
+  /** The ripple's colour while people pray (red unless a screen asks for another). */
+  haloColor?: string;
 }) {
   const { t, moving } = usePulse(Boolean(live), 2200);
   const scale = t.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1.07, 1] });
   const ring = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1.7] });
   const ringOpacity = t.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.55, 0] });
-  const halo = dark ? Colors.moon : '#D93A3A';
+  const halo = dark ? Colors.moon : (haloColor ?? '#D93A3A');
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: size, height: size }}>
       {moving ? (

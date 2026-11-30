@@ -19,12 +19,15 @@ export function CirclePrayer({
   title,
   onPrayed,
   onLive,
+  autoStart,
 }: {
   circleId: string;
   title: string;
   onPrayed?: () => void;
   /** How many people are playing this prayer right now, while this phone is playing it. */
   onLive?: (now: number) => void;
+  /** Load and play the prayer straight away (someone pressed Pray). */
+  autoStart?: boolean;
 }) {
   const { profile, updateProfile } = useStore();
   const voice = useAudioPlayer(null, { updateInterval: 500 });
@@ -47,6 +50,12 @@ export function CirclePrayer({
       setState('error');
     }
   };
+
+  // Pressing Pray on a circle card starts the prayer at once, without a second tap.
+  useEffect(() => {
+    if (autoStart) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Start once the audio has loaded.
   useEffect(() => {

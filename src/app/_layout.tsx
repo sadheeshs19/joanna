@@ -89,6 +89,10 @@ function Root() {
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.45], sheetGrabberVisible: true, sheetCornerRadius: 24 }}
         />
         <Stack.Screen
+          name="circle/start"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.55], sheetGrabberVisible: true, sheetCornerRadius: 24 }}
+        />
+        <Stack.Screen
           name="streak"
           options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85], sheetGrabberVisible: true, sheetCornerRadius: 24, contentStyle: { backgroundColor: '#140d09' } }}
         />
