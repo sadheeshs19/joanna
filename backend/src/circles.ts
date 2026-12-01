@@ -827,7 +827,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   ${c.description ? `<p>${escapeHtml(c.description as string)}</p>` : ''}
   ${c.verse_text ? `<p class="quote">“${escapeHtml(c.verse_text as string)}”<br><span class="soon">${escapeHtml(c.verse_ref as string)}</span></p>` : ''}
   <a class="cta" href="joanna://join/${code}">Open in Joanna</a>
-  <p class="soon">Don't have Joanna yet? <a style="color:var(--moon)" href="${escapeHtml(store)}">Get it free</a>, then open this link again, or tap <b>Have an invite code?</b> on the Circles tab and enter:</p>
+  <p class="soon">Don't have Joanna yet? <a style="color:var(--moon)" href="${escapeHtml(store)}">Get it free</a>, then open this link again, or enter this code on the Circles tab in Joanna:</p>
   <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:4px 0">${escapeHtml(String(c.invite_code ?? code))}</p>
 </section>`,
       ),
