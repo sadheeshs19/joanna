@@ -2,7 +2,7 @@ services:
   - type: web
     name: joanna-api
     runtime: node
-    plan: free
+    plan: starter
     rootDir: backend
     buildCommand: pip install edge-tts && npm ci && npm run build
     startCommand: npm start
