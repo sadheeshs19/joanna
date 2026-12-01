@@ -42,6 +42,27 @@ function deviceOf(req: FastifyRequest) {
   return id;
 }
 
+// Country per phone, for app analytics: only the two-letter code from the CF-IPCountry header,
+// saved with the random device identifier. The IP address is never saved.
+const countrySeen = new Map<string, string>();
+app.addHook('onRequest', async (req) => {
+  const device = deviceOf(req);
+  const country = req.headers['cf-ipcountry'];
+  if (!device || typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || country === 'XX' || country === 'T1') return;
+  if (countrySeen.get(device) === country) return;
+  if (countrySeen.size > 50_000) countrySeen.clear();
+  countrySeen.set(device, country);
+  void db
+    .from('device_countries')
+    .upsert({ device_id: device, country, updated_at: new Date().toISOString() })
+    .then(({ error }) => {
+      if (error) {
+        countrySeen.delete(device);
+        req.log.warn({ err: error }, 'Could not save the country');
+      }
+    });
+});
+
 function newToken() {
   return randomBytes(9).toString('base64url'); // 12 url-safe characters, hard to guess
 }
