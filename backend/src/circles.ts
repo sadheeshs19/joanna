@@ -937,6 +937,26 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       const pct = ageTotal ? Math.round((n / ageTotal) * 100) : 0;
       return `<tr><td>${r === 'under-18' ? 'Under 18' : r}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${pct}%"></div></td><td style="text-align:right">${pct}%</td></tr>`;
     }).join('');
+    // Accounts made per day, in India time (counts only). Anonymous sessions aren't counted.
+    const perDay = new Map<string, number>();
+    for (let page = 1; page <= 50; page++) {
+      const { data: list, error: listErr } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+      if (listErr || !list) break;
+      for (const u of list.users) {
+        if (u.is_anonymous) continue;
+        const day = new Date(Date.parse(u.created_at) + 330 * 60_000).toISOString().slice(0, 10);
+        perDay.set(day, (perDay.get(day) ?? 0) + 1);
+      }
+      if (list.users.length < 1000) break;
+    }
+    const accounts = [...perDay.values()].reduce((a, b) => a + b, 0);
+    const busiest = Math.max(1, ...perDay.values());
+    const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const signupRows = [...perDay.entries()]
+      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+      .map(([d, n]) => `<tr><td>${dayLabel(d)}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${Math.round((n / busiest) * 100)}%"></div></td></tr>`)
+      .join('');
+    const signupTable = `<h2>Sign-ups by date</h2><p class="muted">${accounts} accounts in all, newest day first (India time). ${devices ?? 0} phones allow notifications.</p><table style="width:100%;border-collapse:collapse">${signupRows || '<tr><td class="muted">No accounts yet.</td></tr>'}</table>`;
     const ageTable = `<h2>Who uses Joanna</h2><p class="muted">${ageTotal} people chose an age range (it's optional).</p><table style="width:100%;border-collapse:collapse">${ageRows}</table>`;
     const announce = ANNOUNCEMENTS.map((a) => {
       const done = sentBy.get(a.id);
@@ -949,7 +969,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       layout(
         'Reports · Joanna',
         'Reports',
-        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n, st]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}${st ? `&style=${st}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${signupTable}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n, st]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}${st ? `&style=${st}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
       ),
     );
   });
