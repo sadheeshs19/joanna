@@ -957,6 +957,32 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       .map(([d, n]) => `<tr><td>${dayLabel(d)}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${Math.round((n / busiest) * 100)}%"></div></td></tr>`)
       .join('');
     const signupTable = `<h2>Sign-ups by date</h2><p class="muted">${accounts} accounts in all, newest day first (India time). ${devices ?? 0} phones allow notifications.</p><table style="width:100%;border-collapse:collapse">${signupRows || '<tr><td class="muted">No accounts yet.</td></tr>'}</table>`;
+    // Phones per country (counts only), from the two-letter code saved with each device.
+    const countryCounts = new Map<string, number>();
+    for (let from = 0; from < 100_000; from += 1000) {
+      const { data: cRows, error: cErr } = await db.from('device_countries').select('country').range(from, from + 999);
+      if (cErr || !cRows) break;
+      for (const r of cRows) countryCounts.set(r.country as string, (countryCounts.get(r.country as string) ?? 0) + 1);
+      if (cRows.length < 1000) break;
+    }
+    const countryTotal = [...countryCounts.values()].reduce((a, b) => a + b, 0);
+    const regionName = new Intl.DisplayNames(['en'], { type: 'region' });
+    const nameOf = (code: string) => {
+      try {
+        return regionName.of(code) ?? code;
+      } catch {
+        return code;
+      }
+    };
+    const countryRows = [...countryCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0])))
+      .map(([c, n]) => {
+        const pct = countryTotal ? Math.round((n / countryTotal) * 100) : 0;
+        return `<tr><td>${escapeHtml(nameOf(c))}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${pct}%"></div></td><td style="text-align:right">${pct}%</td></tr>`;
+      })
+      .join('');
+    const hereNow = typeof req.headers['cf-ipcountry'] === 'string' ? nameOf(req.headers['cf-ipcountry']) : 'unknown';
+    const countryTable = `<h2>Countries</h2><p class="muted">${countryTotal} phones, counted from 1 December 2026 as each phone uses the app. Only the country is saved, never the IP address. This page sees you in: ${escapeHtml(hereNow)}.</p><table style="width:100%;border-collapse:collapse">${countryRows || '<tr><td class="muted">No countries saved yet.</td></tr>'}</table>`;
     const ageTable = `<h2>Who uses Joanna</h2><p class="muted">${ageTotal} people chose an age range (it's optional).</p><table style="width:100%;border-collapse:collapse">${ageRows}</table>`;
     const announce = ANNOUNCEMENTS.map((a) => {
       const done = sentBy.get(a.id);
@@ -969,7 +995,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       layout(
         'Reports · Joanna',
         'Reports',
-        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${signupTable}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n, st]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}${st ? `&style=${st}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
+        `<div class="doc"><h1>Reports to review</h1>${rows || '<p class="muted">Nothing to review.</p>'}${signupTable}${countryTable}${ageTable}<h2>Voices</h2><p class="muted">The same short prayer in each voice, to compare. The premium voice in use now: ${premiumProvider ?? 'none (everyone hears the free voice)'}.</p>${VOICE_SAMPLES.map(([p, c, label, n, st]) => `<p><b>${label}</b><br><audio controls preload="none" src="/admin/voice-sample?key=${encodeURIComponent(String(req.query.key))}&provider=${p}&choice=${c}${n ? `&name=${n}` : ''}${st ? `&style=${st}` : ''}"></audio></p>`).join('')}<h2>Christmas announcements</h2><p class="muted">Sent to every phone that allows Joanna's notifications, including the older app version.</p>${announce}</div>`,
       ),
     );
   });
