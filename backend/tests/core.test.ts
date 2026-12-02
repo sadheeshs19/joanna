@@ -159,3 +159,16 @@ test('shared prayers use no names and pray as we', async () => {
   assert.match(system, /Never use a name/);
   assert.doesNotMatch(user, /Sadheesh|Amma/);
 });
+
+test('the first prayer at the end of setup is a one-minute sample', async () => {
+  const sample = buildPrompt('night', ctx, undefined, null, { sample: true }).user;
+  assert.match(sample, /about 130 words/);
+  assert.match(sample, /one-minute taste/);
+  assert.match(buildPrompt('night', ctx).user, /about 700 words/);
+  // only a bedtime prayer can be a sample
+  assert.doesNotMatch(buildPrompt('morning', ctx, undefined, null, { sample: true }).user, /about 130 words/);
+  const { adventNight } = await import('../src/advent.js');
+  const advent = buildPrompt('night', ctx, undefined, adventNight('2026-12-08'), { sample: true }).user;
+  assert.match(advent, /one short sentence/);
+  assert.doesNotMatch(advent, /night 8 of 24, and reflect/);
+});

@@ -163,7 +163,7 @@ function weekOf(d = new Date()) {
   return t.toISOString().slice(0, 10);
 }
 
-app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: string; premium?: boolean; shared?: boolean; context: PrayerContext } }>(
+app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: string; premium?: boolean; shared?: boolean; sample?: boolean; context: PrayerContext } }>(
   '/api/prayers',
   { config: { rateLimit: { max: 30, timeWindow: '1 hour', keyGenerator: (req) => deviceOf(req) ?? req.ip } } },
   async (req, reply) => {
@@ -182,8 +182,10 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
     // 1–24 December: tonight's prayer follows "24 Nights to Christmas". Older app versions don't send the day.
     const advent = kind === 'night' ? adventNight(typeof day === 'string' ? day.slice(0, 10) : guessNight()) : null;
+    // The first prayer at the end of setup (app 1.2.2 and later): a one-minute sample, kept apart from tonight's full prayer.
+    const sample = kind === 'night' && req.body?.sample === true;
     const hash = createHash('sha256')
-      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null, choice === 'joanna' ? null : choice]))
+      .update(JSON.stringify([kind, context, kind === 'now' ? situation : null, typeof day === 'string' ? day.slice(0, 10) : null, advent?.night ?? null, choice === 'joanna' ? null : choice, ...(sample ? ['sample'] : [])]))
       .digest('hex')
       .slice(0, 32);
 
@@ -268,7 +270,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
 
     const job = (async (): Promise<PrayerResult> => {
       const preCrisis = kind === 'now' && looksLikeCrisis(situation);
-      const { script, crisis } = await writePrayer(kind, context, situation, advent);
+      const { script, crisis } = await writePrayer(kind, context, situation, advent, { sample });
 
       let audioUrl: string | null = null;
       let fullScript = script;
