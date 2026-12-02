@@ -155,11 +155,11 @@ export default function Paywall() {
 
         <View style={{ gap: 8 }}>
           <Button title={selected?.product.introPrice ? 'Start free trial' : 'Continue'} kind="light" onPress={buy} loading={buying} />
-          <Txt variant="caption" color={Colors.moonSoft} style={styles.legal}>
+          <Text style={styles.legal}>
             {selected
-              ? `${selected.product.introPrice ? 'Free for 7 days, then ' : ''}${perPeriod(selected)}, charged to your ${STORE_ACCOUNT}. Renews automatically unless cancelled at least 24 hours before the period ends. Cancel anytime in your ${STORE_ACCOUNT} settings.`
-              : `Renews automatically unless cancelled at least 24 hours before the period ends. Cancel anytime in your ${STORE_ACCOUNT} settings.`}
-          </Txt>
+              ? `${selected.product.introPrice ? 'Free for 7 days, then ' : ''}${perPeriod(selected)}. Charged to your ${STORE_ACCOUNT}. Renews automatically, cancel anytime.`
+              : `Charged to your ${STORE_ACCOUNT}. Renews automatically, cancel anytime.`}
+          </Text>
           <View style={styles.links}>
             <Pressable accessibilityRole="button" onPress={onRestore} style={styles.link}>
               <Txt variant="caption" color={Colors.moon} style={{ textDecorationLine: 'underline' }}>Restore</Txt>
@@ -195,7 +195,8 @@ const styles = StyleSheet.create({
   planOn: { borderWidth: 2, borderColor: Colors.moon, backgroundColor: Colors.nightRaised },
   planOff: { borderWidth: 1, borderColor: '#5A6288' },
   best: { backgroundColor: Colors.moon, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
-  legal: { textAlign: 'center', lineHeight: 16 },
+  // The fine print: small, dim and a little below the button.
+  legal: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 16, color: '#A8988A', textAlign: 'center', marginTop: 6 },
   links: { flexDirection: 'row', justifyContent: 'center', gap: 18 },
   link: { minHeight: 44, justifyContent: 'center' },
 });
