@@ -5,6 +5,7 @@ import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import type { PurchasesPackage } from 'react-native-purchases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CandleRow } from '@/components/candle-row';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
@@ -114,6 +115,12 @@ export default function Paywall() {
           </View>
         </View>
 
+        <View style={styles.counts}>
+          <CandleRow />
+          <Text style={styles.countsTitle}>Every prayer counts</Text>
+          <Txt variant="small" color={Colors.moonSoft} style={{ textAlign: 'center' }}>Praying consistently brings your prayers to life.</Txt>
+        </View>
+
         <View style={{ gap: 10 }}>
           {packages.map((pkg) => {
             const on = selected?.identifier === pkg.identifier;
@@ -182,6 +189,8 @@ const styles = StyleSheet.create({
   heading: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 33, color: Colors.moon },
   perk: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
   tick: { color: Colors.moon, fontSize: 15, lineHeight: 20, width: 16 },
+  counts: { alignItems: 'center', gap: 6 },
+  countsTitle: { fontFamily: Fonts.serifMedium, fontSize: 19, lineHeight: 25, color: Colors.moon, marginTop: 8 },
   plan: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16 },
   planOn: { borderWidth: 2, borderColor: Colors.moon, backgroundColor: Colors.nightRaised },
   planOff: { borderWidth: 1, borderColor: '#5A6288' },
