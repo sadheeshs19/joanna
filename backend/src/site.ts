@@ -2,7 +2,7 @@
 // Served by the backend, so it works on the free Render address or a custom domain.
 
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? '';
-const UPDATED = '1 December 2026';
+const UPDATED = '2 December 2026';
 
 export function layout(title: string, description: string, body: string) {
   return `<!doctype html>
@@ -128,6 +128,9 @@ export function renderPrivacy() {
 
 <h2>Your country</h2>
 <p>When the app talks to our server, we save the country it is used in (for example, “United States”) with your random device identifier, never with your name, to understand where Joanna is used. We work out the country from the connection and do not save your IP address. We only look at it as a total, such as how many phones are in each country.</p>
+
+<h2>Which store you got Joanna from</h2>
+<p>When you make an account, we note whether it was made in the iPhone app (App Store) or the Android app (Google Play). We work this out from the app's sign-in and save only that one word with your account, nothing about your phone. We only look at it as a total, such as how many people signed up from each store on a given day.</p>
 
 <h2>A random device identifier</h2>
 <p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
