@@ -211,20 +211,90 @@ async function google(text: string, lang: string, choice: VoiceChoice, nameOverr
   return Buffer.concat(parts);
 }
 
-async function edge(text: string, lang: string, choice: VoiceChoice, style: Style = 'bedtime'): Promise<Buffer> {
-  const voice = lang === 'en' ? EDGE_ENGLISH[choice] : EDGE_VOICES[lang] ?? EDGE_VOICE;
+// Silence between paragraphs for the free voice, as Google's long pause tags did (sleep prayers breathe longest).
+const EDGE_PARA_PAUSE_MS: Record<Style, number> = {
+  bedtime: Number(process.env.TTS_PAUSE_BEDTIME_MS ?? 1000),
+  sleep: Number(process.env.TTS_PAUSE_SLEEP_MS ?? 2000),
+  kids: Number(process.env.TTS_PAUSE_KIDS_MS ?? 800),
+  day: Number(process.env.TTS_PAUSE_DAY_MS ?? 700),
+  flat: 0,
+};
+// Paragraphs read at the same time; kept low so Edge isn't flooded.
+const EDGE_PARALLEL = 4;
+
+async function edgeOnce(text: string, voice: string, rate: string): Promise<Buffer> {
   const file = join(tmpdir(), `joanna-${randomUUID()}.mp3`);
   await new Promise<void>((resolve, reject) => {
-    const proc = spawn('edge-tts', ['--voice', voice, `--rate=${EDGE_PACE[style]}`, '--text', text, '--write-media', file]);
+    const proc = spawn('edge-tts', ['--voice', voice, `--rate=${rate}`, '--text', text, '--write-media', file]);
     let stderr = '';
     proc.stderr.on('data', (d) => (stderr += d.toString()));
     proc.on('error', reject);
     proc.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`edge-tts exited ${code}: ${stderr}`))));
   });
   try {
-    return await readFile(file);
+    const audio = await readFile(file);
+    if (audio.length === 0) throw new Error('edge-tts returned no audio');
+    return audio;
   } finally {
     unlink(file).catch(() => {});
+  }
+}
+
+/**
+ * Silent MP3 frames matching the first frame of `like` (same version, bitrate and sample rate), lasting about `ms`.
+ * A frame with an empty side-info block decodes as silence. Returns nothing if `like` can't be read.
+ */
+export function mp3Silence(like: Buffer, ms: number): Buffer {
+  if (ms <= 0) return Buffer.alloc(0);
+  let i = 0;
+  if (like.length > 10 && like.toString('latin1', 0, 3) === 'ID3') i = 10 + ((like[6] << 21) | (like[7] << 14) | (like[8] << 7) | like[9]);
+  while (i < like.length - 4 && !(like[i] === 0xff && (like[i + 1] & 0xe0) === 0xe0)) i++;
+  if (i >= like.length - 4) return Buffer.alloc(0);
+  const ver = (like[i + 1] >> 3) & 3; // 3 = MPEG-1, 2 = MPEG-2, 0 = MPEG-2.5
+  const layer = (like[i + 1] >> 1) & 3; // 1 = Layer III
+  const brIdx = (like[i + 2] >> 4) & 15;
+  const srIdx = (like[i + 2] >> 2) & 3;
+  if (ver === 1 || layer !== 1 || brIdx === 0 || brIdx === 15 || srIdx === 3) return Buffer.alloc(0);
+  const kbps = (ver === 3 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[brIdx];
+  const rate = ({ 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] } as Record<number, number[]>)[ver][srIdx];
+  const perFrame = ver === 3 ? 1152 : 576;
+  const size = Math.floor(((ver === 3 ? 144 : 72) * kbps * 1000) / rate);
+  const frame = Buffer.alloc(size);
+  frame[0] = 0xff;
+  frame[1] = like[i + 1] | 0x01; // no CRC
+  frame[2] = like[i + 2] & 0xfd; // no padding
+  frame[3] = like[i + 3];
+  const count = Math.ceil(((ms / 1000) * rate) / perFrame);
+  return Buffer.concat(Array.from({ length: count }, () => frame));
+}
+
+async function edge(text: string, lang: string, choice: VoiceChoice, style: Style = 'bedtime'): Promise<Buffer> {
+  const voice = lang === 'en' ? EDGE_ENGLISH[choice] : EDGE_VOICES[lang] ?? EDGE_VOICE;
+  const rate = EDGE_PACE[style];
+  const pause = EDGE_PARA_PAUSE_MS[style];
+  const paras = text
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (paras.length < 2 || !(pause > 0)) return edgeOnce(text, voice, rate);
+  // Each paragraph read on its own (a second try if one fails), then joined with a pause between.
+  try {
+    const parts: Buffer[] = new Array(paras.length);
+    let next = 0;
+    await Promise.all(
+      Array.from({ length: Math.min(EDGE_PARALLEL, paras.length) }, async () => {
+        while (next < paras.length) {
+          const n = next++;
+          parts[n] = await edgeOnce(paras[n], voice, rate).catch(() => edgeOnce(paras[n], voice, rate));
+        }
+      }),
+    );
+    const gap = mp3Silence(parts[0], pause);
+    return Buffer.concat(parts.flatMap((part, n) => (n === 0 ? [part] : [gap, part])));
+  } catch {
+    // If reading by paragraph fails, read it all in one go, without the pauses.
+    return edgeOnce(text, voice, rate);
   }
 }
 
