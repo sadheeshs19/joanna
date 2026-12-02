@@ -869,7 +869,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     }
   });
 
-  app.get<{ Querystring: { key?: string } }>('/admin/reports', async (req, reply) => {
+  app.get<{ Querystring: { key?: string; store?: string } }>('/admin/reports', async (req, reply) => {
     reply.type('text/html; charset=utf-8').header('cache-control', 'no-store').header('x-robots-tag', 'noindex');
     if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
     const { data: reps } = await db.from('circle_reports').select('id, circle_id, comment_id, request_id, reason, created_at').eq('resolved', false).order('created_at', { ascending: false }).limit(100);
@@ -937,26 +937,57 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
       const pct = ageTotal ? Math.round((n / ageTotal) * 100) : 0;
       return `<tr><td>${r === 'under-18' ? 'Under 18' : r}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${pct}%"></div></td><td style="text-align:right">${pct}%</td></tr>`;
     }).join('');
-    // Accounts made per day, in India time (counts only). Anonymous sessions aren't counted.
-    const perDay = new Map<string, number>();
-    for (let page = 1; page <= 50; page++) {
-      const { data: list, error: listErr } = await db.auth.admin.listUsers({ page, perPage: 1000 });
-      if (listErr || !list) break;
-      for (const u of list.users) {
-        if (u.is_anonymous) continue;
-        const day = new Date(Date.parse(u.created_at) + 330 * 60_000).toISOString().slice(0, 10);
-        perDay.set(day, (perDay.get(day) ?? 0) + 1);
+    // Accounts made per day, in India time, split by the store they came from (counts only).
+    // The database function saves 'ios' or 'android' per account the first time it can tell,
+    // from the app's sign-in. Anonymous sessions aren't counted.
+    type Split = { ios: number; android: number; unknown: number };
+    const perDay = new Map<string, Split>();
+    const bump = (day: string, platform: string, n: number) => {
+      const row = perDay.get(day) ?? { ios: 0, android: 0, unknown: 0 };
+      const k = platform === 'ios' || platform === 'android' ? platform : 'unknown';
+      row[k] += n;
+      perDay.set(day, row);
+    };
+    const { data: byPlatform, error: platformErr } = await db.rpc('admin_signups_by_platform');
+    if (!platformErr && Array.isArray(byPlatform)) {
+      for (const r of byPlatform as { day: string; platform: string; accounts: number }[]) bump(String(r.day).slice(0, 10), r.platform, Number(r.accounts) || 0);
+    } else {
+      if (platformErr) req.log.warn({ err: platformErr }, 'Could not count sign-ups by store');
+      for (let page = 1; page <= 50; page++) {
+        const { data: list, error: listErr } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+        if (listErr || !list) break;
+        for (const u of list.users) {
+          if (u.is_anonymous) continue;
+          bump(new Date(Date.parse(u.created_at) + 330 * 60_000).toISOString().slice(0, 10), 'unknown', 1);
+        }
+        if (list.users.length < 1000) break;
       }
-      if (list.users.length < 1000) break;
     }
-    const accounts = [...perDay.values()].reduce((a, b) => a + b, 0);
-    const busiest = Math.max(1, ...perDay.values());
+    // Filter: all stores, App Store only or Google Play only (?store=ios|android).
+    const storeQ = req.query.store;
+    const store: 'all' | 'ios' | 'android' = storeQ === 'ios' || storeQ === 'android' ? storeQ : 'all';
+    const countOf = (r: Split) => (store === 'all' ? r.ios + r.android + r.unknown : r[store]);
+    const totals = [...perDay.values()].reduce((t, r) => ({ ios: t.ios + r.ios, android: t.android + r.android, unknown: t.unknown + r.unknown }), { ios: 0, android: 0, unknown: 0 });
+    const accounts = totals.ios + totals.android + totals.unknown;
+    const shown = store === 'all' ? accounts : totals[store];
+    const busiest = Math.max(1, ...[...perDay.values()].map(countOf));
     const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const storeCell = (r: Split) =>
+      [r.ios ? `App Store ${r.ios}` : '', r.android ? `Google Play ${r.android}` : '', r.unknown ? `unknown ${r.unknown}` : ''].filter(Boolean).join(' · ');
     const signupRows = [...perDay.entries()]
+      .filter(([, r]) => countOf(r) > 0)
       .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-      .map(([d, n]) => `<tr><td>${dayLabel(d)}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${Math.round((n / busiest) * 100)}%"></div></td></tr>`)
+      .map(([d, r]) => {
+        const n = countOf(r);
+        return `<tr><td>${dayLabel(d)}</td><td style="text-align:right">${n}</td><td style="width:40%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${Math.round((n / busiest) * 100)}%"></div></td><td class="muted" style="text-align:right;white-space:nowrap">${store === 'all' ? storeCell(r) : store === 'ios' ? 'App Store' : 'Google Play'}</td></tr>`;
+      })
       .join('');
-    const signupTable = `<h2>Sign-ups by date</h2><p class="muted">${accounts} accounts in all, newest day first (India time). ${devices ?? 0} phones allow notifications.</p><table style="width:100%;border-collapse:collapse">${signupRows || '<tr><td class="muted">No accounts yet.</td></tr>'}</table>`;
+    const filterLink = (value: 'all' | 'ios' | 'android', label: string) =>
+      value === store
+        ? `<b>${label}</b>`
+        : `<a style="color:inherit" href="/admin/reports?key=${encodeURIComponent(String(req.query.key))}${value === 'all' ? '' : `&store=${value}`}">${label}</a>`;
+    const filters = `<p>Show: ${filterLink('all', 'All')} · ${filterLink('ios', `App Store (${totals.ios})`)} · ${filterLink('android', `Google Play (${totals.android})`)}</p>`;
+    const signupTable = `<h2>Sign-ups by date</h2><p class="muted">${accounts} accounts in all: ${totals.ios} from the App Store, ${totals.android} from Google Play${totals.unknown ? `, ${totals.unknown} unknown` : ''}. Newest day first (India time). ${devices ?? 0} phones allow notifications.</p>${filters}<table style="width:100%;border-collapse:collapse">${signupRows || `<tr><td class="muted">${shown ? '' : store === 'all' ? 'No accounts yet.' : 'None from this store yet.'}</td></tr>`}</table>`;
     // Phones per country (counts only), from the two-letter code saved with each device.
     const countryCounts = new Map<string, number>();
     for (let from = 0; from < 100_000; from += 1000) {
