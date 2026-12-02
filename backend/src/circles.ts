@@ -15,21 +15,24 @@ import { premiumProvider, sample, speak, voiceChoice, type Provider, type Style 
 import { layout } from './site.js';
 
 // Voices on the admin page's comparison list: provider, voice choice, label, Google voice name, reading style.
-// "flat" is how prayers were read before (one pace, no pauses); "bedtime" and "sleep" are how they're read now.
+// Edge is the voice in use; the Google samples still play (the key is kept) for comparing or switching back.
 const VOICE_SAMPLES: [Provider, string, string, string?, Style?][] = [
-  ['google', 'joanna', 'Joanna (Sulafat), BEFORE: one pace, no pauses', undefined, 'flat'],
-  ['google', 'joanna', 'Joanna (Sulafat), NOW: bedtime pace with pauses', undefined, 'bedtime'],
-  ['google', 'joanna', 'Joanna (Sulafat), NOW: sleep prayer, slowest', undefined, 'sleep'],
-  ['google', 'joanna', 'Option for Joanna: Achernar (soft), bedtime', 'Achernar', 'bedtime'],
-  ['google', 'grace', 'Grace (Vindemiatrix, British), bedtime', undefined, 'bedtime'],
-  ['google', 'samuel', 'Samuel now (Algieba), bedtime', undefined, 'bedtime'],
-  ['google', 'samuel', 'Male option: Enceladus (soft, breathy), bedtime', 'Enceladus', 'bedtime'],
-  ['google', 'samuel', 'Male option: Charon, bedtime', 'Charon', 'bedtime'],
-  ['google', 'samuel', 'Male option: Iapetus (clear), bedtime', 'Iapetus', 'bedtime'],
-  ['google', 'samuel', 'Male option: Umbriel (easy-going), bedtime', 'Umbriel', 'bedtime'],
-  ['google', 'samuel', 'Male option: Achird (friendly), bedtime', 'Achird', 'bedtime'],
-  ['google', 'samuel', 'Male option: Schedar (even), bedtime', 'Schedar', 'bedtime'],
-  ['edge', 'joanna', 'Free voice (what free listeners hear), bedtime', undefined, 'bedtime'],
+  ['edge', 'joanna', 'IN USE: Joanna (Edge, Ava), bedtime', undefined, 'bedtime'],
+  ['edge', 'joanna', 'IN USE: Joanna (Edge, Ava), sleep prayer, slowest', undefined, 'sleep'],
+  ['edge', 'samuel', 'IN USE: Samuel (Edge, Andrew), bedtime', undefined, 'bedtime'],
+  ['edge', 'grace', 'IN USE: Grace (Edge, Sonia, British), bedtime', undefined, 'bedtime'],
+  ['google', 'joanna', 'Google, not in use: Joanna (Sulafat), one pace, no pauses', undefined, 'flat'],
+  ['google', 'joanna', 'Google, not in use: Joanna (Sulafat), bedtime pace with pauses', undefined, 'bedtime'],
+  ['google', 'joanna', 'Google, not in use: Joanna (Sulafat), sleep prayer, slowest', undefined, 'sleep'],
+  ['google', 'joanna', 'Google, not in use: Option for Joanna: Achernar (soft), bedtime', 'Achernar', 'bedtime'],
+  ['google', 'grace', 'Google, not in use: Grace (Vindemiatrix, British), bedtime', undefined, 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Samuel (Algieba), bedtime', undefined, 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Enceladus (soft, breathy), bedtime', 'Enceladus', 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Charon, bedtime', 'Charon', 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Iapetus (clear), bedtime', 'Iapetus', 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Umbriel (easy-going), bedtime', 'Umbriel', 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Achird (friendly), bedtime', 'Achird', 'bedtime'],
+  ['google', 'samuel', 'Google, not in use: Male option: Schedar (even), bedtime', 'Schedar', 'bedtime'],
 ];
 
 type Official = { slug: string; title: string; description: string; icon: string; verse: string; sort: number; from?: string; to?: string };
@@ -850,7 +853,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
   const sampleCache = new Map<string, Promise<Buffer>>();
   app.get<{ Querystring: { key?: string; provider?: string; choice?: string; name?: string; style?: string } }>('/admin/voice-sample', async (req, reply) => {
     if (!isAdmin(req.query.key)) return reply.code(404).send('Not found');
-    const provider = (['google', 'elevenlabs', 'edge'].includes(req.query.provider ?? '') ? req.query.provider : 'edge') as Provider;
+    const provider = (['google', 'elevenlabs', 'Google, not in use: edge'].includes(req.query.provider ?? '') ? req.query.provider : 'edge') as Provider;
     const choice = voiceChoice(req.query.choice);
     const name = typeof req.query.name === 'string' ? req.query.name : undefined;
     const style = (['flat', 'bedtime', 'sleep', 'kids', 'day'].includes(req.query.style ?? '') ? req.query.style : 'flat') as Style;
