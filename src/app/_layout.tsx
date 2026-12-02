@@ -16,6 +16,7 @@ import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
 import { christmasReady, restoreIconAfterSeason } from '@/lib/christmas';
 import { loadTonightCircles } from '@/lib/circles';
+import { startMeta } from '@/lib/meta';
 import { PurchaseProvider, useLocked } from '@/lib/purchases';
 import { registerForPush } from '@/lib/reminders';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -70,6 +71,8 @@ function Root() {
 
   useEffect(() => {
     configureAudio();
+    // Meta SDK, so Meta can count installs from its ads.
+    startMeta();
     // Wake the prayer server early so the first prayer starts faster.
     fetch(`${API_URL}/health`).catch(() => {});
     // Keep the "someone prayed for you" address up to date (only if notifications are already allowed).
