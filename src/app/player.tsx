@@ -18,6 +18,7 @@ import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
+import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
 import { withHeard } from '@/lib/recap';
@@ -43,6 +44,7 @@ export default function Player() {
   const isFirst = params.first === '1';
   const { profile, requests, updateProfile } = useStore();
   const { isPremium } = usePurchases();
+  const { session } = useAuth();
   // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
   const festive = kind === 'night' && christmasThemeOn();
 
@@ -52,7 +54,8 @@ export default function Player() {
   // Every prayer opens in Silence; the listener can tap to choose Rain, Ocean or 432 Hz.
   const [soundIndex, setSoundIndex] = useState(0);
   // The long sleep prayer keeps the soundscape going for an hour; a bedtime prayer for 30 minutes.
-  const [timerIndex, setTimerIndex] = useState(kind === 'sleep' ? 3 : kind === 'night' ? 2 : 0);
+  // (The 1-minute first prayer has no sleep timer: it unlocks after sign-up.)
+  const [timerIndex, setTimerIndex] = useState(isFirst ? 0 : kind === 'sleep' ? 3 : kind === 'night' ? 2 : 0);
   const [title, setTitle] = useState<string | null>(null);
   const stopAt = useRef<number | null>(null);
 
@@ -109,7 +112,8 @@ export default function Player() {
     if (!status.playing || counted.current) return;
     counted.current = true;
     // Keep it in the history so it can be heard again ("Pray now" stays private).
-    if (prayer && kind !== 'now' && !savedId && !prayer.audioUrl?.startsWith('file:')) {
+    // The 1-minute sample from setup isn't kept: it would stand in for tonight's full prayer.
+    if (prayer && kind !== 'now' && !savedId && !isFirst && !prayer.audioUrl?.startsWith('file:')) {
       const heading =
         kind === 'kids' && params.child
           ? `Bedtime prayer for ${params.child}`
@@ -186,8 +190,14 @@ export default function Player() {
   const close = () => {
     voice.pause();
     ambience.pause();
-    if (isFirst) router.replace('/onboarding/paywall');
-    else router.back();
+    router.back();
+  };
+
+  // After the first prayer (Continue, or when it ends): sign in, then the plans.
+  const afterFirst = () => {
+    voice.pause();
+    ambience.pause();
+    router.replace(session ? '/onboarding/paywall' : ('/onboarding/account' as never));
   };
 
   // After a free prayer ends (an Advent night, the free first prayer, or the day's free "Pray now"),
@@ -229,13 +239,11 @@ export default function Player() {
     router.back();
   };
 
-  // When the first (free) prayer ends, move on to the plans.
+  // When the first (free) prayer ends, move on to sign-in and the plans.
   useEffect(() => {
-    if (isFirst && status.didJustFinish) {
-      ambience.pause();
-      router.replace('/onboarding/paywall');
-    }
-  }, [isFirst, status.didJustFinish, ambience]);
+    if (isFirst && status.didJustFinish) afterFirst();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFirst, status.didJustFinish]);
 
   const lines = useMemo(() => prayer?.script.split(/\n+/).filter(Boolean) ?? [], [prayer]);
   const progress = status.duration ? status.currentTime / status.duration : 0;
@@ -339,7 +347,7 @@ export default function Player() {
       </View>
 
       {isFirst && prayer ? (
-        <Button title="Continue" kind="ghostLight" small onPress={close} style={{ marginBottom: 10 }} />
+        <Button title="Continue" kind="ghostLight" small onPress={afterFirst} style={{ marginBottom: 10 }} />
       ) : null}
       {invite ? (
         <View style={[styles.invite, festive && { backgroundColor: Xmas.pineRaised }]}>
@@ -351,21 +359,46 @@ export default function Player() {
         </View>
       ) : null}
       {kids && finished ? <AmenButton onPress={sayAmen} /> : null}
-      <View style={styles.options}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
-          <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
-          <Txt variant="small" color={Colors.moon}>{SOUNDSCAPES[soundIndex].label}</Txt>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change sleep timer" onPress={() => setTimerIndex((i) => (i + 1) % SLEEP_TIMERS.length)} style={[styles.option, festive && styles.optionFestive]}>
-          <Txt variant="caption" color={Colors.moonSoft}>Sleep timer</Txt>
-          <Txt variant="small" color={Colors.moon}>{SLEEP_TIMERS[timerIndex] ? `${SLEEP_TIMERS[timerIndex]} min` : 'Off'}</Txt>
-        </Pressable>
-      </View>
+      {isFirst ? (
+        // Sound and the sleep timer are shown on the first prayer, but unlock after sign-up.
+        <View style={styles.options}>
+          {['Sound', 'Sleep timer'].map((label) => (
+            <View key={label} accessible accessibilityLabel={`${label}, after sign-up`} style={[styles.option, styles.optionLocked, festive && styles.optionFestive]}>
+              <LockIcon color={Colors.moonSoft} />
+              <View style={{ alignItems: 'center', gap: 2 }}>
+                <Txt variant="caption" color={Colors.moonSoft}>{label}</Txt>
+                <Txt variant="small" color={Colors.moon}>After sign-up</Txt>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.options}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change soundscape" onPress={() => setSoundIndex((i) => (i + 1) % SOUNDSCAPES.length)} style={[styles.option, festive && styles.optionFestive]}>
+            <Txt variant="caption" color={Colors.moonSoft}>Sound</Txt>
+            <Txt variant="small" color={Colors.moon}>{SOUNDSCAPES[soundIndex].label}</Txt>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Change sleep timer" onPress={() => setTimerIndex((i) => (i + 1) % SLEEP_TIMERS.length)} style={[styles.option, festive && styles.optionFestive]}>
+            <Txt variant="caption" color={Colors.moonSoft}>Sleep timer</Txt>
+            <Txt variant="small" color={Colors.moon}>{SLEEP_TIMERS[timerIndex] ? `${SLEEP_TIMERS[timerIndex]} min` : 'Off'}</Txt>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
 
 const KIDS_SKY = '#20264a';
+
+/** A small lock drawn with views. */
+function LockIcon({ color }: { color: string }) {
+  return (
+    <View accessible={false} style={{ width: 12, height: 14, alignItems: 'center' }}>
+      <View style={{ width: 8, height: 7, borderTopLeftRadius: 4, borderTopRightRadius: 4, borderWidth: 1.6, borderBottomWidth: 0, borderColor: color }} />
+      <View style={{ width: 12, height: 8, borderRadius: 2, backgroundColor: color }} />
+    </View>
+  );
+}
 const FLAME = require('@/assets/images/streak/streak-flame.png');
 const HALO = require('@/assets/images/streak/streak-halo.png');
 
@@ -444,6 +477,7 @@ const styles = StyleSheet.create({
   orbWreath: { backgroundColor: 'transparent', borderWidth: 0, marginTop: 16, marginBottom: 44, overflow: 'visible' },
   wreath: { position: 'absolute', width: 340, height: 340, left: -60, top: -49 },
   optionFestive: { backgroundColor: Xmas.pine, borderColor: Xmas.pineBorder },
+  optionLocked: { flexDirection: 'row', gap: 12, opacity: 0.85 },
   option: { flex: 1, minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: Colors.nightBorder, backgroundColor: Colors.night, alignItems: 'center', justifyContent: 'center', gap: 2 },
   helpTitle: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon, marginTop: 24 },
   resource: { backgroundColor: Colors.nightRaised, borderRadius: 16, padding: 16, gap: 4 },

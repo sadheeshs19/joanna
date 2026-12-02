@@ -161,10 +161,12 @@ export function generatePrayer(
   // The first prayer is always personal; after that, free listeners share tonight's Advent prayer.
   const shared = kind === 'night' && !premium && !opts.first && adventNight(day) ? true : undefined;
   if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context, voice, premium });
-  const key = JSON.stringify([kind, day, context, voice, premium, shared]);
+  // The first prayer at the end of setup is a short sample (about a minute), not tonight's full prayer.
+  const sample = kind === 'night' && opts.first ? true : undefined;
+  const key = JSON.stringify([kind, day, context, voice, premium, shared, sample]);
   const existing = prepared.get(key);
   if (existing) return existing;
-  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice, premium, shared });
+  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice, premium, shared, sample });
   prepared.set(key, job);
   job.catch(() => prepared.delete(key)); // let a failed one be tried again
   return job;
