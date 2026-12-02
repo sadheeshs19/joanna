@@ -2,7 +2,7 @@
   "expo": {
     "name": "Joanna",
     "slug": "joanna",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "joanna",
@@ -77,6 +77,25 @@
         "expo-sensors",
         {
           "motionPermission": "Joanna uses motion so you can shake the snow off the Christmas card."
+        }
+      ],
+      [
+        "react-native-fbsdk-next",
+        {
+          "appID": "4684309061848871",
+          "clientToken": "a146aa75db796b6d83085cf3e61d7f59",
+          "displayName": "Joanna",
+          "scheme": "fb4684309061848871",
+          "advertiserIDCollectionEnabled": true,
+          "autoLogAppEventsEnabled": true,
+          "isAutoInitEnabled": true,
+          "iosUserTrackingPermission": "This lets Joanna see which of its ads helped you find the app. Your prayers and the names you add stay private."
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "This lets Joanna see which of its ads helped you find the app. Your prayers and the names you add stay private."
         }
       ]
     ],

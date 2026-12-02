@@ -1,13 +1,25 @@
 import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useEffect } from 'react';
 
 import { Colors, Fonts } from '@/constants/theme';
-import { useLocked } from '@/lib/purchases';
+import { askTrackingOnce } from '@/lib/meta';
+import { useLocked, usePurchases } from '@/lib/purchases';
 import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const { profile } = useStore();
   const locked = useLocked();
+  const { isPremium } = usePurchases();
+  // Once the person is past setup and has a subscription or trial: ask Apple's tracking question once.
+  const inApp = profile.onboarded && isPremium;
+  useEffect(() => {
+    if (!inApp) return;
+    const t = setTimeout(() => {
+      askTrackingOnce();
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [inApp]);
   if (!profile.onboarded) return <Redirect href="/onboarding" />;
   // Joanna needs a subscription (with a 7-day free trial). The root layout also guards every other screen.
   if (locked) return <Redirect href={{ pathname: '/onboarding/paywall', params: { from: 'gate' } }} />;
