@@ -259,6 +259,16 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
       if (kind === 'night') {
         const { count: before } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).neq('kind', 'now');
         free = (before ?? 0) === 0 || night.slice(5) === '12-25';
+        // The 1-minute sample at the end of setup is free once per phone, even on a phone that heard
+        // prayers before (an earlier install, or someone who went through setup again).
+        if (!free && sample) {
+          const { count: samples } = await db
+            .from('prayer_audio')
+            .select('id', { count: 'exact', head: true })
+            .eq('device_id', device)
+            .like('audio_path', `${device}/night-sample-%`);
+          free = (samples ?? 0) === 0;
+        }
       } else if (kind === 'now') {
         const { count: today } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).eq('kind', 'now').gte('created_at', dayAgo);
         free = (today ?? 0) === 0;
@@ -287,7 +297,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
           spoken = { ...spoken, audio: Buffer.concat([spoken.audio, reading.audio]) };
           fullScript = `${script}\n\n${reading.script}`;
         }
-        const path = `${device}/${kind}-${Date.now()}.mp3`;
+        const path = `${device}/${kind}${sample ? '-sample' : ''}-${Date.now()}.mp3`;
         const { error } = await db.storage.from(BUCKET).upload(path, spoken.audio, { contentType: 'audio/mpeg', upsert: false });
         if (error) throw error;
         audioUrl = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
