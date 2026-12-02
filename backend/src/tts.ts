@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Voices:
-// - Google Chirp 3 HD (premium, about 1/7 of ElevenLabs' price) when GOOGLE_TTS_API_KEY is set.
-// - ElevenLabs (premium) when ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID are set and Google isn't,
-//   or when PREMIUM_VOICE=elevenlabs.
-// - edge-tts (free) otherwise, and as the fallback if the premium voice fails or the daily budget is used up.
+// - edge-tts (free, no key): what everyone hears by default, and the fallback if a paid voice fails
+//   or its daily budget is used up.
+// - Google Chirp 3 HD (paid) only with PREMIUM_VOICE=google and GOOGLE_TTS_API_KEY set.
+// - ElevenLabs (paid) only with PREMIUM_VOICE=elevenlabs and ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID set.
 const XI_KEY = process.env.ELEVENLABS_API_KEY ?? '';
 const XI_VOICE = process.env.ELEVENLABS_VOICE_ID ?? '';
 const XI_MODEL = process.env.ELEVENLABS_MODEL ?? 'eleven_multilingual_v2';
@@ -101,8 +101,12 @@ const G_VOICES: Record<string, string> = (() => {
   }
 })();
 
+// Which paid voice subscribers hear. Since 2 Dec 2026 everyone hears the free Edge voice: a paid
+// voice is used only when PREMIUM_VOICE names it ('google' or 'elevenlabs') and its key is set.
+// The Google key stays on the server, so setting PREMIUM_VOICE=google switches Chirp back on.
+const PREMIUM_SETTING = (process.env.PREMIUM_VOICE ?? 'edge').trim().toLowerCase();
 const PREMIUM: 'google' | 'elevenlabs' | null =
-  process.env.PREMIUM_VOICE === 'elevenlabs' && xiConfigured ? 'elevenlabs' : googleConfigured ? 'google' : xiConfigured ? 'elevenlabs' : null;
+  PREMIUM_SETTING === 'google' && googleConfigured ? 'google' : PREMIUM_SETTING === 'elevenlabs' && xiConfigured ? 'elevenlabs' : null;
 export const premiumVoiceConfigured = PREMIUM !== null;
 export const premiumProvider = PREMIUM;
 
