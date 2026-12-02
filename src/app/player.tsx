@@ -245,10 +245,19 @@ export default function Player() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFirst, status.didJustFinish]);
 
-  const lines = useMemo(() => prayer?.script.split(/\n+/).filter(Boolean) ?? [], [prayer]);
+  const lines = useMemo(() => subtitleChunks(prayer?.script ?? ''), [prayer]);
   const progress = status.duration ? status.currentTime / status.duration : 0;
-  // Show the paragraph roughly matching where the voice is.
-  const currentLine = lines.length ? lines[Math.min(lines.length - 1, Math.floor(progress * lines.length))] : '';
+  // Show the words roughly matching where the voice is (longer chunks stay up longer).
+  const currentLine = useMemo(() => {
+    if (!lines.length) return '';
+    const total = lines.reduce((n, l) => n + l.length, 0);
+    let at = progress * total;
+    for (const l of lines) {
+      if (at < l.length) return l;
+      at -= l.length;
+    }
+    return lines[lines.length - 1];
+  }, [lines, progress]);
 
   if (showHelpFirst && prayer?.safety) {
     return (
@@ -309,7 +318,9 @@ export default function Player() {
             {isFirst ? <Txt variant="small" color={Colors.moonSoft} style={{ textAlign: 'center' }}>Your first prayer is our gift. It takes a moment to write.</Txt> : null}
           </View>
         ) : (
-          <Text style={styles.line} accessibilityLiveRegion="polite">{currentLine}</Text>
+          <View style={styles.lineBox}>
+            <Text style={styles.line} numberOfLines={4} adjustsFontSizeToFit minimumFontScale={0.8} accessibilityLiveRegion="polite">{currentLine}</Text>
+          </View>
         )}
 
         {prayer?.audioUrl ? (
@@ -465,7 +476,9 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 28 },
   orbOuter: { width: 220, height: 220, borderRadius: 110, backgroundColor: Colors.night, borderWidth: 1, borderColor: Colors.nightBorder, alignItems: 'center', justifyContent: 'center' },
   orbInner: { width: 150, height: 150, borderRadius: 75, backgroundColor: Colors.nightRaised, alignItems: 'center', justifyContent: 'center' },
-  line: { fontFamily: Fonts.serif, fontSize: 20, lineHeight: 30, color: Colors.moon, textAlign: 'center', minHeight: 90 },
+  // A fixed box, so changing words never move the candle, the moon or the controls.
+  lineBox: { height: 120, width: '100%', justifyContent: 'center' },
+  line: { fontFamily: Fonts.serif, fontSize: 20, lineHeight: 30, color: Colors.moon, textAlign: 'center' },
   track: { height: 4, borderRadius: 2, backgroundColor: Colors.nightBorder },
   fill: { height: 4, borderRadius: 2, backgroundColor: Colors.moon },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 28 },
@@ -482,3 +495,22 @@ const styles = StyleSheet.create({
   helpTitle: { fontFamily: Fonts.serifMedium, fontSize: 26, lineHeight: 34, color: Colors.moon, marginTop: 24 },
   resource: { backgroundColor: Colors.nightRaised, borderRadius: 16, padding: 16, gap: 4 },
 });
+
+/** The prayer as subtitles: at most three sentences at a time, and short enough to fit the box. */
+function subtitleChunks(script: string, maxSentences = 3, maxChars = 160): string[] {
+  const chunks: string[] = [];
+  for (const para of script.split(/\n+/).map((p) => p.trim()).filter(Boolean)) {
+    const sentences = para.match(/[^.!?…]+(?:[.!?…]+["'”’)]*|$)/g)?.map((x) => x.trim()).filter(Boolean) ?? [para];
+    let cur: string[] = [];
+    for (const sentence of sentences) {
+      const next = [...cur, sentence].join(' ');
+      if (cur.length && (cur.length >= maxSentences || next.length > maxChars)) {
+        chunks.push(cur.join(' '));
+        cur = [];
+      }
+      cur.push(sentence);
+    }
+    if (cur.length) chunks.push(cur.join(' '));
+  }
+  return chunks;
+}
