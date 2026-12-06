@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
-import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 
 // The Joanna candle without flames, and each of its three flames on its own, all drawn to the same frame.
@@ -27,7 +26,6 @@ const FLAME_MS = 500;
 /** End of setup: Day 0 of drawing closer to God turns to Day 1 as the candle lights, with the 1-minute sample to play or skip. */
 export default function FirstPrayer() {
   const { profile } = useStore();
-  const { session } = useAuth();
   const roll = useRef(new Animated.Value(0)).current;
   const flames = useRef(FLAMES.map(() => new Animated.Value(0))).current;
   const gold = useRef(new Animated.Value(0)).current;
@@ -61,8 +59,8 @@ export default function FirstPrayer() {
   }, [roll, flames, gold]);
 
   const play = () => router.push({ pathname: '/player', params: { kind: 'night', first: '1' } });
-  // Sign-in comes after the first prayer; already signed in ("I already have an account"), straight to the plans.
-  const next = () => router.push(session ? '/onboarding/paywall' : ('/onboarding/account' as never));
+  // After the first prayer come the plans, then sign-in (skipped if already signed in).
+  const next = () => router.push('/onboarding/paywall');
 
   const name = profile.name.trim();
 

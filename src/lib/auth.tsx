@@ -7,7 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 
-import { API_URL } from './api';
+import { API_URL, setPurchaseUser } from './api';
 import { useStore } from './store';
 import { authConfigured, supabase } from './supabase';
 import type { JournalEntry, PrayerRequest, Profile } from './types';
@@ -39,12 +39,20 @@ type Auth = {
 
 const AuthContext = createContext<Auth | null>(null);
 
-/** Tie RevenueCat purchases to the account, so the subscription follows the person to any phone. */
+/**
+ * Tie RevenueCat purchases to the account, so the subscription follows the person to any phone.
+ * Setup shows the plans before sign-in, so a trial is often bought on RevenueCat's anonymous id
+ * first. logIn then moves it to the account: a new account takes over the anonymous id (alias),
+ * an existing one gets the purchase transferred (RevenueCat's default "Transfer to new App User ID").
+ * If logIn fails (offline), it runs again the next time the app comes to the front.
+ */
 async function identifyPurchases(userId: string | null) {
   try {
     if (!(await Purchases.isConfigured())) return;
     if (userId) await Purchases.logIn(userId);
     else if (!(await Purchases.isAnonymous())) await Purchases.logOut();
+    // The prayer server checks the subscription by this id, so send the current one.
+    setPurchaseUser(await Purchases.getAppUserID());
   } catch {
     // Purchases still work anonymously; Restore purchase covers the rest.
   }
