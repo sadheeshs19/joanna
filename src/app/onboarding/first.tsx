@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { markSampleUsed, sampleUsed } from '@/lib/sample';
 import { useStore } from '@/lib/store';
 
@@ -73,12 +74,16 @@ export default function FirstPrayer() {
   }, [roll, flames, gold]);
 
   const play = () => {
+    track('sample_played');
     markSampleUsed();
     setUsed(true);
     router.push({ pathname: '/player', params: { kind: 'night', first: '1' } });
   };
   // After the first prayer come the plans, then sign-in (skipped if already signed in).
-  const next = () => router.push('/onboarding/paywall');
+  const next = () => {
+    if (used === false) track('sample_skipped');
+    router.push('/onboarding/paywall');
+  };
 
   const name = profile.name.trim();
 

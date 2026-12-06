@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CandleRow } from '@/components/candle-row';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { SITE_URL } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { usePurchases } from '@/lib/purchases';
@@ -55,6 +56,11 @@ export default function Paywall() {
   const [buying, setBuying] = useState(false);
 
   useEffect(() => {
+    track('plans_shown', { from: from ?? 'setup' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!selected && packages.length) setSelected(packages.find((p) => p.packageType === 'ANNUAL') ?? packages[0]);
   }, [packages, selected]);
 
@@ -88,14 +94,18 @@ export default function Paywall() {
       Alert.alert('Purchases not set up yet', 'Add your RevenueCat key to enable subscriptions.');
       return;
     }
+    const plan = { period: selected.packageType, trial: !!selected.product.introPrice, from: from ?? 'setup' };
+    track('purchase_started', plan);
     setBuying(true);
     const ok = await purchase(selected);
     setBuying(false);
+    track(ok ? 'purchase_done' : 'purchase_failed', plan);
     if (ok) finish();
   };
 
   const onRestore = async () => {
     const ok = await restore();
+    if (ok) track('restore_done');
     if (ok) finish();
     else Alert.alert('Nothing to restore', `We could not find an active subscription for this ${STORE_ACCOUNT}.`);
   };
@@ -109,7 +119,13 @@ export default function Paywall() {
           <View style={styles.topRow}>
             <Txt variant="caption" color={Colors.moonSoft} style={{ letterSpacing: 0.6, fontFamily: Fonts.sansBold }}>JOANNA PREMIUM</Txt>
             {from === 'app' ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Not now" onPress={finish} hitSlop={10} style={{ minHeight: 44, justifyContent: 'center' }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Not now"
+                onPress={() => {
+                  track('plans_closed', { from: from ?? 'setup' });
+                  finish();
+                }} hitSlop={10} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <Txt variant="small" color={Colors.moonSoft}>Not now</Txt>
               </Pressable>
             ) : null}
@@ -140,7 +156,10 @@ export default function Paywall() {
                 key={pkg.identifier}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                onPress={() => setSelected(pkg)}
+                onPress={() => {
+                  track('plan_selected', { period: pkg.packageType });
+                  setSelected(pkg);
+                }}
                 style={[styles.plan, on ? styles.planOn : styles.planOff]}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt style={{ fontFamily: Fonts.sansBold }} color={Colors.moon}>{planLabel(pkg)}</Txt>

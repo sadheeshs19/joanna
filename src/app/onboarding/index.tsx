@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 
 export default function Welcome() {
   return (
@@ -17,7 +18,10 @@ export default function Welcome() {
       </View>
       <Text style={styles.headline}>Fall asleep covered in prayer, for you and the people you love.</Text>
       <View style={{ gap: 14 }}>
-        <Button title="Begin" kind="light" onPress={() => router.push('/onboarding/name')} />
+        <Button title="Begin" kind="light" onPress={() => {
+            track('setup_started');
+            router.push('/onboarding/name');
+          }} />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/onboarding/account', params: { returning: '1' } })}

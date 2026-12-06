@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { Button, Chip, Field, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { useStore } from '@/lib/store';
 
 const RELATIONS = ['Mother', 'Father', 'Spouse', 'Child', 'Friend'];
@@ -24,6 +25,7 @@ export default function NameAndFamily() {
       else removeFamily(first.id);
     } else if (who) addFamily(who, relation);
     updateProfile({ name: name.trim() });
+    track('setup_name_done', { added_person: !!who });
     router.push('/onboarding/intentions');
   };
 

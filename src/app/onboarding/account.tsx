@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
+import { track } from '@/lib/analytics';
 import { useAuth, type SignInResult } from '@/lib/auth';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -21,6 +22,12 @@ export default function Account() {
   const { configured, session, synced, restoredProfile, appleAvailable, googleAvailable, signInWithApple, signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const where = fromSettings ? 'settings' : isReturning ? 'returning' : afterPlans ? 'setup' : 'other';
+
+  useEffect(() => {
+    track('sign_in_shown', { from: where });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const next = () => {
     if (fromSettings) router.back();
@@ -48,7 +55,10 @@ export default function Account() {
   const run = async (which: 'apple' | 'google', fn: () => Promise<SignInResult>) => {
     setBusy(which);
     try {
-      if ((await fn()) === 'ok') setWaiting(true);
+      if ((await fn()) === 'ok') {
+        track('signed_in', { with: which, from: where });
+        setWaiting(true);
+      }
     } catch (e) {
       Alert.alert('Could not sign in', e instanceof Error ? e.message : 'Please try again.');
     } finally {
@@ -65,7 +75,14 @@ export default function Account() {
             <Txt variant="small" color={Colors.moonSoft}>{fromSettings ? 'Close' : 'Back'}</Txt>
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" onPress={next} style={styles.skip}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              track('sign_in_skipped', { from: where });
+              next();
+            }}
+            style={styles.skip}
+          >
             <Txt variant="small" color={Colors.moonSoft}>Not now</Txt>
           </Pressable>
         )}

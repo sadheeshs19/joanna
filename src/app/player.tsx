@@ -18,6 +18,7 @@ import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
+import { track } from '@/lib/analytics';
 import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
 import { withHeard } from '@/lib/recap';
@@ -193,6 +194,7 @@ export default function Player() {
 
   // After the first prayer (Continue, or when it ends): the plans, then sign-in.
   const afterFirst = () => {
+    track('sample_finished', { to_end: !!status.didJustFinish });
     voice.pause();
     ambience.pause();
     router.replace('/onboarding/paywall');

@@ -11,6 +11,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { screen } from '@/lib/analytics';
 import { API_URL } from '@/lib/api';
 import { configureAudio } from '@/lib/audio';
 import { AuthProvider } from '@/lib/auth';
@@ -54,6 +55,15 @@ function usePaywallGuard(ready: boolean) {
   }, [ready, locked, top, params.first, params.kind, profile.onboarded]);
 }
 
+/** One screen view per route, named by the route (like "onboarding/paywall"), never by its ids or tokens. */
+function useScreenViews() {
+  const segments = useSegments() as string[];
+  const name = segments.filter((s) => !s.startsWith('(')).join('/') || 'home';
+  useEffect(() => {
+    screen(name);
+  }, [name]);
+}
+
 function Root() {
   const { ready } = useStore();
   const [fontsLoaded] = useFonts({
@@ -67,6 +77,7 @@ function Root() {
     DancingScript_500Medium,
   });
   useNotificationRouting();
+  useScreenViews();
   usePaywallGuard(ready && fontsLoaded);
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Chip, Screen, StepHeader, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { prepareAhead } from '@/lib/api';
+import { track } from '@/lib/analytics';
 import { sampleUsed } from '@/lib/sample';
 import { useStore } from '@/lib/store';
 import { INTENTIONS, TRADITIONS } from '@/lib/options';
@@ -19,6 +20,7 @@ export default function Intentions() {
     updateProfile({ intentions: profile.intentions.includes(i) ? profile.intentions.filter((x) => x !== i) : [...profile.intentions, i] });
 
   const next = () => {
+    track('setup_intentions_done', { intentions: profile.intentions.length });
     // Start writing the 1-minute first prayer now, so it is ready by the time they tap play
     // (not if this phone already played it: setup then shows only Continue).
     sampleUsed().then((used) => {

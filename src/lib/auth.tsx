@@ -11,6 +11,7 @@ import { API_URL, setPurchaseUser } from './api';
 import { useStore } from './store';
 import { authConfigured, supabase } from './supabase';
 import type { JournalEntry, PrayerRequest, Profile } from './types';
+import { identify } from './analytics';
 
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
 const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
@@ -136,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSynced(false);
     lastSig.current = null;
     identifyPurchases(userId);
+    identify(userId);
     if (!userId || !ready) return;
     let cancelled = false;
     (async () => {

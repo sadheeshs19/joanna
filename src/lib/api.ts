@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { track } from './analytics';
 import { newId, whoName } from './store';
 import type { GeneratedPrayer, PrayerKind, PrayerRequest, Profile } from './types';
 
@@ -147,6 +148,19 @@ function adventNight(day: string) {
   return m === 12 && d >= 1 && d <= 24;
 }
 
+/** Count a prayer request and whether it came back (only the kind and the status code, never its words). */
+function measured<T>(job: Promise<T>, props: { kind: PrayerKind; premium: boolean; shared?: boolean; sample?: boolean }) {
+  track('prayer_requested', props);
+  job.then(
+    () => track('prayer_ready', props),
+    (e: unknown) => {
+      const status = Number(/\((\d{3})\)/.exec(String((e as Error)?.message ?? ''))?.[1]) || null;
+      track('prayer_failed', { ...props, status });
+    },
+  );
+  return job;
+}
+
 export function generatePrayer(
   kind: PrayerKind,
   profile: Profile,
@@ -160,13 +174,18 @@ export function generatePrayer(
   const voice = premium && profile.voice && profile.voice !== 'joanna' ? profile.voice : undefined;
   // The first prayer is always personal; after that, free listeners share tonight's Advent prayer.
   const shared = kind === 'night' && !premium && !opts.first && adventNight(day) ? true : undefined;
-  if (kind === 'now') return call<GeneratedPrayer>('/api/prayers', { kind, situation, context, voice, premium });
+  if (kind === 'now') return measured(call<GeneratedPrayer>('/api/prayers', { kind, situation, context, voice, premium }), { kind, premium });
   // The first prayer at the end of setup is a short sample (about a minute), not tonight's full prayer.
   const sample = kind === 'night' && opts.first ? true : undefined;
   const key = JSON.stringify([kind, day, context, voice, premium, shared, sample]);
   const existing = prepared.get(key);
   if (existing) return existing;
-  const job = call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice, premium, shared, sample });
+  const job = measured(call<GeneratedPrayer>('/api/prayers', { kind, day, context, voice, premium, shared, sample }), {
+    kind,
+    premium,
+    shared: !!shared,
+    sample: !!sample,
+  });
   prepared.set(key, job);
   job.catch(() => prepared.delete(key)); // let a failed one be tried again
   return job;
