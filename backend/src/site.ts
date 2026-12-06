@@ -2,7 +2,7 @@
 // Served by the backend, so it works on the free Render address or a custom domain.
 
 const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL ?? '';
-const UPDATED = '2 December 2026';
+const UPDATED = '6 December 2026';
 
 export function layout(title: string, description: string, body: string) {
   return `<!doctype html>
@@ -134,6 +134,9 @@ export function renderPrivacy() {
 
 <h2>A random device identifier</h2>
 <p>The app creates a random identifier for your install so the server can show you the counts for your own links and limit misuse.</p>
+
+<h2>How the app is used (analytics)</h2>
+<p>To see where the app is hard to use and make it better, the app sends PostHog, our analytics provider, which screens are opened and a few steps such as finishing setup, seeing the plans, starting a trial or signing in. These come with your random device identifier, and if you sign in, your account’s user ID (never your email or name), plus the app version, phone model, operating system and the country worked out from the connection. Never your name, your family’s names, your intentions, your journal or prayer words, or anything you type. For a small share of sessions, PostHog also keeps a screen recording of how the app was used, with all text, text fields and pictures hidden. This is not used for advertising.</p>
 
 <h2>Purchases</h2>
 <p>Subscriptions are handled by Apple and RevenueCat. We do not see your payment details.</p>
