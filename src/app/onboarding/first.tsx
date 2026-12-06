@@ -123,11 +123,10 @@ export default function FirstPrayer() {
               <Text style={styles.playIcon}>{'\u25B6\uFE0E'}</Text>
             </Pressable>
           ) : used ? (
-            <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center', marginTop: 6 }}>You&apos;ve already listened to it.</Txt>
+            <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center', marginTop: 6 }}>Already listened</Txt>
           ) : null}
         </View>
         {used === false ? <Txt color={Colors.brown} style={{ textAlign: 'center' }}>Tap play to hear it, or continue.</Txt> : null}
-        {used ? <Txt color={Colors.brown} style={{ textAlign: 'center' }}>Tap Continue to go on.</Txt> : null}
       </View>
 
       <Button title="Continue" onPress={next} />
