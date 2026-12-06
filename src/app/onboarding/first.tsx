@@ -122,9 +122,12 @@ export default function FirstPrayer() {
             <Pressable accessibilityRole="button" accessibilityLabel="Play your first prayer" onPress={play} style={({ pressed }) => [styles.play, pressed && { opacity: 0.85 }]}>
               <Text style={styles.playIcon}>{'\u25B6\uFE0E'}</Text>
             </Pressable>
+          ) : used ? (
+            <Txt variant="small" color={Colors.brown} style={{ textAlign: 'center', marginTop: 6 }}>You&apos;ve already listened to it.</Txt>
           ) : null}
         </View>
         {used === false ? <Txt color={Colors.brown} style={{ textAlign: 'center' }}>Tap play to hear it, or continue.</Txt> : null}
+        {used ? <Txt color={Colors.brown} style={{ textAlign: 'center' }}>Tap Continue to go on.</Txt> : null}
       </View>
 
       <Button title="Continue" onPress={next} />
