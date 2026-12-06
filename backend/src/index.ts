@@ -259,14 +259,16 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
       if (kind === 'night') {
         const { count: before } = await db.from('prayer_audio').select('id', { count: 'exact', head: true }).eq('device_id', device).neq('kind', 'now');
         free = (before ?? 0) === 0 || night.slice(5) === '12-25';
-        // The 1-minute sample at the end of setup is free once per phone, even on a phone that heard
-        // prayers before (an earlier install, or someone who went through setup again).
+        // The 1-minute sample at the end of setup always plays: once a day per phone, even on a phone
+        // that heard prayers before (a reinstall, which on Android can bring back the same phone id from
+        // backup, or someone who went through setup again).
         if (!free && sample) {
           const { count: samples } = await db
             .from('prayer_audio')
             .select('id', { count: 'exact', head: true })
             .eq('device_id', device)
-            .like('audio_path', `${device}/night-sample-%`);
+            .like('audio_path', `${device}/night-sample-%`)
+            .gte('created_at', dayAgo);
           free = (samples ?? 0) === 0;
         }
       } else if (kind === 'now') {
