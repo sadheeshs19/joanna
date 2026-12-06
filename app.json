@@ -27,11 +27,11 @@
       "package": "com.joannaprayer.app",
       "permissions": [
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "com.google.android.gms.permission.AD_ID"
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "com.google.android.gms.permission.AD_ID",
         "android.permission.ACTIVITY_RECOGNITION"
       ],
       "googleServicesFile": "./google-services.json"
