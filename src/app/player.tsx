@@ -18,7 +18,6 @@ import { adventTonight } from '@/lib/advent';
 import { isChristmasDay, christmasThemeOn, Xmas } from '@/lib/christmas';
 import { formatTime, SLEEP_TIMERS, SOUNDSCAPES } from '@/lib/audio';
 import { usePurchases } from '@/lib/purchases';
-import { useAuth } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import { withTonight } from '@/lib/streak';
 import { withHeard } from '@/lib/recap';
@@ -44,7 +43,6 @@ export default function Player() {
   const isFirst = params.first === '1';
   const { profile, requests, updateProfile } = useStore();
   const { isPremium } = usePurchases();
-  const { session } = useAuth();
   // From 1 to 25 December the bedtime prayer is pine green and gold, with gentle snow.
   const festive = kind === 'night' && christmasThemeOn();
 
@@ -193,11 +191,11 @@ export default function Player() {
     router.back();
   };
 
-  // After the first prayer (Continue, or when it ends): sign in, then the plans.
+  // After the first prayer (Continue, or when it ends): the plans, then sign-in.
   const afterFirst = () => {
     voice.pause();
     ambience.pause();
-    router.replace(session ? '/onboarding/paywall' : ('/onboarding/account' as never));
+    router.replace('/onboarding/paywall');
   };
 
   // After a free prayer ends (an Advent night, the free first prayer, or the day's free "Pray now"),
@@ -239,7 +237,7 @@ export default function Player() {
     router.back();
   };
 
-  // When the first (free) prayer ends, move on to sign-in and the plans.
+  // When the first (free) prayer ends, move on to the plans and then sign-in.
   useEffect(() => {
     if (isFirst && status.didJustFinish) afterFirst();
     // eslint-disable-next-line react-hooks/exhaustive-deps

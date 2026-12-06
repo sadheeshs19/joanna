@@ -16,6 +16,7 @@ export default function Account() {
   const { returning, from } = useLocalSearchParams<{ returning?: string; from?: string }>();
   const isReturning = returning === '1';
   const fromSettings = from === 'settings' || from === 'circles'; // opened as a sheet from inside the app
+  const afterPlans = from === 'setup'; // the last step of setup, right after the plans
   const { profile } = useStore();
   const { configured, session, synced, restoredProfile, appleAvailable, googleAvailable, signInWithApple, signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState<'apple' | 'google' | null>(null);
@@ -24,7 +25,12 @@ export default function Account() {
   const next = () => {
     if (fromSettings) router.back();
     else if (isReturning) router.replace('/onboarding/name');
-    // Setup: sign-in comes after the first prayer, then the plans.
+    else if (afterPlans) {
+      // Setup: first prayer, plans, then this. Signed in or "Not now", they're in.
+      scheduleDailyReminders(profile).catch(() => {});
+      router.replace('/');
+    }
+    // An older route here (no "from"): on to the plans, which send them on.
     else router.replace('/onboarding/paywall');
   };
 

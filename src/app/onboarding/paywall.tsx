@@ -9,6 +9,7 @@ import { CandleRow } from '@/components/candle-row';
 import { Button, Txt } from '@/components/ui';
 import { Colors, Fonts } from '@/constants/theme';
 import { SITE_URL } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { usePurchases } from '@/lib/purchases';
 import { scheduleDailyReminders } from '@/lib/reminders';
 import { useStore } from '@/lib/store';
@@ -41,13 +42,14 @@ function planLabel(pkg: PurchasesPackage) {
 
 /**
  * Joanna's plans. Joanna needs a subscription, with a 7-day free trial:
- *  - after the first prayer in onboarding (no "Not now"),
+ *  - after the first prayer in onboarding (no "Not now"); sign-in comes after the plans,
  *  - from='gate': opened by the app when there is no active subscription (no "Not now"),
  *  - from='app': opened from a button inside the app, so it can be closed.
  */
 export default function Paywall() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { profile, updateProfile } = useStore();
+  const { session } = useAuth();
   const { configured, isPremium, packages, purchase, restore } = usePurchases();
   const [selected, setSelected] = useState<PurchasesPackage | null>(null);
   const [buying, setBuying] = useState(false);
@@ -62,6 +64,14 @@ export default function Paywall() {
       return;
     }
     updateProfile({ onboarded: true });
+    // Setup: after the plans comes sign-in (optional), unless they are already signed in.
+    // Setup counts as done from here, so closing the app on the sign-in screen never sends them
+    // back through the welcome steps. A purchase made before signing in moves to the account
+    // when they sign in (RevenueCat logIn, in lib/auth).
+    if (from !== 'gate' && !session) {
+      router.replace({ pathname: '/onboarding/account', params: { from: 'setup' } });
+      return;
+    }
     scheduleDailyReminders(profile).catch(() => {});
     router.replace('/');
   };
