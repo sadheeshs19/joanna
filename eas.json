@@ -16,7 +16,7 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_epzfomhJyoiGsxFvoLqnnFQytbe",
-        "EXPO_PUBLIC_POSTHOG_KEY": "",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_ASphcos9qNCJrttyZLmAGXPhiHXxMYz5ifm5UaoyEGqc",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
       }
     },
@@ -32,7 +32,7 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_epzfomhJyoiGsxFvoLqnnFQytbe",
-        "EXPO_PUBLIC_POSTHOG_KEY": "",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_ASphcos9qNCJrttyZLmAGXPhiHXxMYz5ifm5UaoyEGqc",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
       }
     },
@@ -47,7 +47,7 @@
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "892926835494-g9qi92nrd7r16iv7lrhdk8h6vn16p84p.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "892926835494-vssp7fclbg9sr5mjekaac245nsk5inqh.apps.googleusercontent.com",
         "EXPO_PUBLIC_REVENUECAT_ANDROID_KEY": "goog_epzfomhJyoiGsxFvoLqnnFQytbe",
-        "EXPO_PUBLIC_POSTHOG_KEY": "",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_ASphcos9qNCJrttyZLmAGXPhiHXxMYz5ifm5UaoyEGqc",
         "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com"
       },
       "android": {
