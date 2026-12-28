@@ -4,6 +4,9 @@ import { readFile, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { edgeNode } from './edge-node.js';
+import { onAmplify } from './host.js';
+
 // Voices:
 // - edge-tts (free, no key): what everyone hears by default, and the fallback if a paid voice fails
 //   or its daily budget is used up.
@@ -222,7 +225,12 @@ const EDGE_PARA_PAUSE_MS: Record<Style, number> = {
 // Paragraphs read at the same time; kept low so Edge isn't flooded.
 const EDGE_PARALLEL = 4;
 
+// How the free voice is reached: 'cli' is the Python edge-tts command (Render), 'node' needs no Python
+// (always used on Amplify). EDGE_TTS_ENGINE=node tries the Node one on Render first.
+const EDGE_ENGINE = onAmplify || process.env.EDGE_TTS_ENGINE?.trim().toLowerCase() === 'node' ? 'node' : 'cli';
+
 async function edgeOnce(text: string, voice: string, rate: string): Promise<Buffer> {
+  if (EDGE_ENGINE === 'node') return edgeNode(text, voice, rate);
   const file = join(tmpdir(), `joanna-${randomUUID()}.mp3`);
   await new Promise<void>((resolve, reject) => {
     const proc = spawn('edge-tts', ['--voice', voice, `--rate=${rate}`, '--text', text, '--write-media', file]);

@@ -1,0 +1,10 @@
+// Build settings for the new AWS Amplify (Gen 3, Basic plan). Render doesn't read this file.
+// Set the app's root directory to "backend". No values or secrets here: see AMPLIFY.md.
+{
+  "deploy": {
+    "install": "npm ci",
+    // Runs `npm run build` first, then packs the server for Amplify's Node 24 runtime.
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
+  }
+}

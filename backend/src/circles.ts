@@ -6,6 +6,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { adventNight, guessNight } from './advent.js';
 import { bookList, chapter, lookup, search, suggest } from './bible.js';
+import { afterReply, countryOf } from './host.js';
 import { escapeHtml, PLAY_URL } from './invite-page.js';
 import { ANNOUNCEMENTS, sendPush } from './notify.js';
 import { moderate } from './moderation.js';
@@ -141,7 +142,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
     }
     return user;
   }
-  const country = (req: FastifyRequest) => (typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined);
+  const country = (req: FastifyRequest) => countryOf(req);
 
   type Counts = { tonight: number; week: number; members: number; now: number; prayedTonight: boolean };
   // Someone is "praying now" while their phone is playing the circle's prayer (it checks in every 30 s).
@@ -724,9 +725,11 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
             n === 1
               ? { title: 'Someone prayed for you 🙏', body: 'Someone in your prayer circle just prayed for your request.' }
               : { title: `${n} people have prayed for you 🙏`, body: 'Your prayer circle is holding your request before God.' };
-          sendPush(tokens, msg, { open: `/circle/${r.circle_id}` })
-            .then((dead) => (dead.length ? db.from('push_tokens').delete().in('token', dead) : null))
-            .catch((err) => req.log.error({ err }, 'Could not send the prayed notification'));
+          await afterReply(
+            sendPush(tokens, msg, { open: `/circle/${r.circle_id}` })
+              .then((dead) => (dead.length ? db.from('push_tokens').delete().in('token', dead) : null))
+              .catch((err) => req.log.error({ err }, 'Could not send the prayed notification')),
+          );
         }
       }
       return { prayed: n, prayedByMe: true };
@@ -1015,7 +1018,7 @@ export function registerCircles(app: FastifyInstance, { db, deviceOf }: Deps) {
         return `<tr><td>${escapeHtml(nameOf(c))}</td><td style="text-align:right">${n}</td><td style="width:60%"><div style="height:10px;border-radius:5px;background:#2E3550;width:${pct}%"></div></td><td style="text-align:right">${pct}%</td></tr>`;
       })
       .join('');
-    const hereNow = typeof req.headers['cf-ipcountry'] === 'string' ? nameOf(req.headers['cf-ipcountry']) : 'unknown';
+    const hereNow = country(req) ? nameOf(country(req)!) : 'unknown';
     const countryTable = `<h2>Countries</h2><p class="muted">${countryTotal} phones, counted from 1 December 2026 as each phone uses the app. Only the country is saved, never the IP address. This page sees you in: ${escapeHtml(hereNow)}.</p><table style="width:100%;border-collapse:collapse">${countryRows || '<tr><td class="muted">No countries saved yet.</td></tr>'}</table>`;
     const ageTable = `<h2>Who uses Joanna</h2><p class="muted">${ageTotal} people chose an age range (it's optional).</p><table style="width:100%;border-collapse:collapse">${ageRows}</table>`;
     const announce = ANNOUNCEMENTS.map((a) => {

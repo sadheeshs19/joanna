@@ -6,6 +6,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 
 import { guessNight } from './advent.js';
 import { codeVariants, newInviteCode } from './circles.js';
+import { afterReply } from './host.js';
 import { escapeHtml, PLAY_URL } from './invite-page.js';
 import { sendPush, type PrayedMessage } from './notify.js';
 import { layout } from './site.js';
@@ -99,7 +100,7 @@ export function registerFamily(app: FastifyInstance, { db, deviceOf }: Deps) {
     const dead = await sendPush(tokens, msg, { open: '/family' });
     if (dead.length) await db.from('push_tokens').delete().in('token', dead);
   }
-  const quietly = (p: Promise<unknown>) => p.catch((err) => app.log.warn({ err }, 'Family notification failed'));
+  const quietly = (p: Promise<unknown>) => afterReply(p.catch((err) => app.log.warn({ err }, 'Family notification failed')));
 
   async function familyView(familyId: string, userId: string, day: string) {
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -227,7 +228,7 @@ export function registerFamily(app: FastifyInstance, { db, deviceOf }: Deps) {
         if (back) rows.push({ family_id: fam.id, user_id: owner.user_id, other_id: user.id, relation: back });
         await db.from('family_relations').upsert(rows, { onConflict: 'user_id,other_id' });
       }
-      quietly(notifyFamily(fam.id, user.id, { title: `${myName} joined ${fam.name} 🏠`, body: `${myName} will be in your prayer from tonight.` }));
+      await quietly(notifyFamily(fam.id, user.id, { title: `${myName} joined ${fam.name} 🏠`, body: `${myName} will be in your prayer from tonight.` }));
       return { family: await familyView(fam.id, user.id, dayOf(req.body?.day)) };
     },
   );
@@ -281,7 +282,7 @@ export function registerFamily(app: FastifyInstance, { db, deviceOf }: Deps) {
       }
       // the newest request someone else asked for, to name in the notification
       const named = (open ?? []).find((r) => r.user_id !== user.id)?.title as string | undefined;
-      quietly(notifyFamily(m.family_id, user.id, prayedForYou(m.name, named)));
+      await quietly(notifyFamily(m.family_id, user.id, prayedForYou(m.name, named)));
       return { ok: true };
     },
   );
@@ -304,7 +305,7 @@ export function registerFamily(app: FastifyInstance, { db, deviceOf }: Deps) {
         .select('id')
         .single();
       if (error) throw error;
-      quietly(notifyFamily(m.family_id, user.id, { title: `${m.name} asked the family to pray 🙏`, body: `${title}. It's in your prayer tonight.` }));
+      await quietly(notifyFamily(m.family_id, user.id, { title: `${m.name} asked the family to pray 🙏`, body: `${title}. It's in your prayer tonight.` }));
       return { id: data.id };
     },
   );
@@ -327,7 +328,7 @@ export function registerFamily(app: FastifyInstance, { db, deviceOf }: Deps) {
     if (own.r.status === 'answered') return { ok: true };
     await db.from('family_requests').update({ status: 'answered', answered_note: clean(req.body?.note, 400) || null, answered_at: new Date().toISOString() }).eq('id', own.r.id);
     const { count } = await db.from('family_request_prayers').select('day', { count: 'exact', head: true }).eq('request_id', own.r.id);
-    quietly(
+    await quietly(
       notifyFamily(own.m.family_id, own.user.id, {
         title: `🙌 Answered: ${own.r.title}`,
         body: count ? `The family prayed for it ${count === 1 ? 'once' : `${count} times`}. Praise God!` : 'Praise God!',

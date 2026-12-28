@@ -3,7 +3,7 @@ import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { createClient } from '@supabase/supabase-js';
 import Fastify, { type FastifyRequest } from 'fastify';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +11,7 @@ import { renderInvitePage, renderNotFound } from './invite-page.js';
 import { adventNight, guessNight } from './advent.js';
 import { registerCircles, removeCircleAudio, seedOfficial } from './circles.js';
 import { registerFamily } from './family.js';
+import { afterReply, countryOf, listenAddress, onAmplify, proxyTrust } from './host.js';
 import { languageOf, MOMENTS, sharedContext, writePrayer, writeSleepReading, type PrayerContext, type PrayerKind } from './prayer.js';
 import { crisisResponse, looksLikeCrisis } from './safety.js';
 import { isExpoToken, prayedMessage, sendPush } from './notify.js';
@@ -26,7 +27,7 @@ const BUCKET = 'prayers';
 
 const db = createClient(SUPABASE_URL || 'http://localhost', SUPABASE_SERVICE_ROLE_KEY || 'missing', { auth: { persistSession: false } });
 
-const app = Fastify({ logger: true, trustProxy: true, bodyLimit: 64 * 1024 });
+const app = Fastify({ logger: true, trustProxy: proxyTrust(), bodyLimit: 64 * 1024 });
 await app.register(formbody);
 await app.register(rateLimit, { global: false });
 await app.register(fastifyStatic, {
@@ -42,25 +43,27 @@ function deviceOf(req: FastifyRequest) {
   return id;
 }
 
-// Country per phone, for app analytics: only the two-letter code from the CF-IPCountry header,
+// Country per phone, for app analytics: only the two-letter code the network in front of us adds,
 // saved with the random device identifier. The IP address is never saved.
 const countrySeen = new Map<string, string>();
 app.addHook('onRequest', async (req) => {
   const device = deviceOf(req);
-  const country = req.headers['cf-ipcountry'];
-  if (!device || typeof country !== 'string' || !/^[A-Z]{2}$/.test(country) || country === 'XX' || country === 'T1') return;
+  const country = countryOf(req);
+  if (!device || !country || !/^[A-Z]{2}$/.test(country) || country === 'XX' || country === 'T1') return;
   if (countrySeen.get(device) === country) return;
   if (countrySeen.size > 50_000) countrySeen.clear();
   countrySeen.set(device, country);
-  void db
-    .from('device_countries')
-    .upsert({ device_id: device, country, updated_at: new Date().toISOString() })
-    .then(({ error }) => {
-      if (error) {
-        countrySeen.delete(device);
-        req.log.warn({ err: error }, 'Could not save the country');
-      }
-    });
+  await afterReply(
+    db
+      .from('device_countries')
+      .upsert({ device_id: device, country, updated_at: new Date().toISOString() })
+      .then(({ error }) => {
+        if (error) {
+          countrySeen.delete(device);
+          req.log.warn({ err: error }, 'Could not save the country');
+        }
+      }),
+  );
 });
 
 function newToken() {
@@ -71,7 +74,8 @@ app.get('/health', async () => ({ ok: true }));
 
 registerCircles(app, { db, deviceOf });
 registerFamily(app, { db, deviceOf });
-seedOfficial(db).catch((err) => app.log.error({ err }, 'Could not save the ready-made prayer circles'));
+// On Amplify many copies start and stop all day, so this is part of /internal/maintenance instead.
+if (!onAmplify) seedOfficial(db).catch((err) => app.log.error({ err }, 'Could not save the ready-made prayer circles'));
 
 // ---- Website ----------------------------------------------------------------
 const page = (html: () => string) => async (_req: FastifyRequest, reply: import('fastify').FastifyReply) =>
@@ -179,7 +183,7 @@ app.post<{ Body: { kind: PrayerKind; situation?: string; day?: string; voice?: s
     const choice = subscriber ? voiceChoice(req.body?.voice) : 'joanna';
     if (kind === 'now' && !situation?.trim()) return reply.code(400).send({ error: 'Tell us what is happening' });
 
-    const country = typeof req.headers['cf-ipcountry'] === 'string' ? req.headers['cf-ipcountry'] : undefined;
+    const country = countryOf(req);
     // 1–24 December: tonight's prayer follows "24 Nights to Christmas". Older app versions don't send the day.
     const advent = kind === 'night' ? adventNight(typeof day === 'string' ? day.slice(0, 10) : guessNight()) : null;
     // The first prayer at the end of setup (app 1.2.2 and later): a one-minute sample, kept apart from tonight's full prayer.
@@ -338,8 +342,22 @@ async function cleanOldAudio() {
     if (old.length < 200) return;
   }
 }
-setTimeout(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 60_000);
-setInterval(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 6 * 3600_000).unref();
+if (!onAmplify) {
+  setTimeout(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 60_000);
+  setInterval(() => cleanOldAudio().catch((err) => app.log.error({ err }, 'Cleaning old recordings failed')), 6 * 3600_000).unref();
+}
+
+// Timers don't run on Amplify between requests, so an outside scheduler calls this a few times a day.
+// It exists only when MAINTENANCE_KEY is set, and is safe to repeat.
+const MAINTENANCE_KEY = (process.env.MAINTENANCE_KEY ?? '').trim();
+app.post('/internal/maintenance', { config: { rateLimit: { max: 20, timeWindow: '1 hour' } } }, async (req, reply) => {
+  const given = Buffer.from(String(req.headers['x-maintenance-key'] ?? '').trim());
+  const want = Buffer.from(MAINTENANCE_KEY);
+  if (!want.length || given.length !== want.length || !timingSafeEqual(given, want)) return reply.code(404).send({ error: 'Not found' });
+  await seedOfficial(db);
+  await cleanOldAudio();
+  return { ok: true };
+});
 
 // ---- Accounts ---------------------------------------------------------------
 
@@ -489,7 +507,7 @@ app.post<{ Params: { token: string }; Body: { name?: string } }>(
     if (!count) {
       const name = String(req.body?.name ?? '').replace(/[<>]/g, '').trim().slice(0, 40);
       await db.from('prayed_marks').insert({ token: req.params.token, display_name: name, ip_hash: ipHash });
-      notifyPrayed(found.invite, name).catch((err) => req.log.error({ err }, 'Prayer notification failed'));
+      await afterReply(notifyPrayed(found.invite, name).catch((err) => req.log.error({ err }, 'Prayer notification failed')));
     }
     return reply.redirect(`/p/${encodeURIComponent(req.params.token)}?prayed=1`, 303);
   },
@@ -501,5 +519,4 @@ app.setErrorHandler((err, req, reply) => {
   reply.code(code && code < 500 ? code : 500).send({ error: code === 429 ? 'Too many requests, try again later' : 'Something went wrong' });
 });
 
-const port = Number(process.env.PORT ?? 3000);
-await app.listen({ port, host: '0.0.0.0' });
+await app.listen(listenAddress());
