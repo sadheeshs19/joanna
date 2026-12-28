@@ -19,7 +19,7 @@ test('long readings are split between words, within the size limit, losing nothi
 });
 
 /** A stand-in for Microsoft's service that answers each reading as `reply` says. */
-async function fakeEdge(reply: 'audio' | 'silent' | 'cut') {
+async function fakeEdge(reply: 'audio' | 'silent' | 'cut' | 'second-try') {
   const server = new WebSocketServer({ port: 0, host: '127.0.0.1' });
   await new Promise((r) => server.once('listening', r));
   const ssml: string[] = [];
@@ -29,6 +29,7 @@ async function fakeEdge(reply: 'audio' | 'silent' | 'cut') {
       if (!msg.includes('Path:ssml')) return;
       ssml.push(msg);
       const id = /X-RequestId:(\w+)/.exec(msg)![1];
+      if (reply === 'second-try' && ssml.length === 1) return ws.close();
       if (reply !== 'silent') {
         const head = Buffer.from(`X-RequestId:${id}\r\nContent-Type:audio/mpeg\r\nPath:audio\r\n`);
         const len = Buffer.alloc(2);
@@ -61,9 +62,20 @@ test('no audio, or audio cut off half way, is an error and never a broken prayer
   for (const kind of ['silent', 'cut'] as const) {
     const fake = await fakeEdge(kind);
     try {
-      await assert.rejects(edgeNode('Amen.', 'en-US-AvaNeural', '+0%'));
+      await assert.rejects(edgeNode('Amen.', 'en-US-AvaNeural', '+0%', 1, 1));
+      assert.equal(fake.ssml.length, 2); // one more try, then give up
     } finally {
       fake.stop();
     }
+  }
+});
+
+test('a hang-up is tried again, without repeating or losing words', async () => {
+  const fake = await fakeEdge('second-try');
+  try {
+    assert.equal((await edgeNode('Amen.', 'en-US-AvaNeural', '+0%', 2, 1)).toString(), 'mp3-2;');
+    assert.equal(fake.ssml.length, 2);
+  } finally {
+    fake.stop();
   }
 });

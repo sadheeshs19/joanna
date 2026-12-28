@@ -1,10 +1,13 @@
 // Build settings for the new AWS Amplify (Gen 3, Basic plan). Render doesn't read this file.
 // Set the app's root directory to "backend". No values or secrets here: see AMPLIFY.md.
 {
+  "name": "joanna-api",
   "deploy": {
-    "install": "npm ci",
+    "install": "npm ci --include=dev",
     // Runs `npm run build` first, then packs the server for Amplify's Node 24 runtime.
     "build": "npm run build:amplify",
     "output_directory": ".amplify"
-  }
+  },
+  // No "backend" block on purpose: Joanna keeps Supabase, so it uses none of the plan's two backends.
+  "env": { "production": {}, "preview": {} }
 }
